@@ -24,6 +24,8 @@ if [ ! -f android/app/build.gradle ] || ! grep -q "versionName \"$version\"" and
   npx expo prebuild --platform android --no-install
   # Prebuild rewrites the run scripts in package.json; keep ours.
   mv .package.json.prebuild-backup package.json
+  # Native libraries keep CMake build caches in node_modules, outside android/; stale ones fail to link.
+  find node_modules -maxdepth 4 -type d -path '*/android/.cxx' -prune -exec rm -r {} +
   (cd android && ./gradlew --stop >/dev/null 2>&1 || true)
 fi
 

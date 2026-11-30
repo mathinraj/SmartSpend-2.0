@@ -51,6 +51,15 @@ fi
 
 # Gradle doesn't treat EXPO_PUBLIC_* as an input of the JS bundle task, so switching between
 # store builds would reuse the other store's bundle. --rerun rebuilds just that task.
-./gradlew :app:createBundleReleaseJsAndAssets --rerun ":app:$task" ${arch_flag[@]+"${arch_flag[@]}"} --max-workers=3
+build() {
+  ./gradlew :app:createBundleReleaseJsAndAssets --rerun ":app:$task" ${arch_flag[@]+"${arch_flag[@]}"} "$@"
+}
+if ! build --max-workers=3; then
+  # Native compiles (precompiled headers especially) get killed without a message when memory runs
+  # short. Gradle resumes where it stopped, so retrying one task at a time only redoes the failed part.
+  echo "Build failed; retrying with one worker in case the native compiler ran out of memory…" >&2
+  ./gradlew --stop >/dev/null 2>&1 || true
+  build --max-workers=1
+fi
 
 echo "Built $(pwd)/$out"
