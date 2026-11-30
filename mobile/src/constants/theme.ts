@@ -61,3 +61,9 @@ export const Radius = {
  * the Android one sits below it and also covers the system navigation inset.
  */
 export const BottomTabInset = Platform.select({ ios: 50, default: 0 });
+
+/** Widest the content of a screen gets; on tablets, unfolded foldables and in landscape it's centered. */
+export const MaxContentWidth = 720;
+
+/** Style for a screen's content container (or a column inside one) that applies `MaxContentWidth`. */
+export const contentWidth = { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' } as const;

@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, contentWidth } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
 import { LANGUAGES, currentLanguage, tKey, useT } from '@/i18n';
@@ -69,6 +69,7 @@ export default function OnboardingScreen() {
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={[
           styles.welcome,
+          styles.narrow,
           { paddingTop: insets.top + Spacing.xxl, paddingBottom: insets.bottom + Spacing.xl },
         ]}>
         <View style={styles.languages} accessibilityRole="radiogroup">
@@ -162,7 +163,7 @@ export default function OnboardingScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      <View style={styles.currencyHeader}>
+      <View style={[styles.currencyHeader, contentWidth]}>
         <StepHeader
           step={2}
           emoji="🌍"
@@ -176,7 +177,9 @@ export default function OnboardingScreen() {
           styles.currencyFooter,
           { borderTopColor: colors.border, paddingBottom: insets.bottom + Spacing.lg },
         ]}>
-        <Button label={t('Finish')} icon="check" onPress={finish} />
+        <View style={contentWidth}>
+          <Button label={t('Finish')} icon="check" onPress={finish} />
+        </View>
       </View>
     </View>
   );
@@ -217,6 +220,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: Spacing.lg,
     gap: Spacing.xl,
+  },
+  narrow: {
+    ...contentWidth,
+    maxWidth: 520,
   },
   // Logo, name and features stay together, centred in the space above the button.
   languages: {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ActivityIndicator, Image, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Share, StyleSheet, View } from 'react-native';
 
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { BetaBadge } from '@/components/sms/beta-badge';
@@ -23,7 +23,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { LANGUAGES, t, tKey, useT } from '@/i18n';
-import { analyticsAvailable, analyticsIdentity, setAnalyticsConsent, useAnalyticsChoice } from '@/lib/analytics';
+import { analyticsAvailable, analyticsIdentity, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
 import { exportWithPrompt, importBackupWithPrompt } from '@/lib/backup-actions';
 import { showDialog } from '@/lib/dialog';
 import { disconnectDrive, useSyncStatus } from '@/lib/drive-sync';
@@ -35,7 +35,7 @@ import { deleteProfilePhoto } from '@/lib/profile-photo';
 import { describeSync, formatSyncTime } from '@/lib/sync-status';
 import { PLAY_BUILD, PLAY_STORE_URL } from '@/lib/distribution';
 import { checkForUpdatesWithDialog, downloadUpdate } from '@/lib/update-prompts';
-import { APP_VERSION, useUpdateState, type UpdateState } from '@/lib/updates';
+import { APP_VERSION, RELEASES_PAGE, useUpdateState, type UpdateState } from '@/lib/updates';
 
 const THEME_LABELS = { system: tKey('System'), light: tKey('Light'), dark: tKey('Dark') } as const;
 const APP_ICON = require('@/assets/images/app-icon-small.png');
@@ -338,6 +338,13 @@ export default function SettingsScreen() {
         )}
         <ListRow
           divider
+          leading={<Icon name="share" color={colors.primary} />}
+          title={t('Share SpendTrak')}
+          subtitle={t('Tell a friend about it')}
+          onPress={shareApp}
+        />
+        <ListRow
+          divider
           leading={<Image source={DEVELOPER.photo} style={styles.devPhoto} accessibilityIgnoresInvertColors />}
           title={t('Meet the developer')}
           subtitle={`${DEVELOPER.name} · ${t('other apps and links')}`}
@@ -379,6 +386,13 @@ export default function SettingsScreen() {
       </Card>
     </Screen>
   );
+}
+
+async function shareApp() {
+  const pitch = t('I track my spending with SpendTrak: no login, no ads, and my data stays on my phone.');
+  const message = `${pitch}\n\nAndroid: ${PLAY_BUILD ? PLAY_STORE_URL : RELEASES_PAGE}\nWeb: ${WEB_APP_URL}`;
+  const result = await Share.share({ message }, { dialogTitle: t('Share SpendTrak') });
+  if (result.action === Share.sharedAction) track('app_shared');
 }
 
 function updateSubtitle(update: UpdateState): string {

@@ -164,6 +164,7 @@ src/
 - Reorderable lists use `DraggableList` (`src/components/ui/draggable-list.tsx`): hold the handle, drag, release. It also exposes increment/decrement accessibility actions.
 - Forms initialize state from props once, so route screens load the record first and render the form only when it exists.
 - Verify UI changes on the Android emulator, light and dark mode.
+- The app rotates and runs on foldables and tablets. `Screen`, `FormScreen`, History and the currency list center their content at `MaxContentWidth` (720dp) with `contentWidth` from `src/constants/theme.ts`; use it for any new scroll container. Don't assume a tall window: full-screen layouts that don't scroll need a landscape arrangement (see `PinPad`). Check landscape with `adb shell settings put system user_rotation 1` and a foldable with `adb shell wm size 2208x1840` (reset with `wm size reset`).
 
 ## Languages (English, Hindi, Tamil)
 

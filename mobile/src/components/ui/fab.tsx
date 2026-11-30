@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/icon';
-import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface FabProps {
@@ -13,12 +13,15 @@ export interface FabProps {
 /** Floating action button for tab screens; positioned clear of the tab bar. */
 export function Fab({ onPress, accessibilityLabel, icon = 'add' }: FabProps) {
   const colors = useTheme();
+  const { width } = useWindowDimensions();
 
   return (
     <View
       style={[
         styles.container,
         {
+          // On wide screens, line up with the right edge of the centered content.
+          right: Math.max(0, (width - MaxContentWidth) / 2) + Spacing.lg,
           bottom: BottomTabInset + Spacing.lg,
           backgroundColor: colors.primary,
           boxShadow: '0 6px 16px rgba(108, 92, 231, 0.35)',
@@ -42,7 +45,6 @@ export const FAB_CLEARANCE = 56 + Spacing.lg;
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    right: Spacing.lg,
     borderRadius: Radius.lg,
     borderCurve: 'continuous',
     overflow: 'hidden',

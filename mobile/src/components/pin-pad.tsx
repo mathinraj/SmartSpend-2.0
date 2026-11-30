@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -44,38 +44,46 @@ export function PinPad({ title, subtitle, error, onComplete, onBiometric }: PinP
     onComplete(next);
   }
 
+  // A phone in landscape is too short for the keypad under the title, so they go side by side.
+  const { width, height } = useWindowDimensions();
+  const sideways = width > height && height < 560;
+  const keySize = sideways ? 60 : KEY_SIZE;
+  const keyStyle = { width: keySize, height: keySize };
+
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text variant="title" style={styles.center}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text tone="secondary" style={styles.center}>
-            {subtitle}
+    <View style={sideways ? styles.sideways : styles.container}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text variant="title" style={styles.center}>
+            {title}
           </Text>
-        ) : null}
+          {subtitle ? (
+            <Text tone="secondary" style={styles.center}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+
+        <View style={styles.dots} accessibilityLabel={t('{entered} of {total} digits entered', { entered: pin.length, total: PIN_LENGTH })}>
+          {Array.from({ length: PIN_LENGTH }, (_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.dot,
+                { borderColor: error ? colors.danger : colors.primary },
+                i < pin.length && { backgroundColor: error ? colors.danger : colors.primary },
+              ]}
+            />
+          ))}
+        </View>
+        <Text variant="bodyStrong" tone="danger" style={[styles.center, styles.error]}>
+          {error ?? ' '}
+        </Text>
       </View>
 
-      <View style={styles.dots} accessibilityLabel={t('{entered} of {total} digits entered', { entered: pin.length, total: PIN_LENGTH })}>
-        {Array.from({ length: PIN_LENGTH }, (_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.dot,
-              { borderColor: error ? colors.danger : colors.primary },
-              i < pin.length && { backgroundColor: error ? colors.danger : colors.primary },
-            ]}
-          />
-        ))}
-      </View>
-      <Text variant="bodyStrong" tone="danger" style={[styles.center, styles.error]}>
-        {error ?? ' '}
-      </Text>
-
-      <View style={styles.grid}>
+      <View style={[styles.grid, { width: keySize * 3 + Spacing.xl * 2 }, sideways && { rowGap: Spacing.sm }]}>
         {KEYS.map((key) => {
-          if (key === 'bio' && !onBiometric) return <View key={key} style={styles.key} />;
+          if (key === 'bio' && !onBiometric) return <View key={key} style={[styles.key, keyStyle]} />;
           return (
             <View key={key} style={[styles.keyClip, key !== 'bio' && key !== 'back' && { backgroundColor: colors.card }]}>
               <Pressable
@@ -83,7 +91,7 @@ export function PinPad({ title, subtitle, error, onComplete, onBiometric }: PinP
                 accessibilityLabel={key === 'back' ? t('Delete') : key === 'bio' ? t('Use fingerprint') : key}
                 onPress={() => press(key)}
                 android_ripple={{ color: colors.border }}
-                style={styles.key}>
+                style={[styles.key, keyStyle]}>
                 {key === 'back' ? (
                   <Icon name="backspace" size={26} color={colors.textSecondary} />
                 ) : key === 'bio' ? (
@@ -107,6 +115,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.lg,
   },
+  sideways: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.xxl * 2,
+  },
   header: {
     gap: Spacing.xs,
     paddingHorizontal: Spacing.xl,
@@ -129,7 +143,6 @@ const styles = StyleSheet.create({
     minHeight: 21,
   },
   grid: {
-    width: KEY_SIZE * 3 + Spacing.xl * 2,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.xl,
@@ -140,8 +153,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   key: {
-    width: KEY_SIZE,
-    height: KEY_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },

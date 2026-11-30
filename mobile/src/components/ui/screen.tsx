@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FAB_CLEARANCE } from '@/components/ui/fab';
 import { Text } from '@/components/ui/text';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing, contentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface ScreenProps {
@@ -33,6 +33,7 @@ export function Screen({ variant = 'tab', title, subtitle, headerRight, headerLe
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={[
         styles.content,
+        contentWidth,
         {
           paddingTop: isTab ? insets.top + Spacing.lg : Spacing.lg,
           paddingBottom: (isTab ? BottomTabInset : insets.bottom) + Spacing.xxl + (hasFab ? FAB_CLEARANCE : 0),

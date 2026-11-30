@@ -13,7 +13,7 @@ import { Icon } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
-import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, Radius, Spacing, contentWidth } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
 import { listCategories } from '@/db/categories';
 import { getRunningBalances, listTransactions, type SearchField } from '@/db/transactions';
@@ -188,6 +188,7 @@ export default function HistoryScreen() {
       <SectionList
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{
+          ...contentWidth,
           paddingTop: insets.top + Spacing.lg,
           paddingBottom: BottomTabInset + Spacing.xxl + FAB_CLEARANCE,
           paddingHorizontal: Spacing.lg,

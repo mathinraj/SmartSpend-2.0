@@ -1,0 +1,39 @@
+SpendTrak is a private expense tracker for India. There's no account to create and no ads. Your money data is stored on your phone, and nothing leaves it unless you turn on Google Drive sync.
+
+ADD SPENDS FROM BANK SMS (BETA)
+• Turn on SMS import and SpendTrak reads bank and card messages on your phone, then suggests each spend with its amount, account and category.
+• Review each one before it's saved, or let reliable senders add themselves.
+• OTPs, promotions and personal messages are skipped. Messages are read on the phone and aren't uploaded. The only exception is a message you choose to report because SpendTrak misread it, and its account numbers are masked first.
+• It's optional and off until you turn it on. You can still add everything by hand.
+
+BUDGETS
+• A monthly budget for all spending, plus budgets for categories like Food or Shopping.
+• See how much is left on the Home screen, and get a heads-up at 80% and 100%.
+
+SEE WHERE THE MONEY GOES
+• Charts by day, weekday, category and month, with this month vs last month.
+• Credit card spending, bill payments and card utilisation.
+• A monthly summary on the 1st: what you spent and how it compares with the month before.
+
+EVERYTHING IN ONE PLACE
+• Bank accounts, credit cards, cash and wallets, with balances.
+• Planned payments for rent, EMIs and subscriptions, with reminders before they're due.
+• Split money with friends: who owes whom, even or uneven splits, and settle up.
+• Categories and subcategories you can rename, recolour and reorder.
+• Search and filter your history, or browse it on a calendar.
+
+HOME-SCREEN WIDGETS
+• Add an expense in one tap, or see this month's spending and budget at a glance. Both resize, down to a single tile.
+
+YOUR DATA, YOUR CHOICE
+• App lock with a PIN, password or fingerprint.
+• Hide balances when someone is looking.
+• Back up to a file, and export to Excel, PDF or CSV.
+• Optional Google Drive sync with the SpendTrak web app, using a folder only SpendTrak can see.
+• Anonymous usage stats and crash reports help fix problems. You can turn them off in Settings at any time.
+
+IN YOUR LANGUAGE
+• English, हिन्दी (Hindi) and தமிழ் (Tamil).
+• Works on phones, foldables and tablets, in portrait and landscape.
+
+SpendTrak is open source. Questions or ideas? Use "Send feedback" in Settings.

@@ -386,6 +386,10 @@ const settings: StringTable = {
     'To account': 'किस खाते में',
     'Payment app': 'पेमेंट ऐप',
     'Sub-type': 'उप-प्रकार',
+    'Share SpendTrak': 'SpendTrak शेयर करें',
+    'Tell a friend about it': 'किसी दोस्त को बताएं',
+    'I track my spending with SpendTrak: no login, no ads, and my data stays on my phone.':
+      'मैं अपने खर्च SpendTrak से ट्रैक करता/करती हूं: कोई लॉगिन नहीं, कोई विज्ञापन नहीं, और मेरा डेटा मेरे फ़ोन में ही रहता है।',
   },
   ta: {
     System: 'சிஸ்டம்',
@@ -765,6 +769,10 @@ const settings: StringTable = {
     'To account': 'பெறும் கணக்கு',
     'Payment app': 'கட்டண ஆப்',
     'Sub-type': 'உள்வகை',
+    'Share SpendTrak': 'SpendTrak-ஐப் பகிர்',
+    'Tell a friend about it': 'நண்பரிடம் சொல்லுங்கள்',
+    'I track my spending with SpendTrak: no login, no ads, and my data stays on my phone.':
+      'என் செலவுகளை SpendTrak-இல் கண்காணிக்கிறேன்: உள்நுழைவு இல்லை, விளம்பரங்கள் இல்லை, என் தரவு என் போனிலேயே இருக்கும்.',
   },
 };
 
