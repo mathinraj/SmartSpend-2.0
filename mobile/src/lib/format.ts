@@ -10,6 +10,21 @@ export function formatCurrency(amount: number, currencyCode: string): string {
   return `${amount < 0 ? '-' : ''}${symbol}${formatted}`;
 }
 
+/** `₹30.3K`, `₹1.6L`, `₹2Cr` (lakh and crore for rupees; M and B otherwise), where the full amount won't fit. */
+export function formatCompactCurrency(amount: number, currencyCode: string): string {
+  const symbol = getCurrency(currencyCode)?.symbol ?? '';
+  const units: [number, string][] =
+    currencyCode === 'INR'
+      ? [[1e7, 'Cr'], [1e5, 'L'], [1e3, 'K']]
+      : [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+  const abs = Math.abs(amount);
+  const [size, suffix] = units.find(([s]) => abs >= s) ?? [1, ''];
+  const value = abs / size;
+  const digits = suffix === '' || value >= 100 ? 0 : 1;
+  const text = value.toLocaleString(localeTag(), { maximumFractionDigits: digits });
+  return `${amount < 0 ? '-' : ''}${symbol}${text}${suffix}`;
+}
+
 function pad(n: number): string {
   return String(n).padStart(2, '0');
 }

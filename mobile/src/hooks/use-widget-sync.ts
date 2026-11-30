@@ -17,8 +17,8 @@ export function useWidgetSync() {
     const update = async () => {
       const data = await computeWidgetData(db);
       writeWidgetData(data);
-      await requestWidgetUpdate({ widgetName: THIS_MONTH_WIDGET, renderWidget: (info) => thisMonthWidget(data, info.width) });
-      await requestWidgetUpdate({ widgetName: QUICK_ADD_WIDGET, renderWidget: () => quickAddWidget() });
+      await requestWidgetUpdate({ widgetName: THIS_MONTH_WIDGET, renderWidget: (info) => thisMonthWidget(data, info) });
+      await requestWidgetUpdate({ widgetName: QUICK_ADD_WIDGET, renderWidget: (info) => quickAddWidget(info) });
     };
     const schedule = () => {
       clearTimeout(timer);

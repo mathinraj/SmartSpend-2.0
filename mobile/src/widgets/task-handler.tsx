@@ -9,6 +9,6 @@ import { QUICK_ADD_WIDGET, THIS_MONTH_WIDGET, quickAddWidget, thisMonthWidget } 
  */
 export async function widgetTaskHandler({ widgetInfo, widgetAction, renderWidget }: WidgetTaskHandlerProps) {
   if (widgetAction === 'WIDGET_DELETED' || widgetAction === 'WIDGET_CLICK') return;
-  if (widgetInfo.widgetName === QUICK_ADD_WIDGET) renderWidget(quickAddWidget());
-  else if (widgetInfo.widgetName === THIS_MONTH_WIDGET) renderWidget(thisMonthWidget(widgetDataForNow(readWidgetData()), widgetInfo.width));
+  if (widgetInfo.widgetName === QUICK_ADD_WIDGET) renderWidget(quickAddWidget(widgetInfo));
+  else if (widgetInfo.widgetName === THIS_MONTH_WIDGET) renderWidget(thisMonthWidget(widgetDataForNow(readWidgetData()), widgetInfo));
 }

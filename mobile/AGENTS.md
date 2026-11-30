@@ -131,7 +131,8 @@ src/
   - The app computes the numbers (`src/lib/widget-data.ts`), saves them to a file and redraws widgets (`useWidgetSync`, after transaction, budget or settings changes). The background handler (`src/widgets/task-handler.tsx`, registered in the root `index.ts`, which is the app's `main`) only reads that file, so it never opens the database.
   - Amounts are hidden while app lock or Hide balances is on.
   - Customize has buttons that ask the launcher to pin each widget.
-  - Changing widget names or sizes in `app.json` needs a prebuild.
+  - Changing widget names or sizes in `app.json` needs a prebuild (`npm run release:android` does it when `app.json` is newer than `android/`).
+  - Both widgets resize from 1×1 up; `src/widgets/widgets.tsx` picks a layout from the size the launcher reports (`NARROW`, `SHORT`, `TINY` in dp). One row reports up to about 110dp tall. Check new layouts at 1×1, 2×1, 2×2 and 4×1.
 - Review prompt (`src/lib/review-prompt.ts`): Play builds only, after saving a new transaction, once there are 10 or more of the user's own, at most every 120 days. Don't add prompts during a task or behind a dialog.
   - Keep the privacy policy (`src/app/(marketing)/privacy/page.js` in the repo root) in step with what's sent.
 - SMS import (beta, Android only; plan and prior art in `docs/sms-import-plan.md`):

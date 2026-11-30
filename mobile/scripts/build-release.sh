@@ -16,14 +16,15 @@ cd "$mobile"
 version="$(node -p "require('./app.json').expo.version")"
 code="$(node -p "require('./app.json').expo.android.versionCode")"
 
-# android/ is generated from app.json by prebuild, so a version bump in app.json only reaches the
-# build after regenerating it. Only then, because it clears android/ and the next build starts cold.
-if [ ! -f android/app/build.gradle ] || ! grep -q "versionName \"$version\"" android/app/build.gradle || ! grep -q "versionCode $code\$" android/app/build.gradle; then
+# android/ is generated from app.json by prebuild, so changes to app.json (version, plugins, widget
+# sizes) only reach the build after regenerating it. Only then, because the next build starts cold.
+if [ ! -f android/app/build.gradle ] || [ app.json -nt android/app/build.gradle ] || ! grep -q "versionName \"$version\"" android/app/build.gradle || ! grep -q "versionCode $code\$" android/app/build.gradle; then
   echo "Regenerating android/ for $version ($code)…"
   cp package.json .package.json.prebuild-backup
   npx expo prebuild --platform android --no-install
   # Prebuild rewrites the run scripts in package.json; keep ours.
   mv .package.json.prebuild-backup package.json
+  touch android/app/build.gradle
   # Native libraries keep CMake build caches in node_modules, outside android/; stale ones fail to link.
   find node_modules -maxdepth 4 -type d -path '*/android/.cxx' -prune -exec rm -r {} +
   (cd android && ./gradlew --stop >/dev/null 2>&1 || true)
