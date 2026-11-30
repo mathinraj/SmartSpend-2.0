@@ -72,7 +72,7 @@ const features = [
   {
     icon: '🔒',
     title: 'Privacy First',
-    desc: 'Protect your finances with a PIN or password lock and unlock with your fingerprint, on the web (Touch ID, Windows Hello, or your phone’s sensor) and on Android. Hide balances with a single tap, and rest easy knowing your money data never leaves your device. No servers holding your data, no tracking without your OK.',
+    desc: 'Protect your finances with a PIN or password lock and unlock with your fingerprint, on the web (Touch ID, Windows Hello, or your phone’s sensor) and on Android. Hide balances with a single tap, and rest easy knowing your money data never leaves your device. No servers holding your data, and nothing that tracks your money.',
   },
 ];
 

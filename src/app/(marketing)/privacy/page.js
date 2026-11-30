@@ -3,6 +3,7 @@ import Breadcrumbs from '../../../components/Breadcrumbs';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
 const UPDATED = '30 November 2026';
+// Keep in step with what the apps send (src/utils/analytics.js, mobile/src/lib/analytics.ts).
 const ISSUES_URL = 'https://github.com/mathinraj/SmartSpend-2.0/issues';
 
 export const metadata = {
@@ -34,7 +35,7 @@ export default function PrivacyPage() {
             <li>Your accounts, transactions, categories and balances are stored on your device. The developer cannot see them.</li>
             <li>There is no SpendTrak account and no SpendTrak server holding your data.</li>
             <li>A few optional features talk to outside services. Each one is listed below with exactly what it sends.</li>
-            <li>Anonymous usage stats are sent only if you say yes, and never include amounts, names, notes, merchants or messages.</li>
+            <li>Anonymous usage stats (which features get used) never include amounts, names, notes, merchants or messages, and you can turn them off anytime.</li>
             <li>Nothing is sold, and there are no ads.</li>
           </ul>
         </section>
@@ -67,9 +68,9 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mkt-about-section">
-          <h2>Anonymous usage stats (optional)</h2>
+          <h2>Anonymous usage stats (you can turn them off)</h2>
           <p className="mkt-about-text">
-            SpendTrak asks whether you want to share anonymous feature usage, and sends nothing until you say yes. If you do, it sends events to PostHog, hosted in the EU, to show which features are used. Each event has:
+            When you first open SpendTrak, it tells you that it shares anonymous usage, with a <strong>Don&apos;t share</strong> button. Nothing is sent before you&apos;ve seen that notice. Unless you choose Don&apos;t share, it then sends events to PostHog, hosted in the EU, to show which features are used. Each event has:
           </p>
           <ul>
             <li>an event name and screen name, such as &quot;transaction added&quot; or &quot;analytics&quot;</li>

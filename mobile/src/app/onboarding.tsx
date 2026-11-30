@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CurrencyList } from '@/components/currency-list';
@@ -9,13 +9,16 @@ import { Card } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsChoice } from '@/components/analytics-choice';
-import { analyticsAvailable, track, useAnalyticsChoice } from '@/lib/analytics';
+import { analyticsAvailable, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
 
 type Step = 'welcome' | 'name' | 'currency';
+
+/** The Ribbon S on its own (transparent), the same image the launch animation ends on. */
+const MARK = require('@/assets/images/splash-icon.png');
 
 const PREVIOUS: Record<Step, Step | null> = { welcome: null, name: 'welcome', currency: 'name' };
 
@@ -65,9 +68,8 @@ export default function OnboardingScreen() {
           { paddingTop: insets.top + Spacing.xxl, paddingBottom: insets.bottom + Spacing.xl },
         ]}>
         <View style={styles.brand}>
-          <View style={[styles.logo, { backgroundColor: colors.primary }]}>
-            <Text style={styles.logoEmoji}>🪙</Text>
-          </View>
+          <Image source={MARK} style={styles.logo} accessibilityIgnoresInvertColors />
+
           <Text variant="display">SpendTrak</Text>
           <Text tone="secondary" style={styles.center}>
             The simple way to track spending and take control of your money.
@@ -91,14 +93,15 @@ export default function OnboardingScreen() {
           <Button
             label="Get started"
             onPress={() => {
+              // Continuing past the notice is the go-ahead to share.
+              if (analyticsAvailable && analytics === 'undecided') setAnalyticsConsent(true, 'onboarding');
               track('onboarding_step', { step: 'started' });
               setStep('name');
             }}
           />
-          {analyticsAvailable && analytics !== 'undecided' ? (
+          {analyticsAvailable && analytics === 'denied' ? (
             <Text variant="caption" tone="secondary" style={styles.center}>
-              {analytics === 'granted' ? 'Thanks! Usage sharing is on.' : 'Usage sharing is off.'} You can change this in
-              Settings.
+              Usage sharing is off. You can change this in Settings.
             </Text>
           ) : null}
         </View>
@@ -176,17 +179,8 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   logo: {
-    width: 96,
-    height: 96,
-    borderRadius: Radius.xl,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 8px 24px rgba(108, 92, 231, 0.35)',
-  },
-  logoEmoji: {
-    fontSize: 48,
-    lineHeight: 58,
+    width: 56,
+    height: (56 * 616) / 488,
   },
   features: {
     gap: Spacing.lg,

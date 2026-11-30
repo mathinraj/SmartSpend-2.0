@@ -48,7 +48,7 @@ const DETAILS = [
   { icon: 'fa-solid fa-file-export', title: 'Export anything', body: 'A full data backup, or reports in Excel, PDF and CSV.' },
   { icon: 'fa-regular fa-bell', title: 'Gentle reminders', body: 'Daily, weekly or repeating nudges, with quiet hours.' },
   { icon: 'fa-solid fa-coins', title: 'Your currency', body: 'Pick it once and every amount is formatted properly.' },
-  { icon: 'fa-regular fa-heart', title: 'Free, no ads', body: 'No premium tier, and nothing tracks your money. Usage stats only if you say yes.' },
+  { icon: 'fa-regular fa-heart', title: 'Free, no ads', body: 'No premium tier, and nothing tracks your money. Anonymous usage stats are easy to turn off.' },
 ];
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

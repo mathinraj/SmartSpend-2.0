@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { analyticsAvailable } from '../utils/analytics';
+import { analyticsAvailable, setAnalyticsConsent } from '../utils/analytics';
 import { useAnalyticsChoice } from '../hooks/useAnalyticsChoice';
 import AnalyticsChoice from '../components/AnalyticsChoice';
 import './NameSetup.css';
@@ -12,14 +12,21 @@ export default function NameSetup() {
   const [name, setName] = useState('');
   const analytics = useAnalyticsChoice();
 
+  // Continuing past the notice is the go-ahead to share.
+  function acknowledgeNotice() {
+    if (analyticsAvailable() && analytics === 'undecided') setAnalyticsConsent(true, 'onboarding');
+  }
+
   function handleContinue() {
     const trimmed = name.trim();
     if (trimmed) {
+      acknowledgeNotice();
       dispatch({ type: 'SET_PROFILE_NAME', payload: trimmed });
     }
   }
 
   function handleSkip() {
+    acknowledgeNotice();
     dispatch({ type: 'NEXT_ONBOARD_STEP' });
   }
 
@@ -67,15 +74,11 @@ export default function NameSetup() {
           </button>
         </div>
 
-        {analyticsAvailable() && (
-          analytics === 'undecided' ? (
-            <div className="name-analytics-choice"><AnalyticsChoice from="onboarding" /></div>
-          ) : (
-            <p className="name-analytics-note">
-              {analytics === 'granted' ? 'Thanks! Usage sharing is on.' : 'Usage sharing is off.'} You can change this in
-              Preferences.
-            </p>
-          )
+        {analyticsAvailable() && analytics === 'undecided' && (
+          <div className="name-analytics-choice"><AnalyticsChoice from="onboarding" /></div>
+        )}
+        {analyticsAvailable() && analytics === 'denied' && (
+          <p className="name-analytics-note">Usage sharing is off. You can change this in Preferences.</p>
         )}
       </div>
     </div>

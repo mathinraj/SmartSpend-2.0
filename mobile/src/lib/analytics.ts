@@ -23,7 +23,10 @@ const MAX_QUEUE = 300;
 const MAX_BATCH = 50;
 const FLUSH_DELAY_MS = 20_000;
 
-/** Nothing is sent until the user says yes; `undecided` events wait in memory only. */
+/**
+ * Sharing is on once the user has seen the notice (`AnalyticsChoice`) without choosing "Don't share".
+ * Until then (`undecided`) nothing is sent; events wait in memory only.
+ */
 export type AnalyticsChoice = 'granted' | 'denied' | 'undecided';
 
 interface State extends Partial<AnalyticsIdentity> {
@@ -163,7 +166,7 @@ export function track(event: string, props: QueuedEvent['properties'] = {}) {
     },
   };
   if (!SEND) {
-    console.log('[analytics]', choice === 'undecided' ? '(held until the user chooses)' : '', event, JSON.stringify(entry.properties));
+    console.log('[analytics]', choice === 'undecided' ? '(held until the notice is seen)' : '', event, JSON.stringify(entry.properties));
     return;
   }
   if (choice === 'undecided') {
