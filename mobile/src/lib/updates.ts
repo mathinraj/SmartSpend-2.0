@@ -7,6 +7,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { useSyncExternalStore } from 'react';
 
+import { PLAY_BUILD } from '@/lib/distribution';
 import { isNewerVersion, pickApk, summarizeNotes, type ReleaseAsset } from '@/lib/release-info';
 
 const LATEST_RELEASE_API = 'https://api.github.com/repos/mathinraj/SmartSpend-2.0/releases/latest';
@@ -58,7 +59,8 @@ export function useUpdateState(): UpdateState {
  * call it without, so they stay quiet and cheap.
  */
 export async function checkForUpdates({ force = false } = {}): Promise<UpdateState> {
-  if (state.phase === 'checking') return state;
+  // Google Play delivers updates itself; a Play build must not fetch or offer APKs.
+  if (PLAY_BUILD || state.phase === 'checking') return state;
   if (!force && Date.now() - lastCheckedAt < AUTO_CHECK_INTERVAL) return state;
   const previous = state;
   setState({ phase: 'checking' });

@@ -13,6 +13,9 @@ import * as gDrive from '../utils/googleDrive';
 import { isAutoSync, syncNow, useDriveSyncStatus, usesAndroidApp } from '../utils/driveSync';
 import { LOCK_KEY } from '../utils/appLock';
 import { getTouchLockStore } from '../utils/touchLock';
+import { analyticsAvailable } from '../utils/analytics';
+import { useAnalyticsChoice } from '../hooks/useAnalyticsChoice';
+import AnalyticsChoice from '../components/AnalyticsChoice';
 import './Home.css';
 
 const ANDROID_PROMO_KEY = 'spendtraq_android_promo_dismissed';
@@ -75,6 +78,7 @@ export default function Home() {
 
   const [showAndroidPromo, setShowAndroidPromo] = useState(false);
   const [showLockPromo, setShowLockPromo] = useState(false);
+  const analytics = useAnalyticsChoice();
   const [touchLockStore, setTouchLockStore] = useState(null);
   useEffect(() => {
     if (!localStorage.getItem(ANDROID_PROMO_KEY)) setShowAndroidPromo(true);
@@ -298,6 +302,8 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      {analyticsAvailable() && analytics === 'undecided' && <AnalyticsChoice from="home" />}
 
       {lockPromoVisible && (
         <div className="android-promo lock-promo">

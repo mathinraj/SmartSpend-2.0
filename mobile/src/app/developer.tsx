@@ -13,6 +13,7 @@ import { CONTRIBUTE_URL, DEVELOPER, PROJECTS, SOCIAL_LINKS, type Project } from 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog } from '@/lib/dialog';
+import { PLAY_BUILD } from '@/lib/distribution';
 import { APP_VERSION } from '@/lib/updates';
 
 function open(url: string) {
@@ -153,6 +154,7 @@ export default function DeveloperScreen() {
         ))}
       </View>
 
+      {PLAY_BUILD ? null : (
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Contribute to SpendTrak"
@@ -177,6 +179,7 @@ export default function DeveloperScreen() {
           </View>
         </View>
       </Pressable>
+      )}
 
       <Text variant="caption" tone="muted" style={styles.center}>
         Made with 💚 by {DEVELOPER.firstName} · SpendTrak v{APP_VERSION}

@@ -2,18 +2,15 @@
 
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { analyticsAvailable, isAnalyticsOptedOut, setAnalyticsOptOut } from '../utils/analytics';
+import { analyticsAvailable } from '../utils/analytics';
+import { useAnalyticsChoice } from '../hooks/useAnalyticsChoice';
+import AnalyticsChoice from '../components/AnalyticsChoice';
 import './NameSetup.css';
 
 export default function NameSetup() {
   const { dispatch } = useApp();
   const [name, setName] = useState('');
-  const [optedOut, setOptedOut] = useState(() => isAnalyticsOptedOut());
-
-  function handleOptOut() {
-    setAnalyticsOptOut(true);
-    setOptedOut(true);
-  }
+  const analytics = useAnalyticsChoice();
 
   function handleContinue() {
     const trimmed = name.trim();
@@ -71,16 +68,14 @@ export default function NameSetup() {
         </div>
 
         {analyticsAvailable() && (
-          <p className="name-analytics-note">
-            {optedOut ? (
-              <>Usage sharing is off. You can turn it on in Preferences.</>
-            ) : (
-              <>
-                SpendTrak shares anonymous feature usage to improve the app. Never amounts, names or messages.{' '}
-                <button type="button" className="name-analytics-off" onClick={handleOptOut}>Don&apos;t share</button>
-              </>
-            )}
-          </p>
+          analytics === 'undecided' ? (
+            <div className="name-analytics-choice"><AnalyticsChoice from="onboarding" /></div>
+          ) : (
+            <p className="name-analytics-note">
+              {analytics === 'granted' ? 'Thanks! Usage sharing is on.' : 'Usage sharing is off.'} You can change this in
+              Preferences.
+            </p>
+          )
         )}
       </div>
     </div>

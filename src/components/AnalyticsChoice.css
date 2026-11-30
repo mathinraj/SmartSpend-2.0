@@ -1,0 +1,46 @@
+.analytics-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  text-align: left;
+  animation: fadeIn 0.3s ease;
+}
+
+.analytics-choice strong {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.analytics-choice span {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.analytics-choice-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.analytics-choice-buttons button {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.analytics-choice-buttons button:hover {
+  background: rgba(108, 92, 231, 0.08);
+}

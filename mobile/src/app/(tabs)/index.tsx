@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AnalyticsChoice } from '@/components/analytics-choice';
 import { PeekButton } from '@/components/peek-button';
 import { PlannedRow } from '@/components/planned-row';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -19,7 +20,7 @@ import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
 import { listPlanned } from '@/db/planned';
-import { loadSample } from '@/lib/analytics';
+import { analyticsAvailable, loadSample, useAnalyticsChoice } from '@/lib/analytics';
 import { countPendingSms } from '@/db/sms';
 import { getPersonBalances } from '@/db/splits';
 import { getSyncState } from '@/db/sync';
@@ -52,6 +53,7 @@ export default function HomeScreen() {
   const syncState = useDbQuery(getSyncState, ['sync_state']);
   const updateAvailable = useUpdateState().phase === 'available';
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
+  const analytics = useAnalyticsChoice();
 
   const privacy = useBalancePrivacy(settings?.hideBalances);
 
@@ -170,6 +172,8 @@ export default function HomeScreen() {
             />
           </Card>
         ) : null}
+
+        {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice from="home" /> : null}
 
         {duePlanned.length > 0 ? (
           <>

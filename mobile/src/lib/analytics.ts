@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { loadSampleData } from '@/db/sample-data';
@@ -22,7 +23,12 @@ const MAX_QUEUE = 300;
 const MAX_BATCH = 50;
 const FLUSH_DELAY_MS = 20_000;
 
+/** Nothing is sent until the user says yes; `undecided` events wait in memory only. */
+export type AnalyticsChoice = 'granted' | 'denied' | 'undecided';
+
 interface State extends Partial<AnalyticsIdentity> {
+  consent?: 'granted' | 'denied';
+  /** Older builds stored the choice as an opt-out flag. */
   optOut?: boolean;
   /** `YYYY-MM-DD` of the last `daily_summary`. */
   lastDaily?: string;
@@ -95,26 +101,53 @@ export function adoptAnalyticsIdentity(remote: unknown) {
   if (keep.id !== local.id) setState(keep);
 }
 
-export function isAnalyticsOptedOut(): boolean {
-  return getState().optOut === true;
+const choiceListeners = new Set<() => void>();
+
+function subscribeChoice(listener: () => void) {
+  choiceListeners.add(listener);
+  return () => {
+    choiceListeners.delete(listener);
+  };
 }
 
-/** Opting out sends one last `analytics_opted_out` event, then stops and drops anything unsent. */
-export function setAnalyticsOptOut(optOut: boolean) {
-  if (optOut) {
-    setQueue([]);
-    track('analytics_opted_out');
-    void flush();
-    setState({ optOut: true });
+export function analyticsChoice(): AnalyticsChoice {
+  const s = getState();
+  if (s.consent) return s.consent;
+  if (s.optOut === true) return 'denied';
+  if (s.optOut === false) return 'granted';
+  return 'undecided';
+}
+
+export function useAnalyticsChoice(): AnalyticsChoice {
+  return useSyncExternalStore(subscribeChoice, analyticsChoice);
+}
+
+/** Events recorded before the user chose; sent if they say yes, dropped if they say no. */
+let pending: QueuedEvent[] = [];
+const MAX_PENDING = 50;
+
+/** Saying no sends nothing more and drops everything not yet sent. */
+export function setAnalyticsConsent(granted: boolean, from: 'onboarding' | 'home' | 'settings') {
+  if (granted) {
+    setState({ consent: 'granted', optOut: undefined });
+    const waiting = pending;
+    pending = [];
+    if (SEND && waiting.length > 0) setQueue([...getQueue(), ...waiting]);
+    track('analytics_opted_in', { from });
   } else {
-    setState({ optOut: false });
-    track('analytics_opted_in');
+    pending = [];
+    setQueue([]);
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = null;
+    setState({ consent: 'denied', optOut: undefined });
   }
+  choiceListeners.forEach((l) => l());
 }
 
 /** Records an event. `props` must only hold fixed labels, booleans and bucketed counts. */
 export function track(event: string, props: QueuedEvent['properties'] = {}) {
-  if (!TOKEN || isAnalyticsOptedOut()) return;
+  const choice = analyticsChoice();
+  if (!TOKEN || choice === 'denied') return;
   const entry: QueuedEvent = {
     event,
     uuid: newId(),
@@ -130,7 +163,11 @@ export function track(event: string, props: QueuedEvent['properties'] = {}) {
     },
   };
   if (!SEND) {
-    console.log('[analytics]', event, JSON.stringify(entry.properties));
+    console.log('[analytics]', choice === 'undecided' ? '(held until the user chooses)' : '', event, JSON.stringify(entry.properties));
+    return;
+  }
+  if (choice === 'undecided') {
+    pending = [...pending, entry].slice(-MAX_PENDING);
     return;
   }
   setQueue([...getQueue(), entry]);
@@ -182,7 +219,7 @@ export async function flush() {
 
 /** True once per calendar day (and records that day), for `daily_summary`. */
 export function claimDailySummary(today: string): boolean {
-  if (!TOKEN || isAnalyticsOptedOut() || getState().lastDaily === today) return false;
+  if (!TOKEN || analyticsChoice() !== 'granted' || getState().lastDaily === today) return false;
   setState({ lastDaily: today });
   return true;
 }

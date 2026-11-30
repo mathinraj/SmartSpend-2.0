@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
 import { ActivityIndicator, Image, Linking, StyleSheet, View } from 'react-native';
 
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -23,7 +22,7 @@ import { getSyncState } from '@/db/sync';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
-import { analyticsAvailable, isAnalyticsOptedOut, setAnalyticsOptOut } from '@/lib/analytics';
+import { analyticsAvailable, analyticsIdentity, setAnalyticsConsent, useAnalyticsChoice } from '@/lib/analytics';
 import { exportWithPrompt, importBackupWithPrompt } from '@/lib/backup-actions';
 import { showDialog } from '@/lib/dialog';
 import { disconnectDrive, useSyncStatus } from '@/lib/drive-sync';
@@ -33,6 +32,7 @@ import { clearPin } from '@/lib/lock';
 import { smsImportAvailable } from '@/lib/sms/scan';
 import { deleteProfilePhoto } from '@/lib/profile-photo';
 import { describeSync, formatSyncTime } from '@/lib/sync-status';
+import { PLAY_BUILD, PLAY_STORE_URL } from '@/lib/distribution';
 import { checkForUpdatesWithDialog, downloadUpdate } from '@/lib/update-prompts';
 import { APP_VERSION, useUpdateState, type UpdateState } from '@/lib/updates';
 
@@ -40,6 +40,7 @@ const THEME_LABELS = { system: 'System', light: 'Light', dark: 'Dark' } as const
 const APP_ICON = require('@/assets/images/app-icon-small.png');
 const WEB_APP_HOST = 'spendtrak.vercel.app';
 const WEB_APP_URL = `https://${WEB_APP_HOST}`;
+const PRIVACY_URL = `${WEB_APP_URL}/privacy`;
 
 function lastBackupText(date: string | null): string {
   if (!date) return 'never backed up';
@@ -54,7 +55,7 @@ export default function SettingsScreen() {
   const colors = useTheme();
   const settings = useSettings();
   const sampleLoaded = useDbQuery(hasSampleData, ['accounts']);
-  const [analyticsOff, setAnalyticsOff] = useState(isAnalyticsOptedOut);
+  const analytics = useAnalyticsChoice();
   const syncState = useDbQuery(getSyncState, ['sync_state']);
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
   const syncStatus = useSyncStatus();
@@ -200,12 +201,11 @@ export default function SettingsScreen() {
             divider
             leading={<Icon name="chart" color={colors.primary} />}
             title="Share anonymous usage"
-            subtitle="Which features are used and rough counts. Never amounts, names, notes or messages."
-            value={!analyticsOff}
-            onValueChange={(on) => {
-              setAnalyticsOptOut(!on);
-              setAnalyticsOff(!on);
-            }}
+            subtitle={`Which features are used and rough counts. Never amounts, names, notes or messages.${
+              analytics === 'granted' ? `\nAnonymous ID: ${analyticsIdentity().id}` : ''
+            }`}
+            value={analytics === 'granted'}
+            onValueChange={(on) => setAnalyticsConsent(on, 'settings')}
           />
         ) : null}
       </Card>
@@ -289,13 +289,23 @@ export default function SettingsScreen() {
         </Card>
       ) : null}
       <Card flush>
-        <ListRow
-          leading={<Icon name="systemUpdate" color={colors.primary} />}
-          title="Check for updates"
-          subtitle={updateSubtitle(update)}
-          trailing={update.phase === 'checking' ? <ActivityIndicator color={colors.primary} /> : undefined}
-          onPress={update.phase === 'checking' ? undefined : checkForUpdatesWithDialog}
-        />
+        {PLAY_BUILD ? (
+          <ListRow
+            leading={<Icon name="systemUpdate" color={colors.primary} />}
+            title="SpendTrak on Google Play"
+            subtitle={`Version ${APP_VERSION} · updates, ratings and reviews`}
+            trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
+            onPress={() => void Linking.openURL(PLAY_STORE_URL)}
+          />
+        ) : (
+          <ListRow
+            leading={<Icon name="systemUpdate" color={colors.primary} />}
+            title="Check for updates"
+            subtitle={updateSubtitle(update)}
+            trailing={update.phase === 'checking' ? <ActivityIndicator color={colors.primary} /> : undefined}
+            onPress={update.phase === 'checking' ? undefined : checkForUpdatesWithDialog}
+          />
+        )}
         <ListRow
           divider
           leading={<Image source={DEVELOPER.photo} style={styles.devPhoto} accessibilityIgnoresInvertColors />}
@@ -303,14 +313,16 @@ export default function SettingsScreen() {
           subtitle={`${DEVELOPER.name} · other apps and links`}
           onPress={() => router.push('/developer')}
         />
-        <ListRow
-          divider
-          leading={<Icon name="coffee" color="#F59E0B" />}
-          title="Contribute"
-          subtitle="Help keep SpendTrak free and ad-free"
-          trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
-          onPress={() => void Linking.openURL(CONTRIBUTE_URL)}
-        />
+        {PLAY_BUILD ? null : (
+          <ListRow
+            divider
+            leading={<Icon name="coffee" color="#F59E0B" />}
+            title="Contribute"
+            subtitle="Help keep SpendTrak free and ad-free"
+            trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
+            onPress={() => void Linking.openURL(CONTRIBUTE_URL)}
+          />
+        )}
         <ListRow
           divider
           leading={<Icon name="globe" color={colors.primary} />}
@@ -318,6 +330,14 @@ export default function SettingsScreen() {
           subtitle={WEB_APP_HOST}
           trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
           onPress={confirmOpenWeb}
+        />
+        <ListRow
+          divider
+          leading={<Icon name="lock" color={colors.primary} />}
+          title="Privacy policy"
+          subtitle="What stays on your phone and what's sent"
+          trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
+          onPress={() => void Linking.openURL(PRIVACY_URL)}
         />
         <ListRow
           divider

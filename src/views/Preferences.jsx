@@ -19,7 +19,8 @@ import {
   removeBiometric,
 } from '../utils/appLock';
 import { getTouchLockStore, TOUCHLOCK_URL } from '../utils/touchLock';
-import { analyticsAvailable, isAnalyticsOptedOut, setAnalyticsOptOut, track } from '../utils/analytics';
+import { analyticsAvailable, analyticsIdentity, setAnalyticsConsent, track } from '../utils/analytics';
+import { useAnalyticsChoice } from '../hooks/useAnalyticsChoice';
 import { CURRENCIES, formatCurrencyPlain } from '../utils/currencies';
 import { exportToPDF, exportToXLSX } from '../utils/exportUtils';
 import * as gDrive from '../utils/googleDrive';
@@ -517,7 +518,7 @@ export default function Preferences() {
 
   const hasAppLock = typeof window !== 'undefined' && !!localStorage.getItem(LOCK_KEY);
   const currentLockType = typeof window !== 'undefined' ? (localStorage.getItem(LOCK_TYPE_KEY) || 'pin') : 'pin';
-  const [analyticsOff, setAnalyticsOff] = useState(() => isAnalyticsOptedOut());
+  const analytics = useAnalyticsChoice();
   const [bioAvailable, setBioAvailable] = useState(null);
   const [bioEnabled, setBioEnabled] = useState(false);
   const [bioBusy, setBioBusy] = useState(false);
@@ -1091,9 +1092,11 @@ export default function Preferences() {
                 <ToggleRow
                   icon="fa-chart-simple"
                   label="Share anonymous usage"
-                  desc="Which features are used and rough counts, to improve SpendTrak. Never amounts, names, notes or messages."
-                  checked={!analyticsOff}
-                  onChange={(on) => { setAnalyticsOptOut(!on); setAnalyticsOff(!on); }}
+                  desc={analytics === 'granted'
+                    ? `Which features are used and rough counts, to improve SpendTrak. Never amounts, names, notes or messages. Anonymous ID: ${analyticsIdentity()?.id}`
+                    : 'Which features are used and rough counts, to improve SpendTrak. Never amounts, names, notes or messages.'}
+                  checked={analytics === 'granted'}
+                  onChange={(on) => setAnalyticsConsent(on, 'settings')}
                 />
               )}
             </div>
@@ -1500,6 +1503,17 @@ export default function Preferences() {
                   <i className="fa-solid fa-chevron-right pref-card-chevron" />
                 </a>
               )}
+
+              <a href="/privacy" className="pref-developer-card">
+                <div className="pref-dev-avatar" style={{ background: 'linear-gradient(135deg, #2D3436, #636E72)' }}>
+                  <i className="fa-solid fa-shield-halved" style={{ fontSize: '0.9rem' }} />
+                </div>
+                <div className="pref-dev-info">
+                  <p className="pref-dev-name">Privacy policy</p>
+                  <p className="pref-dev-role">What stays on your device and what&apos;s sent</p>
+                </div>
+                <i className="fa-solid fa-chevron-right pref-card-chevron" />
+              </a>
 
               <a href="/blog" className="pref-developer-card">
                 <div className="pref-dev-avatar" style={{ background: 'linear-gradient(135deg, #00B894, #55EFC4)' }}>

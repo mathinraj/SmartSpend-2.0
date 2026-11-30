@@ -22,6 +22,7 @@ export default function MarketingFooter({ showCoindropButton }) {
             <Link href="/blog">Blog</Link>
             <Link href="/faq">FAQ</Link>
             <Link href="/about">About</Link>
+            <Link href="/privacy">Privacy policy</Link>
           </div>
           <div className="mkt-footer-col">
             <p className="mkt-footer-col-title">Use SpendTrak</p>

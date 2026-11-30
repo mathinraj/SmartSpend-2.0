@@ -11,6 +11,7 @@ export default function sitemap() {
     { path: '/changelog', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/faq', priority: 0.7, changeFrequency: 'monthly' },
     { path: '/about', priority: 0.6, changeFrequency: 'monthly' },
+    { path: '/privacy', priority: 0.4, changeFrequency: 'yearly' },
     { path: '/add', priority: 0.9, changeFrequency: 'daily' },
     { path: '/transactions', priority: 0.8, changeFrequency: 'daily' },
     { path: '/accounts', priority: 0.8, changeFrequency: 'weekly' },

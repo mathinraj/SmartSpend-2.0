@@ -12,7 +12,8 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
-import { analyticsAvailable, isAnalyticsOptedOut, setAnalyticsOptOut, track } from '@/lib/analytics';
+import { AnalyticsChoice } from '@/components/analytics-choice';
+import { analyticsAvailable, track, useAnalyticsChoice } from '@/lib/analytics';
 
 type Step = 'welcome' | 'name' | 'currency';
 
@@ -21,7 +22,7 @@ const PREVIOUS: Record<Step, Step | null> = { welcome: null, name: 'welcome', cu
 const FEATURES = [
   { emoji: '💸', title: 'Track every expense', text: 'Expenses, income, and transfers across all your accounts.' },
   { emoji: '📊', title: 'See where it goes', text: 'Category breakdowns and monthly summaries.' },
-  { emoji: '🔒', title: 'Private by design', text: 'No sign-up. Everything stays on this phone.' },
+  { emoji: '🔒', title: 'Private by design', text: 'No sign-up. Your money data stays on this phone.' },
 ];
 
 export default function OnboardingScreen() {
@@ -53,11 +54,7 @@ export default function OnboardingScreen() {
     setStep('currency');
   }
 
-  const [optedOut, setOptedOut] = useState(isAnalyticsOptedOut);
-  function optOut() {
-    setAnalyticsOptOut(true);
-    setOptedOut(true);
-  }
+  const analytics = useAnalyticsChoice();
 
   if (step === 'welcome') {
     return (
@@ -90,6 +87,7 @@ export default function OnboardingScreen() {
           ))}
         </Card>
         <View style={styles.start}>
+          {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice from="onboarding" /> : null}
           <Button
             label="Get started"
             onPress={() => {
@@ -97,18 +95,10 @@ export default function OnboardingScreen() {
               setStep('name');
             }}
           />
-          {analyticsAvailable ? (
+          {analyticsAvailable && analytics !== 'undecided' ? (
             <Text variant="caption" tone="secondary" style={styles.center}>
-              {optedOut ? (
-                'Usage sharing is off. You can turn it on in Settings.'
-              ) : (
-                <>
-                  SpendTrak shares anonymous feature usage to improve the app. Never amounts, names or messages.{' '}
-                  <Text variant="caption" tone="primary" style={styles.link} onPress={optOut} accessibilityRole="button">
-                    Don&apos;t share
-                  </Text>
-                </>
-              )}
+              {analytics === 'granted' ? 'Thanks! Usage sharing is on.' : 'Usage sharing is off.'} You can change this in
+              Settings.
             </Text>
           ) : null}
         </View>
@@ -174,10 +164,6 @@ const styles = StyleSheet.create({
   },
   start: {
     gap: Spacing.md,
-  },
-  link: {
-    fontWeight: '700',
-    textDecorationLine: 'underline',
   },
   welcome: {
     flexGrow: 1,

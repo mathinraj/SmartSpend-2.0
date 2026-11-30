@@ -26,7 +26,7 @@ export const metadata = {
 const values = [
   {
     title: 'Privacy by Design',
-    desc: 'Your financial data stays on your device. No servers collect your information, no analytics track your spending habits, and no third parties ever see your data.',
+    desc: 'Your financial data stays on your device. No server stores your transactions, nothing tracks your spending, and no third party ever sees your money data. Anonymous usage stats are sent only if you say yes.',
   },
   {
     title: 'Free Forever',

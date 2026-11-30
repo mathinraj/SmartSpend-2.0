@@ -86,26 +86,50 @@ export function adoptAnalyticsIdentity(remote) {
   writeState({ id: remote.id, since: remote.since });
 }
 
-export function isAnalyticsOptedOut() {
-  return typeof window !== 'undefined' && readState().optOut === true;
+/**
+ * 'granted', 'denied' or 'undecided'. Nothing is sent until the user says yes; events from before the
+ * choice wait in memory only.
+ */
+export function analyticsChoice() {
+  if (typeof window === 'undefined') return 'undecided';
+  const state = readState();
+  if (state.consent === 'granted' || state.consent === 'denied') return state.consent;
+  // Older builds stored the choice as an opt-out flag.
+  if (state.optOut === true) return 'denied';
+  if (state.optOut === false) return 'granted';
+  return 'undecided';
+}
+
+const choiceListeners = new Set();
+
+export function subscribeAnalyticsChoice(listener) {
+  choiceListeners.add(listener);
+  return () => choiceListeners.delete(listener);
 }
 
 export function analyticsAvailable() {
   return !!TOKEN;
 }
 
-/** Opting out sends one last `analytics_opted_out` event, then stops and drops anything unsent. */
-export function setAnalyticsOptOut(optOut) {
-  if (optOut) {
-    localStorage.removeItem(QUEUE_KEY);
-    track('analytics_opted_out');
-    flush({ keepalive: true });
-    writeState({ optOut: true });
-    localStorage.removeItem(QUEUE_KEY);
+let pending = [];
+const MAX_PENDING = 50;
+
+/** Saying no sends nothing more and drops everything not yet sent. `from` is where the choice was made. */
+export function setAnalyticsConsent(granted, from) {
+  if (granted) {
+    writeState({ consent: 'granted', optOut: undefined });
+    const waiting = pending;
+    pending = [];
+    if (SEND && waiting.length > 0) writeQueue([...readQueue(), ...waiting]);
+    track('analytics_opted_in', { from });
   } else {
-    writeState({ optOut: false });
-    track('analytics_opted_in');
+    pending = [];
+    localStorage.removeItem(QUEUE_KEY);
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = null;
+    writeState({ consent: 'denied', optOut: undefined });
   }
+  choiceListeners.forEach((l) => l());
 }
 
 function readQueue() {
@@ -128,7 +152,9 @@ function deviceType() {
 
 /** Records an event. `props` must only hold fixed labels, booleans and bucketed counts. */
 export function track(event, props = {}) {
-  if (typeof window === 'undefined' || !TOKEN || isAnalyticsOptedOut()) return;
+  if (typeof window === 'undefined' || !TOKEN) return;
+  const choice = analyticsChoice();
+  if (choice === 'denied') return;
   const { id } = analyticsIdentity();
   const entry = {
     event,
@@ -146,7 +172,11 @@ export function track(event, props = {}) {
     },
   };
   if (!SEND) {
-    console.debug('[analytics]', event, entry.properties);
+    console.debug('[analytics]', choice === 'undecided' ? '(held until the user chooses)' : '', event, entry.properties);
+    return;
+  }
+  if (choice === 'undecided') {
+    pending = [...pending, entry].slice(-MAX_PENDING);
     return;
   }
   writeQueue([...readQueue(), entry]);
