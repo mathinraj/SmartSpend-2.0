@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react-native';
+import { Platform } from 'react-native';
 
 import { analyticsChoice, subscribeAnalyticsChoice } from '@/lib/analytics';
 import { PLAY_BUILD } from '@/lib/distribution';
@@ -15,7 +16,8 @@ export const crashReportsAvailable = !!DSN && !__DEV__;
 let started = false;
 
 function start() {
-  if (started || !crashReportsAvailable || analyticsChoice() !== 'granted') return;
+  // The export also loads the root layout in Node (to list routes), where the analytics state can't be read.
+  if (started || !crashReportsAvailable || Platform.OS !== 'android' || analyticsChoice() !== 'granted') return;
   started = true;
   Sentry.init({
     dsn: DSN,

@@ -16,10 +16,15 @@ cd "$mobile"
 version="$(node -p "require('./app.json').expo.version")"
 code="$(node -p "require('./app.json').expo.android.versionCode")"
 
-# app.json is the source of truth; android/ only picks up a new version after prebuild.
-if ! grep -q "versionName \"$version\"" android/app/build.gradle || ! grep -q "versionCode $code\$" android/app/build.gradle; then
-  echo "android/ doesn't match app.json ($version, $code). Run: npx expo prebuild --platform android --no-install" >&2
-  exit 1
+# android/ is generated from app.json by prebuild, so a version bump in app.json only reaches the
+# build after regenerating it. Only then, because it clears android/ and the next build starts cold.
+if [ ! -f android/app/build.gradle ] || ! grep -q "versionName \"$version\"" android/app/build.gradle || ! grep -q "versionCode $code\$" android/app/build.gradle; then
+  echo "Regenerating android/ for $version ($code)…"
+  cp package.json .package.json.prebuild-backup
+  npx expo prebuild --platform android --no-install
+  # Prebuild rewrites the run scripts in package.json; keep ours.
+  mv .package.json.prebuild-backup package.json
+  (cd android && ./gradlew --stop >/dev/null 2>&1 || true)
 fi
 
 out="releases/$version"
