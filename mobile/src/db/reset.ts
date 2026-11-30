@@ -11,6 +11,7 @@ export async function resetAllData(db: SQLiteDatabase) {
     // `WHERE 1` keeps SQLite from truncating the table in one step, which would skip the change events
     // that `useDbQuery` listens to.
     await db.execAsync(`
+      DELETE FROM budgets WHERE 1;
       DELETE FROM split_entries WHERE 1;
       DELETE FROM planned_payments WHERE 1;
       DELETE FROM transactions WHERE 1;

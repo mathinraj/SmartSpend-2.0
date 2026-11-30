@@ -224,6 +224,29 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
       );
     `);
   },
+
+  // Monthly budgets: overall (category_id NULL) or per expense category. Synced like other records.
+  async (db) => {
+    const now = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+    await db.execAsync(`
+      CREATE TABLE budgets (
+        id          TEXT PRIMARY KEY NOT NULL,
+        category_id TEXT,
+        amount      REAL NOT NULL CHECK (amount > 0),
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT
+      );
+      CREATE TRIGGER budgets_stamp_insert AFTER INSERT ON budgets WHEN NEW.updated_at IS NULL
+        BEGIN UPDATE budgets SET updated_at = ${now} WHERE id = NEW.id; END;
+      CREATE TRIGGER budgets_stamp_update AFTER UPDATE ON budgets
+        WHEN NEW.updated_at IS OLD.updated_at AND (NEW.category_id IS NOT OLD.category_id OR NEW.amount IS NOT OLD.amount)
+        BEGIN UPDATE budgets SET updated_at = ${now} WHERE id = NEW.id; END;
+      CREATE TRIGGER budgets_revive AFTER INSERT ON budgets
+        BEGIN DELETE FROM deleted_records WHERE tbl = 'budgets' AND id = NEW.id; END;
+      CREATE TRIGGER budgets_tombstone AFTER DELETE ON budgets
+        BEGIN INSERT OR REPLACE INTO deleted_records (tbl, id, deleted_at) VALUES ('budgets', OLD.id, ${now}); END;
+    `);
+  },
 ];
 
 async function seedCategories(db: SQLiteDatabase, kind: 'expense' | 'income', seeds: CategorySeed[]) {

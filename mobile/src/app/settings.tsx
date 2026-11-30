@@ -147,6 +147,13 @@ export default function SettingsScreen() {
       <SectionHeader title="Tools" />
       <Card flush>
         <ListRow
+          leading={<Icon name="target" color={colors.primary} />}
+          title="Budgets"
+          subtitle="Monthly limits for all spending or a category"
+          onPress={() => router.push('/budgets')}
+        />
+        <ListRow
+          divider
           leading={<Icon name="repeat" color={colors.primary} />}
           title="Planned payments"
           subtitle="Subscriptions, EMIs, and bills"

@@ -91,7 +91,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
     if (mode === 'replace') {
       // `WHERE 1` avoids SQLite's truncate shortcut, which skips the change events screens refresh on.
       await db.execAsync(
-        'DELETE FROM transactions WHERE 1; DELETE FROM accounts WHERE 1; DELETE FROM planned_payments WHERE 1; DELETE FROM split_entries WHERE 1;'
+        'DELETE FROM transactions WHERE 1; DELETE FROM accounts WHERE 1; DELETE FROM planned_payments WHERE 1; DELETE FROM split_entries WHERE 1; DELETE FROM budgets WHERE 1;'
       );
       if (expenseCats.length > 0 && incomeCats.length > 0) {
         await db.execAsync('DELETE FROM subcategories WHERE 1; DELETE FROM categories WHERE 1;');
@@ -267,6 +267,22 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
       splitIds.add(id);
       people.add(person);
       summary.splitEntries += 1;
+    }
+
+    // Budgets
+    const budgetIds = await existing('budgets');
+    for (const b of list(data.budgets)) {
+      const id = text(b.id);
+      const amount = num(b.amount);
+      if (!id || !amount || amount <= 0 || budgetIds.has(id)) continue;
+      await db.runAsync(
+        'INSERT INTO budgets (id, category_id, amount, created_at) VALUES (?, ?, ?, ?)',
+        id,
+        text(b.categoryId),
+        amount,
+        text(b.createdAt) ?? new Date().toISOString()
+      );
+      budgetIds.add(id);
     }
 
     // Settings: data and display ones; onboarding, lock, and reminders stay as they are on this phone.

@@ -180,6 +180,8 @@ export default function Preferences() {
       transactions,
       categories: state.categories,
       plannedPayments: state.plannedPayments,
+      splitLedger: state.splitLedger,
+      budgets: state.budgets,
     };
   }
 

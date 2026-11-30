@@ -11,7 +11,7 @@ export const SYNC_FORMAT = 3;
 const TOMBSTONE_DAYS = 365;
 
 /** Tables in the order they are written; names match the file's `deleted` entries. */
-export const SYNC_TABLES = ['categories', 'subcategories', 'accounts', 'transactions', 'plannedPayments', 'splitLedger'];
+export const SYNC_TABLES = ['categories', 'subcategories', 'accounts', 'transactions', 'plannedPayments', 'splitLedger', 'budgets'];
 
 /** Settings that travel with the data; everything else stays in this browser. */
 export const SYNCED_SETTING_KEYS = [
@@ -45,7 +45,7 @@ function isSample(table, row) {
 }
 
 export function emptyTables() {
-  return { categories: [], subcategories: [], accounts: [], transactions: [], plannedPayments: [], splitLedger: [] };
+  return { categories: [], subcategories: [], accounts: [], transactions: [], plannedPayments: [], splitLedger: [], budgets: [] };
 }
 
 /** The app state as flat tables. `includeSample` keeps demo records (used for change tracking). */
@@ -61,7 +61,7 @@ export function stateToTables(state, { includeSample = false } = {}) {
     });
   }
   state.accounts.forEach((a, i) => tables.accounts.push({ ...a, sortOrder: i, updatedAt: a.updatedAt || EPOCH }));
-  for (const table of ['transactions', 'plannedPayments', 'splitLedger']) {
+  for (const table of ['transactions', 'plannedPayments', 'splitLedger', 'budgets']) {
     for (const row of state[table] || []) tables[table].push({ ...row, updatedAt: row.updatedAt || EPOCH });
   }
   if (!includeSample) {
@@ -122,6 +122,7 @@ export function snapshotToFile(snapshot, { appVersion, exportedAt, clients = [],
     categories: { expense: categories('expense'), income: categories('income') },
     plannedPayments: tables.plannedPayments,
     splitLedger: tables.splitLedger,
+    budgets: tables.budgets,
     deleted: snapshot.deleted,
   };
 }
@@ -170,6 +171,11 @@ export function fileToSnapshot(data) {
   }
   for (const p of list(data.plannedPayments)) if (valid(p) && typeof p.name === 'string') tables.plannedPayments.push(withStamp(p));
   for (const e of list(data.splitLedger)) if (valid(e) && typeof e.person === 'string') tables.splitLedger.push(withStamp(e));
+  for (const b of list(data.budgets)) {
+    if (valid(b) && Number(b.amount) > 0) {
+      tables.budgets.push(withStamp({ ...b, categoryId: typeof b.categoryId === 'string' && b.categoryId ? b.categoryId : null, amount: Number(b.amount) }));
+    }
+  }
 
   const settings = {};
   if (isObject(data.settings)) {
@@ -294,6 +300,7 @@ export function applySnapshot(state, snapshot) {
     categories: { expense: categories('expense'), income: categories('income') },
     plannedPayments: [...tables.plannedPayments, ...sample('plannedPayments')],
     splitLedger: [...tables.splitLedger, ...sample('splitLedger')],
+    budgets: tables.budgets,
     syncMeta: { deleted: snapshot.deleted, settingsUpdatedAt: snapshot.settingsUpdatedAt },
   };
 }
@@ -304,7 +311,7 @@ export function applySnapshot(state, snapshot) {
  * `settingsUpdatedAt`. An account's balance moving doesn't count as an edit of the account.
  */
 export function trackChanges(prev, next, now = new Date().toISOString()) {
-  const source = { categories: 'categories', subcategories: 'categories', accounts: 'accounts', transactions: 'transactions', plannedPayments: 'plannedPayments', splitLedger: 'splitLedger' };
+  const source = { categories: 'categories', subcategories: 'categories', accounts: 'accounts', transactions: 'transactions', plannedPayments: 'plannedPayments', splitLedger: 'splitLedger', budgets: 'budgets' };
   const changedTables = SYNC_TABLES.filter((t) => prev[source[t]] !== next[source[t]]);
   const settingsChanged = SYNCED_SETTING_KEYS.some((k) => JSON.stringify(prev.settings[k]) !== JSON.stringify(next.settings[k]));
   if (changedTables.length === 0 && !settingsChanged) return next;
@@ -348,6 +355,7 @@ export function trackChanges(prev, next, now = new Date().toISOString()) {
     transactions: remap('transactions', next.transactions),
     plannedPayments: remap('plannedPayments', next.plannedPayments),
     splitLedger: remap('splitLedger', next.splitLedger),
+    budgets: remap('budgets', next.budgets || []),
     categories:
       stamped.categories.size > 0 || stamped.subcategories.size > 0
         ? { expense: categories(next.categories?.expense), income: categories(next.categories?.income) }

@@ -60,6 +60,13 @@ export async function confirmNotifications(): Promise<boolean> {
   return false;
 }
 
+/** Shows a notification right away, if notifications are allowed. `url` opens on tap. */
+export async function notifyNow(title: string, body: string, url: string) {
+  if (!(await Notifications.getPermissionsAsync()).granted) return;
+  await ensureChannel();
+  await Notifications.scheduleNotificationAsync({ content: { title, body, data: { url } }, trigger: null });
+}
+
 /**
  * The next weekly backup reminder: every 7 days from the last backup (or from when the reminder started),
  * skipping dates already past, so it repeats weekly until a backup is made.

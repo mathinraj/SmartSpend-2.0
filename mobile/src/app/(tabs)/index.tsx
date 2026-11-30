@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AnalyticsChoice } from '@/components/analytics-choice';
+import { BudgetRow } from '@/components/budget-row';
 import { PeekButton } from '@/components/peek-button';
 import { PlannedRow } from '@/components/planned-row';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -19,6 +20,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
+import { budgetUsed, listBudgets } from '@/db/budgets';
 import { listPlanned } from '@/db/planned';
 import { analyticsAvailable, loadSample, useAnalyticsChoice } from '@/lib/analytics';
 import { countPendingSms } from '@/db/sms';
@@ -54,6 +56,17 @@ export default function HomeScreen() {
   const updateAvailable = useUpdateState().phase === 'available';
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
   const analytics = useAnalyticsChoice();
+  const budgets = useDbQuery(listBudgets, ['budgets', 'transactions', 'categories', 'settings']);
+  // The overall budget, then the category budgets closest to (or past) their limit.
+  const homeBudgets = budgets
+    ? [
+        ...budgets.filter((b) => b.categoryId === null),
+        ...budgets
+          .filter((b) => b.categoryId !== null)
+          .sort((a, b) => budgetUsed(b) - budgetUsed(a))
+          .slice(0, 2),
+      ]
+    : [];
 
   const privacy = useBalancePrivacy(settings?.hideBalances);
 
@@ -181,6 +194,17 @@ export default function HomeScreen() {
             <Card flush>
               {duePlanned.slice(0, 3).map((p, i) => (
                 <PlannedRow key={p.id} payment={p} currency={currency} db={db} divider={i > 0} />
+              ))}
+            </Card>
+          </>
+        ) : null}
+
+        {homeBudgets.length > 0 ? (
+          <>
+            <SectionHeader title="Budgets" actionLabel="See all" onAction={() => router.push('/budgets')} />
+            <Card flush>
+              {homeBudgets.map((b, i) => (
+                <BudgetRow key={b.id} budget={b} currency={currency} divider={i > 0} onPress={() => router.push('/budgets')} />
               ))}
             </Card>
           </>

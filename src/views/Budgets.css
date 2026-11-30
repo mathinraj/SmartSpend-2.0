@@ -1,0 +1,51 @@
+.budgets-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.budgets-intro {
+  margin: -6px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.budgets-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.budgets-section {
+  margin: 6px 0 -4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.budgets-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.budgets-choice {
+  padding: 7px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.budgets-choice.active {
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.budgets-hint {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}

@@ -122,6 +122,10 @@ src/
   - The web app (`src/utils/analytics.js`) follows the same rules.
   - Crash reports (Sentry, `src/lib/crash-reports.ts`) follow the same switch: started from the root layout, only while sharing is on. Keep breadcrumbs, screenshots, view hierarchy, tracing and user data off; they would capture screen text and typed values.
   - Crash reports need `EXPO_PUBLIC_SENTRY_DSN` in `.env.local`. Readable stack traces need `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_URL` at build time (`scripts/build-android.sh` reads the gitignored `.env.sentry.local`; without a token it skips the upload). `metro.config.js` adds Sentry's debug IDs so the uploaded source maps match.
+- Budgets (`src/db/budgets.ts`, screens `src/app/budgets/`): monthly limits, overall (`category_id` NULL) or per expense category, counted like Analytics (`spentSql` with `splitExpenseRecord`).
+  - IDs come from the target (`budget_<categoryId>`, `budget_overall`), so the same budget set on two devices before they sync merges as one record. The web app (`src/utils/budgets.js`) uses the same IDs and rule.
+  - Synced and backed up like other records (`budgets` in the sync file). Deleting a category deletes its budget.
+  - Alerts (`src/lib/budget-alerts.ts`, run by `useBudgetAlerts` after transaction changes) fire once per budget and month at 80% and 100%. The record of what's been alerted is a device-only file. Setting a budget, and the first check on a phone, only record the current state, without notifying.
 - Review prompt (`src/lib/review-prompt.ts`): Play builds only, after saving a new transaction, once there are 10 or more of the user's own, at most every 120 days. Don't add prompts during a task or behind a dialog.
   - Keep the privacy policy (`src/app/(marketing)/privacy/page.js` in the repo root) in step with what's sent.
 - SMS import (beta, Android only; plan and prior art in `docs/sms-import-plan.md`):

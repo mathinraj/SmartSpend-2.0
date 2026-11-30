@@ -16,6 +16,8 @@ import { getTouchLockStore } from '../utils/touchLock';
 import { analyticsAvailable } from '../utils/analytics';
 import { useAnalyticsChoice } from '../hooks/useAnalyticsChoice';
 import AnalyticsChoice from '../components/AnalyticsChoice';
+import BudgetRow from '../components/BudgetRow';
+import { budgetProgress, budgetUsed } from '../utils/budgets';
 import './Home.css';
 
 const ANDROID_PROMO_KEY = 'spendtraq_android_promo_dismissed';
@@ -79,6 +81,14 @@ export default function Home() {
   const [showAndroidPromo, setShowAndroidPromo] = useState(false);
   const [showLockPromo, setShowLockPromo] = useState(false);
   const analytics = useAnalyticsChoice();
+  // The overall budget, then the category budgets closest to (or past) their limit.
+  const homeBudgets = useMemo(() => {
+    const all = budgetProgress(state);
+    return [
+      ...all.filter((b) => !b.categoryId),
+      ...all.filter((b) => b.categoryId).sort((a, b) => budgetUsed(b) - budgetUsed(a)).slice(0, 2),
+    ];
+  }, [state]);
   const [touchLockStore, setTouchLockStore] = useState(null);
   useEffect(() => {
     if (!localStorage.getItem(ANDROID_PROMO_KEY)) setShowAndroidPromo(true);
@@ -677,6 +687,20 @@ export default function Home() {
                   </Link>
                 );
               })}
+          </div>
+        </div>
+      )}
+
+      {homeBudgets.length > 0 && (
+        <div className="section">
+          <div className="section-header">
+            <h3 className="section-title">Budgets</h3>
+            <Link href="/budgets" className="section-link">See all</Link>
+          </div>
+          <div className="card home-budgets">
+            {homeBudgets.map((b) => (
+              <BudgetRow key={b.id} budget={b} currency={currency} onClick={() => router.push('/budgets')} />
+            ))}
           </div>
         </div>
       )}

@@ -19,7 +19,7 @@ import NameSetup from '../views/NameSetup';
 import CurrencySetup from '../views/CurrencySetup';
 
 // The install offer only appears where someone is actively tracking, not on Home, Feedback or Preferences.
-const INSTALL_BANNER_PAGES = ['/add', '/transactions', '/accounts', '/analytics', '/splits', '/planned'];
+const INSTALL_BANNER_PAGES = ['/add', '/transactions', '/accounts', '/analytics', '/splits', '/planned', '/budgets'];
 
 function InstallBanner() {
   const { state } = useApp();

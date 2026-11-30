@@ -1,0 +1,80 @@
+.budget-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 16px;
+  background: none;
+  border: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+button.budget-row {
+  cursor: pointer;
+}
+
+button.budget-row:hover {
+  background: rgba(108, 92, 231, 0.04);
+}
+
+.budget-row + .budget-row {
+  border-top: 1px solid var(--border);
+}
+
+.budget-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.budget-row-icon {
+  font-size: 1.05rem;
+}
+
+.budget-row-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.budget-row-amount,
+.budget-row-left {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.budget-row-left.over {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.budget-row-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.budget-row-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.budget-row-fill.ok {
+  background: var(--success);
+}
+
+.budget-row-fill.warn {
+  background: var(--warning);
+}
+
+.budget-row-fill.over {
+  background: var(--danger);
+}

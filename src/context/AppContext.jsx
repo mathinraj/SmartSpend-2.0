@@ -7,6 +7,7 @@ import { DEFAULT_CATEGORIES, INCOME_CATEGORIES } from '../utils/categories';
 import { generateId } from '../utils/helpers';
 import { generateSampleData, SAMPLE_ACCOUNT_IDS } from '../utils/sampleData';
 import { EPOCH, applyBalance, applySnapshot, trackChanges } from '../utils/syncFormat';
+import { budgetId } from '../utils/budgets';
 
 const AppContext = createContext(null);
 
@@ -27,9 +28,10 @@ function loadInitialState() {
   };
   const plannedPayments = loadFromStorage(STORAGE_KEYS.PLANNED_PAYMENTS) || [];
   const splitLedger = loadFromStorage(STORAGE_KEYS.SPLIT_LEDGER) || [];
+  const budgets = loadFromStorage(STORAGE_KEYS.BUDGETS) || [];
   const syncMeta = loadFromStorage(STORAGE_KEYS.SYNC_META) || initialSyncMeta;
 
-  return { settings, accounts, transactions, categories, plannedPayments, splitLedger, syncMeta };
+  return { settings, accounts, transactions, categories, plannedPayments, splitLedger, budgets, syncMeta };
 }
 
 function appReducer(state, action) {
@@ -138,7 +140,23 @@ function appReducer(state, action) {
           ...state.categories,
           expense: state.categories.expense.filter((c) => c.id !== action.payload),
         },
+        budgets: state.budgets.filter((b) => b.categoryId !== action.payload),
       };
+
+    case 'SET_BUDGET': {
+      const { categoryId = null, amount } = action.payload;
+      const id = budgetId(categoryId);
+      const existing = state.budgets.find((b) => b.id === id);
+      return {
+        ...state,
+        budgets: existing
+          ? state.budgets.map((b) => (b.id === id ? { ...b, amount } : b))
+          : [...state.budgets, { id, categoryId, amount, createdAt: new Date().toISOString() }],
+      };
+    }
+
+    case 'DELETE_BUDGET':
+      return { ...state, budgets: state.budgets.filter((b) => b.id !== action.payload) };
 
     case 'ADD_SUBCATEGORY': {
       const { categoryId, subcategory } = action.payload;
@@ -454,6 +472,7 @@ function appReducer(state, action) {
         categories: d.categories || state.categories,
         plannedPayments: d.plannedPayments || state.plannedPayments,
         splitLedger: d.splitLedger || state.splitLedger,
+        budgets: d.budgets || state.budgets,
         syncMeta: state.syncMeta,
       };
     }
@@ -490,6 +509,8 @@ function appReducer(state, action) {
 
       const newPp = (imp.plannedPayments || []).filter((p) => !existingPpIds.has(p.id));
       const newSplits = (imp.splitLedger || []).filter((e) => !existingSplitIds.has(e.id));
+      const existingBudgetIds = new Set(state.budgets.map((b) => b.id));
+      const newBudgets = (imp.budgets || []).filter((b) => b && typeof b.id === 'string' && !existingBudgetIds.has(b.id));
 
       let mergedCategories = state.categories;
       if (imp.categories) {
@@ -522,6 +543,7 @@ function appReducer(state, action) {
         transactions: [...newTxns, ...state.transactions],
         plannedPayments: [...state.plannedPayments, ...newPp],
         splitLedger: [...newSplits, ...state.splitLedger],
+        budgets: [...state.budgets, ...newBudgets],
         categories: mergedCategories,
       };
     }
@@ -537,6 +559,7 @@ function appReducer(state, action) {
         categories: { expense: DEFAULT_CATEGORIES, income: INCOME_CATEGORIES },
         plannedPayments: [],
         splitLedger: [],
+        budgets: [],
         syncMeta: initialSyncMeta,
       };
 
@@ -589,6 +612,10 @@ export function AppProvider({ children }) {
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.SPLIT_LEDGER, state.splitLedger);
   }, [state.splitLedger]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.BUDGETS, state.budgets);
+  }, [state.budgets]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.SYNC_META, state.syncMeta);

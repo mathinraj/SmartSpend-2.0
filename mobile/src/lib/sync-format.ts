@@ -23,7 +23,7 @@ export const EPOCH = '1970-01-01T00:00:00.000Z';
 
 export const SYNC_FORMAT = 3;
 
-export const SYNC_TABLES = ['categories', 'subcategories', 'accounts', 'transactions', 'planned_payments', 'split_entries'] as const;
+export const SYNC_TABLES = ['categories', 'subcategories', 'accounts', 'transactions', 'planned_payments', 'split_entries', 'budgets'] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 
 /** Database columns that sync carries, per table. */
@@ -44,6 +44,7 @@ export const SYNC_COLUMNS: Record<SyncTable, readonly string[]> = {
     'created_at', 'updated_at',
   ],
   split_entries: ['id', 'type', 'person', 'amount', 'direction', 'note', 'date', 'transaction_id', 'created_at', 'updated_at'],
+  budgets: ['id', 'category_id', 'amount', 'created_at', 'updated_at'],
 };
 
 /** Names used for each table in the file's `deleted` list (the web app's collection names). */
@@ -54,6 +55,7 @@ const FILE_TABLE_NAMES: Record<SyncTable, string> = {
   transactions: 'transactions',
   planned_payments: 'plannedPayments',
   split_entries: 'splitLedger',
+  budgets: 'budgets',
 };
 
 /** Settings that travel with the data. Everything else (lock, reminders, photo, folders) stays on the device. */
@@ -95,7 +97,7 @@ export interface Snapshot {
 }
 
 export function emptyTables(): Record<SyncTable, SyncRow[]> {
-  return { categories: [], subcategories: [], accounts: [], transactions: [], planned_payments: [], split_entries: [] };
+  return { categories: [], subcategories: [], accounts: [], transactions: [], planned_payments: [], split_entries: [], budgets: [] };
 }
 
 // ---- Writing ---------------------------------------------------------------------------------------
@@ -213,6 +215,13 @@ export function snapshotToFile(
       transactionId: e.transaction_id,
       createdAt: e.created_at,
       updatedAt: e.updated_at,
+    })),
+    budgets: tables.budgets.map((b) => ({
+      id: b.id,
+      categoryId: b.category_id,
+      amount: b.amount,
+      createdAt: b.created_at,
+      updatedAt: b.updated_at,
     })),
     deleted: s.deleted.map((d) => ({ table: FILE_TABLE_NAMES[d.table], id: d.id, deletedAt: d.deletedAt })),
   };
@@ -443,6 +452,13 @@ export function parseSyncFile(data: unknown): Snapshot {
       created_at: created(e),
       updated_at: updated(e),
     });
+  }
+
+  for (const b of list(data.budgets)) {
+    const id = text(b.id);
+    const amount = num(b.amount);
+    if (!id || !amount || amount <= 0) continue;
+    tables.budgets.push({ id, category_id: text(b.categoryId), amount, created_at: created(b), updated_at: updated(b) });
   }
 
   const tableByFileName = new Map(Object.entries(FILE_TABLE_NAMES).map(([table, name]) => [name, table as SyncTable]));

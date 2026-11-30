@@ -26,6 +26,7 @@ const ORDER: Record<SyncTable, string> = {
   transactions: 'date DESC, time DESC, created_at DESC',
   planned_payments: 'next_date, created_at',
   split_entries: 'date DESC, created_at DESC',
+  budgets: 'created_at',
 };
 
 /** Sample people, while sample data is loaded and they appear only in sample entries. */

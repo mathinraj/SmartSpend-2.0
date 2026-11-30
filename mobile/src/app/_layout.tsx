@@ -11,6 +11,7 @@ import { LaunchAnimation } from '@/components/launch-animation';
 import { LockGate } from '@/components/lock-gate';
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/db';
 import { useAppAnalytics } from '@/hooks/use-app-analytics';
+import { useBudgetAlerts } from '@/hooks/use-budget-alerts';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useDriveSync } from '@/hooks/use-drive-sync';
 import { useReminderSync } from '@/hooks/use-reminder-sync';
@@ -69,6 +70,7 @@ function RootNavigator() {
 
 function AppStack({ settings }: { settings: Settings }) {
   useReminderSync(settings);
+  useBudgetAlerts();
   useDriveSync();
   useUpdateCheck();
   useSmsImport(settings);
@@ -105,6 +107,8 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="categories/[id]" options={{ title: 'Edit category', presentation: 'modal' }} />
           <Stack.Screen name="profile" options={{ title: 'Profile', presentation: 'modal' }} />
           <Stack.Screen name="currency" options={{ title: 'Currency', presentation: 'modal' }} />
+          <Stack.Screen name="budgets/index" options={{ title: 'Budgets' }} />
+          <Stack.Screen name="budgets/edit" options={{ title: 'Budget', presentation: 'modal' }} />
           <Stack.Screen name="planned/index" options={{ title: 'Planned payments' }} />
           <Stack.Screen name="planned/new" options={{ title: 'Add planned payment', presentation: 'modal' }} />
           <Stack.Screen name="planned/[id]" options={{ title: 'Edit planned payment', presentation: 'modal' }} />

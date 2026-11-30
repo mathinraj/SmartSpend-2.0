@@ -14,6 +14,7 @@ import {
   syncClients,
   trackChanges,
 } from './syncFormat.js';
+import { budgetProgress } from './budgets.js';
 
 describe('apps that use the sync file', () => {
   test('both apps keep the list, so the web knows about the phone even after it writes last', () => {
@@ -117,6 +118,7 @@ describe('web and Android sync through one file', () => {
         }],
         planned_payments: [],
         split_entries: [],
+        budgets: [],
       },
       deleted: [],
     };
@@ -161,5 +163,47 @@ describe('web and Android sync through one file', () => {
     const after = applySnapshot(web, mergeSnapshots(snapshot, fileToSnapshot({ _app: 'SpendTrak', accounts: [], transactions: [] })));
     assert.equal(after.accounts.length, 1);
     assert.equal(after.transactions.length, 1);
+  });
+});
+
+describe('budgets', () => {
+  test('travel to the phone and back, and a deletion on the phone removes them here', () => {
+    const now = '2026-11-05T00:00:00.000Z';
+    const before = webState();
+    const web = trackChanges(before, { ...before, budgets: [{ id: 'budget_food', categoryId: 'food', amount: 1500, createdAt: now }] }, now);
+    assert.equal(web.budgets[0].updatedAt, now);
+
+    const phone = parseSyncFile(JSON.parse(JSON.stringify(snapshotToFile(stateToSnapshot(web), { appVersion: 't', exportedAt: '' }))));
+    assert.deepEqual(
+      phone.tables.budgets.map((b) => [b.id, b.category_id, b.amount]),
+      [['budget_food', 'food', 1500]]
+    );
+
+    const deletedOnPhone = {
+      ...phone,
+      tables: { ...phone.tables, budgets: [] },
+      deleted: [{ table: 'budgets', id: 'budget_food', deletedAt: '2026-11-06T00:00:00.000Z' }],
+    };
+    const back = fileToSnapshot(JSON.parse(JSON.stringify(androidFile(deletedOnPhone, { appVersion: 't', exportedAt: '' }))));
+    const after = applySnapshot(web, mergeSnapshots(stateToSnapshot(web), back));
+    assert.deepEqual(after.budgets, []);
+  });
+
+  test("count this month's expenses like the phone does", () => {
+    const state = webState({
+      settings: { currency: 'INR', splitExpenseRecord: 'my_share' },
+      transactions: [
+        expense('a', 300, T1, { date: '2026-11-03' }),
+        expense('b', 900, T1, { date: '2026-11-04', isSplit: true, splitAmount: 600 }),
+        expense('c', 999, T1, { date: '2026-10-30' }),
+      ],
+      budgets: [
+        { id: 'budget_food', categoryId: 'food', amount: 1000 },
+        { id: 'budget_overall', categoryId: null, amount: 5000 },
+        { id: 'budget_gone', categoryId: 'deleted-category', amount: 100 },
+      ],
+    });
+    const progress = budgetProgress(state, new Date(2026, 10, 17));
+    assert.deepEqual(progress.map((b) => [b.id, b.spent]), [['budget_overall', 600], ['budget_food', 600]]);
   });
 });

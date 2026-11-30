@@ -42,6 +42,7 @@ const DEFAULT_SETTINGS: Settings = {
   dndEnd: '07:00',
   dueReminders: true,
   backupReminder: true,
+  budgetAlerts: true,
   lastBackupAt: null,
   backupClockStart: null,
   backupFolderUri: null,

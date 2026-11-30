@@ -115,6 +115,22 @@ export interface PlannedPaymentListItem extends PlannedPayment {
   accountName: string | null;
 }
 
+/** A monthly spending limit for all expenses (`categoryId` null) or one expense category. */
+export interface Budget {
+  id: string;
+  categoryId: string | null;
+  amount: number;
+}
+
+/** A budget with this month's spending against it. */
+export interface BudgetProgress extends Budget {
+  /** Category name, or null for the overall budget. */
+  name: string | null;
+  icon: string | null;
+  color: string | null;
+  spent: number;
+}
+
 /**
  * - `split_paid`: you paid, they owe you their share.
  * - `split_owed`: they paid, you owe them your share.
@@ -211,6 +227,8 @@ export interface Settings {
   dueReminders: boolean;
   /** Weekly notification to export a backup, until one is made. */
   backupReminder: boolean;
+  /** Notify when a budget reaches 80% and when it runs out (per phone, not synced). */
+  budgetAlerts: boolean;
   /** `YYYY-MM-DD` of the last JSON backup exported on this phone. */
   lastBackupAt: string | null;
   /** `YYYY-MM-DD` the backup reminder started counting from, used until the first backup. */
