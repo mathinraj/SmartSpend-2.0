@@ -71,7 +71,7 @@ export default function PrivacyPage() {
         <section className="mkt-about-section">
           <h2>Anonymous usage stats (you can turn them off)</h2>
           <p className="mkt-about-text">
-            When you first open SpendTrak, it tells you that it shares anonymous usage, with a <strong>Don&apos;t share</strong> button. Nothing is sent before you&apos;ve seen that notice. Unless you choose Don&apos;t share, it then sends events to PostHog, hosted in the EU, to show which features are used. Each event has:
+            When you first open SpendTrak, it tells you that it shares anonymous usage and that you can turn it off in Settings (Preferences on the web). Nothing is sent before you&apos;ve seen that notice. Unless you turn it off, it then sends events to PostHog, hosted in the EU, to show which features are used. Each event has:
           </p>
           <ul>
             <li>an event name and screen name, such as &quot;transaction added&quot; or &quot;analytics&quot;</li>

@@ -38,23 +38,19 @@
   padding: 4px;
 }
 
-.analytics-choice-buttons {
-  display: flex;
-  margin-top: 8px;
-}
-
-.analytics-choice-buttons button {
-  padding: 8px 12px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-xs);
-  background: transparent;
+.analytics-choice-link {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  background: none;
+  border: none;
   color: var(--primary);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
 }
 
-.analytics-choice-buttons button:hover {
-  background: rgba(108, 92, 231, 0.08);
+.analytics-choice-link:hover {
+  text-decoration: underline;
 }

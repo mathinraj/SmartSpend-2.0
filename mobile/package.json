@@ -55,6 +55,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "release:android": "bash scripts/build-release.sh",
     "test": "node --no-warnings --test --import ./scripts/test-aliases.mjs \"src/**/*.test.ts\""
   },
   "private": true

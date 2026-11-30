@@ -5,7 +5,7 @@ import { PLAY_BUILD } from '@/lib/distribution';
 
 /**
  * Crash reports (Sentry), under the same switch as anonymous usage: they start once sharing is on and
- * stop on "Don't share". Reports carry the error, its stack and device basics only. No breadcrumbs
+ * stop when it's turned off. Reports carry the error, its stack and device basics only. No breadcrumbs
  * (they would record screen text, typed values and URLs), screenshots, view hierarchy or user.
  */
 

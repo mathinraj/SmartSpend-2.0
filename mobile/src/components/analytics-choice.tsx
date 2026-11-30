@@ -1,6 +1,6 @@
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -9,8 +9,9 @@ import { useTheme } from '@/hooks/use-theme';
 import { setAnalyticsConsent } from '@/lib/analytics';
 
 /**
- * Tells the user that anonymous usage is shared, with a way out. Nothing is sent until they've seen it:
- * on the welcome screen "Get started" acknowledges it, on Home the close button does.
+ * Tells the user that anonymous usage is shared and where to turn it off. Nothing is sent until they've
+ * seen it: on the welcome screen "Get started" acknowledges it, on Home the close button or the
+ * Settings link does.
  */
 export function AnalyticsChoice({ from }: { from: 'onboarding' | 'home' }) {
   const colors = useTheme();
@@ -34,9 +35,20 @@ export function AnalyticsChoice({ from }: { from: 'onboarding' | 'home' }) {
         SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes
         or messages. You can turn this off anytime in Settings.
       </Text>
-      <View style={styles.button}>
-        <Button label="Don't share" size="small" variant="secondary" onPress={() => setAnalyticsConsent(false, from)} />
-      </View>
+      {from === 'home' ? (
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          style={styles.link}
+          onPress={() => {
+            setAnalyticsConsent(true, from);
+            router.push('/settings');
+          }}>
+          <Text variant="caption" tone="primary" style={styles.linkText}>
+            Turn off in Settings
+          </Text>
+        </Pressable>
+      ) : null}
     </Card>
   );
 }
@@ -53,8 +65,10 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  button: {
+  link: {
     alignSelf: 'flex-start',
-    marginTop: Spacing.xs,
+  },
+  linkText: {
+    fontWeight: '700',
   },
 });

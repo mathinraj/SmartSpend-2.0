@@ -24,7 +24,7 @@ const MAX_BATCH = 50;
 const FLUSH_DELAY_MS = 20_000;
 
 /**
- * Sharing is on once the user has seen the notice (`AnalyticsChoice`) without choosing "Don't share".
+ * Sharing is on once the user has seen the notice (`AnalyticsChoice`), until they turn it off in Settings.
  * Until then (`undecided`) nothing is sent; events wait in memory only.
  */
 export type AnalyticsChoice = 'granted' | 'denied' | 'undecided';
