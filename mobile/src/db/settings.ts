@@ -44,6 +44,7 @@ const DEFAULT_SETTINGS: Settings = {
   backupReminder: true,
   budgetAlerts: true,
   monthlySummary: true,
+  language: 'system',
   lastBackupAt: null,
   backupClockStart: null,
   backupFolderUri: null,

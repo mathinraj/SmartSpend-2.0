@@ -41,6 +41,7 @@ function isSample(table, row) {
   if (table === 'transactions') return [row.accountId, row.fromAccountId, row.toAccountId].some((id) => id && sampleAccounts.has(id));
   if (table === 'plannedPayments') return !!row.accountId && sampleAccounts.has(row.accountId);
   if (table === 'splitLedger') return !!row.isSample;
+  if (table === 'budgets') return typeof row.id === 'string' && row.id.startsWith('sample_');
   return false;
 }
 
@@ -300,7 +301,7 @@ export function applySnapshot(state, snapshot) {
     categories: { expense: categories('expense'), income: categories('income') },
     plannedPayments: [...tables.plannedPayments, ...sample('plannedPayments')],
     splitLedger: [...tables.splitLedger, ...sample('splitLedger')],
-    budgets: tables.budgets,
+    budgets: [...tables.budgets, ...sample('budgets')],
     syncMeta: { deleted: snapshot.deleted, settingsUpdatedAt: snapshot.settingsUpdatedAt },
   };
 }

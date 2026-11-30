@@ -12,20 +12,22 @@ import { Field } from '@/components/ui/text-field';
 import { updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { tKey, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { authenticateWithBiometrics, biometricsAvailable } from '@/lib/lock';
 
 const TIMEOUTS = [
-  { seconds: 0, label: 'Immediately' },
-  { seconds: 30, label: '30 seconds' },
-  { seconds: 60, label: '1 minute' },
-  { seconds: 300, label: '5 minutes' },
+  { seconds: 0, label: tKey('Immediately') },
+  { seconds: 30, label: tKey('30 seconds') },
+  { seconds: 60, label: tKey('1 minute') },
+  { seconds: 300, label: tKey('5 minutes') },
 ];
 
 export default function SecurityScreen() {
   const db = useSQLiteContext();
   const colors = useTheme();
+  const t = useT();
   const settings = useSettings();
   const [hasBiometrics, setHasBiometrics] = useState(false);
 
@@ -44,23 +46,25 @@ export default function SecurityScreen() {
   function toggleLock(enabled: boolean) {
     if (enabled) {
       showDialog(
-        'Lock SpendTrak with',
-        'A PIN is quicker to enter; a password can be longer.',
+        t('Lock SpendTrak with'),
+        t('A PIN is quicker to enter; a password can be longer.'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Password', onPress: () => setUp('password') },
-          { text: '4-digit PIN', onPress: () => setUp('pin') },
+          { text: t('Cancel'), style: 'cancel' },
+          { text: t('Password'), onPress: () => setUp('password') },
+          { text: t('4-digit PIN'), onPress: () => setUp('pin') },
         ],
         { icon: 'lock' }
       );
       return;
     }
     showDialog(
-      'Turn off app lock?',
-      `Anyone with your phone will be able to open SpendTrak. You'll need to enter your ${isPassword ? 'password' : 'PIN'} first.`,
+      t('Turn off app lock?'),
+      isPassword
+        ? t("Anyone with your phone will be able to open SpendTrak. You'll need to enter your password first.")
+        : t("Anyone with your phone will be able to open SpendTrak. You'll need to enter your PIN first."),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Turn off', style: 'destructive', onPress: () => router.push('/lock-verify') },
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Turn off'), style: 'destructive', onPress: () => router.push('/lock-verify') },
       ]
     );
   }
@@ -77,11 +81,13 @@ export default function SecurityScreen() {
       <Card flush>
         <SwitchRow
           leading={<Icon name="lock" color={colors.primary} />}
-          title="App lock"
+          title={t('App lock')}
           subtitle={
             settings.lockEnabled
-              ? `Ask for your ${isPassword ? 'password' : 'PIN'} when opening SpendTrak`
-              : 'Ask for a PIN or password when opening SpendTrak'
+              ? isPassword
+                ? t('Ask for your password when opening SpendTrak')
+                : t('Ask for your PIN when opening SpendTrak')
+              : t('Ask for a PIN or password when opening SpendTrak')
           }
           value={settings.lockEnabled}
           onValueChange={toggleLock}
@@ -91,11 +97,13 @@ export default function SecurityScreen() {
             <SwitchRow
               divider
               leading={<Icon name="fingerprint" color={colors.primary} />}
-              title="Unlock with fingerprint"
+              title={t('Unlock with fingerprint')}
               subtitle={
                 hasBiometrics
-                  ? `Use your fingerprint or face instead of the ${isPassword ? 'password' : 'PIN'}`
-                  : 'No fingerprint or face set up on this phone'
+                  ? isPassword
+                    ? t('Use your fingerprint or face instead of the password')
+                    : t('Use your fingerprint or face instead of the PIN')
+                  : t('No fingerprint or face set up on this phone')
               }
               value={settings.lockBiometric}
               onValueChange={toggleBiometric}
@@ -104,14 +112,14 @@ export default function SecurityScreen() {
             <ListRow
               divider
               leading={<Icon name="edit" color={colors.primary} />}
-              title={isPassword ? 'Change password' : 'Change PIN'}
+              title={isPassword ? t('Change password') : t('Change PIN')}
               onPress={() => setUp(settings.lockType)}
             />
             <ListRow
               divider
               leading={<Icon name="key" color={colors.primary} />}
-              title={isPassword ? 'Use a PIN instead' : 'Use a password instead'}
-              subtitle={isPassword ? '4 digits, quicker to enter' : 'Letters, numbers, and symbols'}
+              title={isPassword ? t('Use a PIN instead') : t('Use a password instead')}
+              subtitle={isPassword ? t('4 digits, quicker to enter') : t('Letters, numbers, and symbols')}
               onPress={() => setUp(isPassword ? 'pin' : 'password')}
             />
           </>
@@ -119,14 +127,14 @@ export default function SecurityScreen() {
       </Card>
 
       {settings.lockEnabled ? (
-        <Field label="Lock after leaving the app">
+        <Field label={t('Lock after leaving the app')}>
           <ChipGroup>
-            {TIMEOUTS.map((t) => (
+            {TIMEOUTS.map((timeout) => (
               <Chip
-                key={t.seconds}
-                label={t.label}
-                selected={settings.lockTimeout === t.seconds}
-                onPress={() => updateSettings(db, { lockTimeout: t.seconds })}
+                key={timeout.seconds}
+                label={t(timeout.label)}
+                selected={settings.lockTimeout === timeout.seconds}
+                onPress={() => updateSettings(db, { lockTimeout: timeout.seconds })}
               />
             ))}
           </ChipGroup>

@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { deleteProfilePhoto, pickProfilePhoto } from '@/lib/profile-photo';
 import type { Settings } from '@/types/models';
@@ -23,6 +24,7 @@ export default function ProfileScreen() {
 
 function ProfileForm({ settings }: { settings: Settings }) {
   const db = useSQLiteContext();
+  const t = useT();
   const [name, setName] = useState(settings.profileName ?? '');
   const [busy, setBusy] = useState(false);
 
@@ -41,17 +43,17 @@ function ProfileForm({ settings }: { settings: Settings }) {
         deleteProfilePhoto(previous);
       }
     } catch (error) {
-      showDialog('Could not use that photo', error instanceof Error ? error.message : String(error));
+      showDialog(t('Could not use that photo'), error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
   }
 
   function removePhoto() {
-    showDialog('Remove profile photo?', 'The default picture will be shown instead.', [
-      { text: 'Cancel', style: 'cancel' },
+    showDialog(t('Remove profile photo?'), t('The default picture will be shown instead.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: t('Remove'),
         style: 'destructive',
         onPress: async () => {
           const previous = settings.profilePhotoUri;
@@ -63,12 +65,12 @@ function ProfileForm({ settings }: { settings: Settings }) {
   }
 
   return (
-    <FormScreen footer={<Button label="Save" icon="check" onPress={save} />}>
+    <FormScreen footer={<Button label={t('Save')} icon="check" onPress={save} />}>
       <View style={styles.photo}>
         <ProfileAvatar size={112} photoUri={settings.profilePhotoUri} />
         <View style={styles.photoActions}>
           <Button
-            label={busy ? 'Preparing…' : settings.profilePhotoUri ? 'Change photo' : 'Choose from gallery'}
+            label={busy ? t('Preparing…') : settings.profilePhotoUri ? t('Change photo') : t('Choose from gallery')}
             icon="photo"
             size="small"
             variant="secondary"
@@ -76,19 +78,19 @@ function ProfileForm({ settings }: { settings: Settings }) {
             onPress={choosePhoto}
           />
           {settings.profilePhotoUri ? (
-            <Button label="Remove" icon="delete" size="small" variant="destructive" disabled={busy} onPress={removePhoto} />
+            <Button label={t('Remove')} icon="delete" size="small" variant="destructive" disabled={busy} onPress={removePhoto} />
           ) : null}
         </View>
         <Text variant="caption" tone="secondary" style={styles.center}>
-          Large photos are resized automatically. The photo stays on this phone and isn&apos;t included in backups.
+          {t("Large photos are resized automatically. The photo stays on this phone and isn't included in backups.")}
         </Text>
       </View>
       <TextField
-        label="Your name"
-        hint="Shown in the greeting on the Home screen."
+        label={t('Your name')}
+        hint={t('Shown in the greeting on the Home screen.')}
         value={name}
         onChangeText={setName}
-        placeholder="Enter your name"
+        placeholder={t('Enter your name')}
         maxLength={40}
         returnKeyType="done"
         onSubmitEditing={save}

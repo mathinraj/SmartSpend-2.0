@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 export interface MoveButtonsProps {
   /** Names the item in screen reader labels, e.g. "Move Food up". */
@@ -14,12 +15,13 @@ export interface MoveButtonsProps {
 
 /** Up/down arrows for reordering a list item one place at a time. */
 export function MoveButtons({ label, onMove, canMoveUp, canMoveDown }: MoveButtonsProps) {
+  const t = useT();
   return (
     <View style={styles.row}>
-      <MoveButton icon="arrowUp" accessibilityLabel={`Move ${label} up`} disabled={!canMoveUp} onPress={() => onMove(-1)} />
+      <MoveButton icon="arrowUp" accessibilityLabel={t('Move {name} up', { name: label })} disabled={!canMoveUp} onPress={() => onMove(-1)} />
       <MoveButton
         icon="arrowDown"
-        accessibilityLabel={`Move ${label} down`}
+        accessibilityLabel={t('Move {name} down', { name: label })}
         disabled={!canMoveDown}
         onPress={() => onMove(1)}
       />

@@ -7,6 +7,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { useSyncExternalStore } from 'react';
 
+import { t } from '@/i18n';
 import { PLAY_BUILD } from '@/lib/distribution';
 import { isNewerVersion, pickApk, summarizeNotes, type ReleaseAsset } from '@/lib/release-info';
 
@@ -71,7 +72,7 @@ export async function checkForUpdates({ force = false } = {}): Promise<UpdateSta
       headers: { Accept: 'application/vnd.github+json' },
       signal: controller.signal,
     });
-    if (!response.ok) throw new UpdateCheckError(`GitHub couldn't be checked right now (error ${response.status}).`);
+    if (!response.ok) throw new UpdateCheckError(t("GitHub couldn't be checked right now (error {status}).", { status: response.status }));
     const release = (await response.json()) as {
       tag_name?: string;
       name?: string;
@@ -80,7 +81,7 @@ export async function checkForUpdates({ force = false } = {}): Promise<UpdateSta
       assets?: ReleaseAsset[];
     };
     const version = (release.tag_name ?? '').replace(/^v/i, '');
-    if (!/^\d+(\.\d+)*$/.test(version)) throw new UpdateCheckError("The latest release doesn't have a version number.");
+    if (!/^\d+(\.\d+)*$/.test(version)) throw new UpdateCheckError(t("The latest release doesn't have a version number."));
     lastCheckedAt = Date.now();
     if (!isNewerVersion(version, APP_VERSION)) {
       setState({ phase: 'current', checkedAt: lastCheckedAt });
@@ -101,7 +102,7 @@ export async function checkForUpdates({ force = false } = {}): Promise<UpdateSta
   } catch (error) {
     // A quiet launch check that fails keeps showing what it knew before. Network failures (offline,
     // timeouts, blocked connections) get a plain message instead of the platform's technical one.
-    const message = error instanceof UpdateCheckError ? error.message : "Couldn't reach GitHub.";
+    const message = error instanceof UpdateCheckError ? error.message : t("Couldn't reach GitHub.");
     setState(force ? { phase: 'error', message } : previous);
   } finally {
     clearTimeout(timeout);

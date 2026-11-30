@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { setAnalyticsConsent } from '@/lib/analytics';
 
 /**
@@ -15,16 +16,17 @@ import { setAnalyticsConsent } from '@/lib/analytics';
  */
 export function AnalyticsChoice({ from }: { from: 'onboarding' | 'home' }) {
   const colors = useTheme();
+  const t = useT();
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
         <Text variant="bodyStrong" style={styles.flex}>
-          Help improve SpendTrak
+          {t('Help improve SpendTrak')}
         </Text>
         {from === 'home' ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="OK, share anonymous usage"
+            accessibilityLabel={t('OK, share anonymous usage')}
             hitSlop={12}
             onPress={() => setAnalyticsConsent(true, from)}>
             <Icon name="close" size={20} color={colors.textSecondary} />
@@ -32,8 +34,9 @@ export function AnalyticsChoice({ from }: { from: 'onboarding' | 'home' }) {
         ) : null}
       </View>
       <Text variant="caption" tone="secondary">
-        SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes
-        or messages. You can turn this off anytime in Settings.
+        {t(
+          'SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes or messages. You can turn this off anytime in Settings.'
+        )}
       </Text>
       {from === 'home' ? (
         <Pressable
@@ -45,7 +48,7 @@ export function AnalyticsChoice({ from }: { from: 'onboarding' | 'home' }) {
             router.push('/settings');
           }}>
           <Text variant="caption" tone="primary" style={styles.linkText}>
-            Turn off in Settings
+            {t('Turn off in Settings')}
           </Text>
         </Pressable>
       ) : null}

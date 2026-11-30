@@ -1,5 +1,6 @@
 import { FlexWidget, TextWidget, type WidgetRepresentation } from 'react-native-android-widget';
 
+import { localeTag, t } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 import type { WidgetData } from '@/lib/widget-data';
 
@@ -28,7 +29,7 @@ export function quickAddWidget(): WidgetRepresentation {
     <FlexWidget
       clickAction="OPEN_URI"
       clickActionData={{ uri: ADD_URI }}
-      accessibilityLabel="Add an expense in SpendTrak"
+      accessibilityLabel={t('Add an expense in SpendTrak')}
       style={{
         height: 'match_parent',
         width: 'match_parent',
@@ -40,27 +41,33 @@ export function quickAddWidget(): WidgetRepresentation {
         flexGap: 8,
       }}>
       <TextWidget text="+" style={{ fontSize: 24, color: '#FFFFFF', fontWeight: '700' }} />
-      <TextWidget text="Add expense" style={{ fontSize: 15, color: '#FFFFFF', fontWeight: '700' }} />
+      <TextWidget text={t('Add expense')} style={{ fontSize: 15, color: '#FFFFFF', fontWeight: '700' }} />
     </FlexWidget>
   );
 }
 
 function thisMonth(data: WidgetData | null, width: number, c: Palette) {
-  const month = new Date().toLocaleDateString(undefined, { month: 'long' });
+  const month = new Date().toLocaleDateString(localeTag(), { month: 'long' });
   const trackWidth = Math.max(40, width - PADDING * 2);
   const budget = data?.budget ?? null;
   const used = budget && data ? data.spent / budget.amount : 0;
   const level = used > 1 ? 'over' : used >= 0.8 ? 'warn' : 'ok';
-  const spentText = !data ? 'Open SpendTrak' : data.hidden ? '••••' : formatCurrency(data.spent, data.currency);
+  const spentText = !data ? t('Open SpendTrak') : data.hidden ? '••••' : formatCurrency(data.spent, data.currency);
   const caption = !data
-    ? 'to start tracking'
+    ? t('to start tracking')
     : data.hidden
-      ? 'Hidden · open SpendTrak to see'
+      ? t('Hidden · open SpendTrak to see')
       : budget
         ? data.spent > budget.amount
-          ? `${formatCurrency(data.spent - budget.amount, data.currency)} over your ${formatCurrency(budget.amount, data.currency)} budget`
-          : `${formatCurrency(budget.amount - data.spent, data.currency)} left of ${formatCurrency(budget.amount, data.currency)}`
-        : 'spent this month';
+          ? t('{over} over your {budget} budget', {
+              over: formatCurrency(data.spent - budget.amount, data.currency),
+              budget: formatCurrency(budget.amount, data.currency),
+            })
+          : t('{left} left of {budget}', {
+              left: formatCurrency(budget.amount - data.spent, data.currency),
+              budget: formatCurrency(budget.amount, data.currency),
+            })
+        : t('spent this month');
 
   return (
     <FlexWidget
@@ -80,9 +87,9 @@ function thisMonth(data: WidgetData | null, width: number, c: Palette) {
         <FlexWidget
           clickAction="OPEN_URI"
           clickActionData={{ uri: ADD_URI }}
-          accessibilityLabel="Add an expense"
+          accessibilityLabel={t('Add an expense')}
           style={{ backgroundColor: PRIMARY, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
-          <TextWidget text="+ Add" style={{ fontSize: 13, color: '#FFFFFF', fontWeight: '700' }} />
+          <TextWidget text={t('+ Add')} style={{ fontSize: 13, color: '#FFFFFF', fontWeight: '700' }} />
         </FlexWidget>
       </FlexWidget>
       <TextWidget text={spentText} style={{ fontSize: 26, color: c.text, fontWeight: '700' }} maxLines={1} truncate="END" />

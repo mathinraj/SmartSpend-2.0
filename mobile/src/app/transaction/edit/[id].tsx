@@ -5,8 +5,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { getTransaction } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { useT } from '@/i18n';
 
 export default function EditTransactionScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const transaction = useDbQuery(getTransaction, ['transactions'], id);
 
@@ -14,7 +16,7 @@ export default function EditTransactionScreen() {
   if (transaction === null) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="🔍" title="Transaction not found" message="It may have been deleted." />
+        <EmptyState emoji="🔍" title={t('Transaction not found')} message={t('It may have been deleted.')} />
       </Screen>
     );
   }

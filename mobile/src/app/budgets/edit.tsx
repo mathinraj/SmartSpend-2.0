@@ -14,6 +14,7 @@ import { deleteBudget, listBudgets, setBudget } from '@/db/budgets';
 import { listCategories } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { translateBuiltIn, useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { checkBudgetAlerts } from '@/lib/budget-alerts';
 import { showDialog } from '@/lib/dialog';
@@ -41,6 +42,7 @@ function BudgetForm({
   budgets: BudgetProgress[];
   categories: Category[];
 }) {
+  const t = useT();
   const db = useSQLiteContext();
   const settings = useSettings();
   const currency = settings?.currency ?? 'INR';
@@ -53,9 +55,9 @@ function BudgetForm({
   const [saving, setSaving] = useState(false);
 
   const category = (id: string | null) => categories.find((c) => c.id === id);
-  const name = (id: string | null) => budgetLabel({ categoryId: id, name: category(id)?.name ?? null });
+  const name = (id: string | null) => translateBuiltIn(budgetLabel({ categoryId: id, name: category(id)?.name ?? null }));
   const value = parseAmount(amount);
-  const problem = target === undefined ? 'Every category has a budget' : value <= 0 ? 'Enter an amount' : null;
+  const problem = target === undefined ? t('Every category has a budget') : value <= 0 ? t('Enter an amount') : null;
 
   async function save() {
     if (problem || saving || target === undefined) return;
@@ -68,16 +70,16 @@ function BudgetForm({
       if (!existing && settings?.budgetAlerts) ensureNotificationPermission();
     } catch (error) {
       setSaving(false);
-      showDialog('Could not save', error instanceof Error ? error.message : String(error));
+      showDialog(t('Could not save'), error instanceof Error ? error.message : String(error));
     }
   }
 
   function confirmDelete() {
     if (!existing) return;
-    showDialog(`Delete the ${name(existing.categoryId)} budget?`, 'Your transactions stay as they are.', [
-      { text: 'Cancel', style: 'cancel' },
+    showDialog(t('Delete the {name} budget?', { name: name(existing.categoryId) }), t('Your transactions stay as they are.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -90,18 +92,18 @@ function BudgetForm({
 
   return (
     <>
-      <Stack.Screen options={{ title: existing ? `${name(existing.categoryId)} budget` : 'Add budget' }} />
+      <Stack.Screen options={{ title: existing ? t('{name} budget', { name: name(existing.categoryId) }) : t('Add budget') }} />
       <FormScreen
         footer={
           <Button
-            label={problem ?? (existing ? 'Save changes' : 'Add budget')}
+            label={problem ?? (existing ? t('Save changes') : t('Add budget'))}
             icon={problem ? undefined : 'check'}
             disabled={!!problem || saving}
             onPress={save}
           />
         }>
         {fixed === undefined ? (
-          <Field label="Budget for">
+          <Field label={t('Budget for')}>
             <ChipGroup>
               {choices.map((id) => (
                 <Chip
@@ -117,21 +119,21 @@ function BudgetForm({
         ) : null}
 
         <TextField
-          label="Monthly limit"
+          label={t('Monthly limit')}
           value={amount}
           onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
           placeholder="0"
           keyboardType="decimal-pad"
           autoFocus={!!existing || fixed !== undefined}
-          hint={target === null ? 'All expenses in a month, across categories.' : undefined}
+          hint={target === null ? t('All expenses in a month, across categories.') : undefined}
         />
 
         {existing ? (
           <View style={styles.actions}>
             <Text tone="secondary">
-              Spent this month: {formatCurrency(existing.spent, currency)}
+              {t('Spent this month: {amount}', { amount: formatCurrency(existing.spent, currency) })}
             </Text>
-            <Button label="Delete budget" icon="delete" variant="destructive" onPress={confirmDelete} />
+            <Button label={t('Delete budget')} icon="delete" variant="destructive" onPress={confirmDelete} />
           </View>
         ) : null}
       </FormScreen>

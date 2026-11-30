@@ -1,3 +1,4 @@
+import { t, translateBuiltIn } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 
 export interface MonthSummary {
@@ -12,15 +13,20 @@ export interface MonthSummary {
 
 /** The monthly recap notification: what was spent, how it compares, and where most of it went. */
 export function summaryText(s: MonthSummary, currency: string): { title: string; body: string } {
-  const parts = [`${formatCurrency(s.spent, currency)} spent`];
+  const spent = formatCurrency(s.spent, currency);
+  let body = t('{spent} spent.', { spent });
   if (s.previousSpent > 0) {
     const change = Math.round(((s.spent - s.previousSpent) / s.previousSpent) * 100);
-    parts[0] +=
+    const vars = { spent, percent: Math.abs(change), month: s.previousMonth };
+    body =
       change === 0
-        ? `, about the same as ${s.previousMonth}`
-        : `, ${Math.abs(change)}% ${change < 0 ? 'less' : 'more'} than ${s.previousMonth}`;
+        ? t('{spent} spent, about the same as {month}.', vars)
+        : change < 0
+          ? t('{spent} spent, {percent}% less than {month}.', vars)
+          : t('{spent} spent, {percent}% more than {month}.', vars);
   }
-  let body = `${parts[0]}.`;
-  if (s.top) body += ` Most went to ${s.top.name} (${formatCurrency(s.top.total, currency)}).`;
-  return { title: `Your ${s.month} in SpendTrak`, body };
+  if (s.top) {
+    body += ` ${t('Most went to {category} ({amount}).', { category: translateBuiltIn(s.top.name), amount: formatCurrency(s.top.total, currency) })}`;
+  }
+  return { title: t('Your {month} in SpendTrak', { month: s.month }), body };
 }

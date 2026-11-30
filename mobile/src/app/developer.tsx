@@ -12,12 +12,13 @@ import { Text } from '@/components/ui/text';
 import { CONTRIBUTE_URL, DEVELOPER, PROJECTS, SOCIAL_LINKS, type Project } from '@/constants/developer';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { t, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { PLAY_BUILD } from '@/lib/distribution';
 import { APP_VERSION } from '@/lib/updates';
 
 function open(url: string) {
-  Linking.openURL(url).catch(() => showDialog("Couldn't open the link", url));
+  Linking.openURL(url).catch(() => showDialog(t("Couldn't open the link"), url));
 }
 
 /** A full-bleed gradient behind a card's content. */
@@ -39,6 +40,7 @@ function GradientFill({ from, to, id }: { from: string; to: string; id: string }
 
 function ProjectRow({ project, divider }: { project: Project; divider: boolean }) {
   const colors = useTheme();
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="link"
@@ -59,7 +61,7 @@ function ProjectRow({ project, divider }: { project: Project; divider: boolean }
           {project.current ? (
             <View style={[styles.hereTag, { backgroundColor: `${colors.primary}1F` }]}>
               <Text variant="caption" tone="primary" style={styles.bold}>
-                You&apos;re here
+                {t("You're here")}
               </Text>
             </View>
           ) : null}
@@ -75,6 +77,7 @@ function ProjectRow({ project, divider }: { project: Project; divider: boolean }
 
 export default function DeveloperScreen() {
   const colors = useTheme();
+  const t = useT();
 
   return (
     <Screen variant="stack">
@@ -86,7 +89,7 @@ export default function DeveloperScreen() {
             <Text style={styles.waveEmoji}>👋</Text>
           </View>
         </View>
-        <Text style={styles.hello}>Hi, I&apos;m</Text>
+        <Text style={styles.hello}>{t("Hi, I'm")}</Text>
         <Text variant="title" tone="onPrimary" style={styles.center}>
           {DEVELOPER.name}
         </Text>
@@ -124,18 +127,18 @@ export default function DeveloperScreen() {
           <Text tone="secondary" style={styles.flex}>
             — {DEVELOPER.firstName}
           </Text>
-          <Button label="Send feedback" icon="feedback" size="small" variant="secondary" onPress={() => router.push('/feedback')} />
+          <Button label={t('Send feedback')} icon="feedback" size="small" variant="secondary" onPress={() => router.push('/feedback')} />
         </View>
       </Card>
 
-      <SectionHeader title="Things I've built" />
+      <SectionHeader title={t("Things I've built")} />
       <Card flush>
         {PROJECTS.map((project, i) => (
           <ProjectRow key={project.name} project={project} divider={i > 0} />
         ))}
       </Card>
 
-      <SectionHeader title="Say hello" />
+      <SectionHeader title={t('Say hello')} />
       <View style={styles.links}>
         {SOCIAL_LINKS.map((link) => (
           <Pressable
@@ -157,7 +160,7 @@ export default function DeveloperScreen() {
       {PLAY_BUILD ? null : (
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel="Contribute to SpendTrak"
+        accessibilityLabel={t('Contribute to SpendTrak')}
         onPress={() => open(CONTRIBUTE_URL)}
         style={({ pressed }) => [styles.support, pressed && styles.pressed]}>
         <GradientFill id="support" from="#F59E0B" to="#F97316" />
@@ -166,14 +169,14 @@ export default function DeveloperScreen() {
         </View>
         <View style={styles.flex}>
           <Text variant="heading" tone="onPrimary">
-            Fuel the next build
+            {t('Fuel the next build')}
           </Text>
           <Text tone="onPrimary" style={styles.supportText}>
-            SpendTrak is free and ad-free. If it helps you, a small contribution keeps the coffee and the commits flowing.
+            {t('SpendTrak is free and ad-free. If it helps you, a small contribution keeps the coffee and the commits flowing.')}
           </Text>
           <View style={styles.cta}>
             <Text variant="bodyStrong" style={styles.ctaText}>
-              Contribute
+              {t('Contribute')}
             </Text>
             <Icon name="arrowForward" size={16} color="#C2410C" />
           </View>
@@ -182,7 +185,7 @@ export default function DeveloperScreen() {
       )}
 
       <Text variant="caption" tone="muted" style={styles.center}>
-        Made with 💚 by {DEVELOPER.firstName} · SpendTrak v{APP_VERSION}
+        {t('Made with 💚 by {name} · SpendTrak v{version}', { name: DEVELOPER.firstName, version: APP_VERSION })}
       </Text>
     </Screen>
   );

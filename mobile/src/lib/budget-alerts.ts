@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { budgetUsed, listBudgets } from '@/db/budgets';
 import { getSettings } from '@/db/settings';
+import { t, translateBuiltIn } from '@/i18n';
 import { formatCurrency, formatMonth, toDateKey } from '@/lib/format';
 import { notifyNow } from '@/lib/notifications';
 import type { BudgetProgress } from '@/types/models';
@@ -42,11 +43,20 @@ function writeState(state: AlertState) {
 const stepFor = (b: BudgetProgress) => STEPS.filter((s) => budgetUsed(b) >= s).pop() ?? 0;
 
 function message(b: BudgetProgress, currency: string, now: Date) {
-  const label = b.categoryId ? (b.name ?? 'Category') : 'Monthly';
-  const spent = `${formatCurrency(b.spent, currency)} of ${formatCurrency(b.amount, currency)}`;
-  return b.spent >= b.amount
-    ? { title: `${label} budget used up`, body: `${spent} spent in ${formatMonth(now)}.` }
-    : { title: `${label} budget at ${Math.round(budgetUsed(b) * 100)}%`, body: `${spent} spent · ${formatCurrency(b.amount - b.spent, currency)} left.` };
+  const name = b.name ? translateBuiltIn(b.name) : t('Category');
+  const spent = formatCurrency(b.spent, currency);
+  const limit = formatCurrency(b.amount, currency);
+  if (b.spent >= b.amount) {
+    return {
+      title: b.categoryId ? t('{name} budget used up', { name }) : t('Monthly budget used up'),
+      body: t('{spent} of {limit} spent in {month}.', { spent, limit, month: formatMonth(now) }),
+    };
+  }
+  const percent = Math.round(budgetUsed(b) * 100);
+  return {
+    title: b.categoryId ? t('{name} budget at {percent}%', { name, percent }) : t('Monthly budget at {percent}%', { percent }),
+    body: t('{spent} of {limit} spent · {left} left.', { spent, limit, left: formatCurrency(b.amount - b.spent, currency) }),
+  };
 }
 
 /**

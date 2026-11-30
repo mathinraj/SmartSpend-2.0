@@ -7,7 +7,7 @@ import { DEFAULT_CATEGORIES, INCOME_CATEGORIES } from '../utils/categories';
 import { generateId } from '../utils/helpers';
 import { generateSampleData, SAMPLE_ACCOUNT_IDS } from '../utils/sampleData';
 import { EPOCH, applyBalance, applySnapshot, trackChanges } from '../utils/syncFormat';
-import { budgetId } from '../utils/budgets';
+import { budgetId, isSampleBudget } from '../utils/budgets';
 
 const AppContext = createContext(null);
 
@@ -146,12 +146,14 @@ function appReducer(state, action) {
     case 'SET_BUDGET': {
       const { categoryId = null, amount } = action.payload;
       const id = budgetId(categoryId);
-      const existing = state.budgets.find((b) => b.id === id);
+      // The user's own budget replaces a sample one for the same category.
+      const budgets = state.budgets.filter((b) => !(isSampleBudget(b) && (b.categoryId || null) === categoryId));
+      const existing = budgets.find((b) => b.id === id);
       return {
         ...state,
         budgets: existing
-          ? state.budgets.map((b) => (b.id === id ? { ...b, amount } : b))
-          : [...state.budgets, { id, categoryId, amount, createdAt: new Date().toISOString() }],
+          ? budgets.map((b) => (b.id === id ? { ...b, amount } : b))
+          : [...budgets, { id, categoryId, amount, createdAt: new Date().toISOString() }],
       };
     }
 
@@ -290,6 +292,11 @@ function appReducer(state, action) {
         transactions: [...sample.transactions, ...state.transactions],
         plannedPayments: [...(sample.plannedPayments || []), ...state.plannedPayments],
         splitLedger: [...(sample.splitLedger || []), ...state.splitLedger],
+        // Categories that already have the user's own budget keep it.
+        budgets: [
+          ...state.budgets,
+          ...sample.budgets.filter((b) => !state.budgets.some((own) => (own.categoryId || null) === b.categoryId)),
+        ],
       };
     }
 
@@ -308,6 +315,7 @@ function appReducer(state, action) {
           return !p.accountId || !sampleIdSet.has(p.accountId);
         }),
         splitLedger: state.splitLedger.filter((e) => !e.isSample),
+        budgets: state.budgets.filter((b) => !isSampleBudget(b)),
       };
     }
 

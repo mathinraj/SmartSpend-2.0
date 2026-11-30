@@ -16,9 +16,11 @@ import { updateSettings } from '@/db/settings';
 import { getPersonBalances } from '@/db/splits';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 
 export default function SplitsScreen() {
+  const t = useT();
   const db = useSQLiteContext();
   const settings = useSettings();
   const currency = settings?.currency ?? 'INR';
@@ -34,7 +36,7 @@ export default function SplitsScreen() {
       <Card style={styles.summary}>
         <View style={styles.flex}>
           <Text variant="label" tone="secondary">
-            Owed to you
+            {t('Owed to you')}
           </Text>
           <Text variant="heading" tone="success" numeric numberOfLines={1} adjustsFontSizeToFit>
             {formatCurrency(owedToYou, currency)}
@@ -42,7 +44,7 @@ export default function SplitsScreen() {
         </View>
         <View style={styles.flex}>
           <Text variant="label" tone="secondary">
-            You owe
+            {t('You owe')}
           </Text>
           <Text variant="heading" tone="danger" numeric numberOfLines={1} adjustsFontSizeToFit>
             {formatCurrency(youOwe, currency)}
@@ -53,12 +55,12 @@ export default function SplitsScreen() {
       {balances.length === 0 ? (
         <EmptyState
           emoji="🤝"
-          title="Split expenses with friends"
-          message="Add the people you share costs with. When you add an expense, choose who to split it with, and track who owes what."
+          title={t('Split expenses with friends')}
+          message={t('Add the people you share costs with. When you add an expense, choose who to split it with, and track who owes what.')}
         />
       ) : (
         <View style={styles.section}>
-          <SectionHeader title="People" />
+          <SectionHeader title={t('People')} />
           <Card flush>
             {balances.map((b, i) => (
               <ListRow
@@ -67,7 +69,7 @@ export default function SplitsScreen() {
                 onPress={() => router.push({ pathname: '/splits/person/[name]', params: { name: b.person } })}
                 leading={<Avatar emoji="👤" color="#A29BFE" />}
                 title={b.person}
-                subtitle={b.balance > 0 ? 'Owes you' : b.balance < 0 ? 'You owe' : 'Settled up'}
+                subtitle={b.balance > 0 ? t('Owes you') : b.balance < 0 ? t('You owe') : t('Settled up')}
                 trailing={
                   <Text
                     variant="bodyStrong"
@@ -82,32 +84,32 @@ export default function SplitsScreen() {
         </View>
       )}
 
-      <Button label="Add person" icon="add" onPress={() => router.push('/splits/add-person')} />
+      <Button label={t('Add person')} icon="add" onPress={() => router.push('/splits/add-person')} />
 
       {settings ? (
         <View style={styles.section}>
-          <SectionHeader title="Settings" />
+          <SectionHeader title={t('Settings')} />
           <Field
-            label="When you pay for a group"
+            label={t('When you pay for a group')}
             hint={
               settings.splitBankDeduction === 'my_share'
-                ? 'Only your share is taken from the account. Use this if friends paid you back right away. Applies to new split expenses.'
-                : 'The whole bill is taken from the account. Applies to new split expenses.'
+                ? t('Only your share is taken from the account. Use this if friends paid you back right away. Applies to new split expenses.')
+                : t('The whole bill is taken from the account. Applies to new split expenses.')
             }>
             <SegmentedControl
               options={[
-                { value: 'full', label: 'Take full amount' },
-                { value: 'my_share', label: 'Only my share' },
+                { value: 'full', label: t('Take full amount') },
+                { value: 'my_share', label: t('Only my share') },
               ]}
               value={settings.splitBankDeduction}
               onChange={(value) => updateSettings(db, { splitBankDeduction: value })}
             />
           </Field>
-          <Field label="Count as my spending" hint="What Home and Analytics show for split expenses.">
+          <Field label={t('Count as my spending')} hint={t('What Home and Analytics show for split expenses.')}>
             <SegmentedControl
               options={[
-                { value: 'my_share', label: 'Only my share' },
-                { value: 'full', label: 'Full amount' },
+                { value: 'my_share', label: t('Only my share') },
+                { value: 'full', label: t('Full amount') },
               ]}
               value={settings.splitExpenseRecord}
               onChange={(value) => updateSettings(db, { splitExpenseRecord: value })}

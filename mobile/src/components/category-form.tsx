@@ -23,6 +23,7 @@ import {
 } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { translateBuiltIn, useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { generateId } from '@/lib/id';
@@ -37,10 +38,6 @@ interface DraftSubcategory {
 
 const normalize = (name: string) => name.trim().toLowerCase();
 
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
-}
-
 export interface CategoryFormProps {
   kind: CategoryKind;
   /** The category being edited; omit to create a new one. */
@@ -48,6 +45,7 @@ export interface CategoryFormProps {
 }
 
 export function CategoryForm({ kind, initial }: CategoryFormProps) {
+  const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
   const siblings = useDbQuery(listCategories, ['categories'], kind);
@@ -69,11 +67,11 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
   const nameTaken = siblings.some((c) => c.id !== initial?.id && normalize(c.name) === normalize(name));
   const subNamesClash = new Set(keptSubs.map((s) => normalize(s.name))).size < keptSubs.length;
   const problem = !name.trim()
-    ? 'Enter a name'
+    ? t('Enter a name')
     : nameTaken
-      ? `You already have “${name.trim()}”`
+      ? t('You already have “{name}”', { name: name.trim() })
       : subNamesClash
-        ? 'Subcategory names must be different'
+        ? t('Subcategory names must be different')
         : null;
 
   function updateSub(key: string, patch: Partial<DraftSubcategory>) {
@@ -123,29 +121,36 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
       router.back();
     } catch (error) {
       setSaving(false);
-      showDialog('Could not save', error instanceof Error ? error.message : String(error));
+      showDialog(t('Could not save'), error instanceof Error ? error.message : String(error));
     }
   }
 
   async function confirmDelete() {
     if (!initial) return;
     if (siblings!.length <= 1) {
-      showDialog(`Can't delete ${initial.name}`, `Keep at least one ${kind} category.`);
+      showDialog(
+        t("Can't delete {name}", { name: translateBuiltIn(initial.name) }),
+        kind === 'income' ? t('Keep at least one income category.') : t('Keep at least one expense category.')
+      );
       return;
     }
     const usage = await getCategoryUsage(db, initial.id);
-    const used = [
-      usage.transactions > 0 ? plural(usage.transactions, 'transaction') : null,
-      usage.plannedPayments > 0 ? plural(usage.plannedPayments, 'planned payment') : null,
-    ].filter(Boolean);
+    const transactions =
+      usage.transactions === 1 ? t('1 transaction') : t('{count} transactions', { count: usage.transactions });
+    const plannedPayments =
+      usage.plannedPayments === 1 ? t('1 planned payment') : t('{count} planned payments', { count: usage.plannedPayments });
     const message =
-      used.length > 0
-        ? `${used.join(' and ')} use it. They are kept and will show as uncategorized.`
-        : 'Nothing uses this category yet.';
-    showDialog(`Delete ${initial.name}?`, message, [
-      { text: 'Cancel', style: 'cancel' },
+      usage.transactions > 0 && usage.plannedPayments > 0
+        ? t('{transactions} and {plannedPayments} use it. They are kept and will show as uncategorized.', { transactions, plannedPayments })
+        : usage.transactions > 0 || usage.plannedPayments > 0
+          ? t('{items} use it. They are kept and will show as uncategorized.', {
+              items: usage.transactions > 0 ? transactions : plannedPayments,
+            })
+          : t('Nothing uses this category yet.');
+    showDialog(t('Delete {name}?', { name: translateBuiltIn(initial.name) }), message, [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -159,7 +164,7 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
     <FormScreen
       footer={
         <Button
-          label={problem ?? (initial ? 'Save changes' : 'Add category')}
+          label={problem ?? (initial ? t('Save changes') : t('Add category'))}
           icon={problem ? undefined : 'check'}
           disabled={!!problem || saving}
           onPress={save}
@@ -169,24 +174,24 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
         <Avatar emoji={icon} color={color} />
         <View style={styles.flex}>
           <Text variant="bodyStrong" numberOfLines={1}>
-            {name.trim() || 'Category name'}
+            {name.trim() || t('Category name')}
           </Text>
           <Text variant="caption" tone="secondary">
-            {kind === 'expense' ? 'Expense category' : 'Income category'}
+            {kind === 'expense' ? t('Expense category') : t('Income category')}
           </Text>
         </View>
       </Card>
 
       <TextField
-        label="Name"
+        label={t('Name')}
         value={name}
         onChangeText={setName}
-        placeholder={kind === 'expense' ? 'e.g. Pets' : 'e.g. Dividends'}
+        placeholder={kind === 'expense' ? t('e.g. Pets') : t('e.g. Dividends')}
         autoFocus={!initial}
         maxLength={30}
       />
 
-      <Field label="Icon">
+      <Field label={t('Icon')}>
         <View style={styles.grid}>
           {icons.map((emoji) => {
             const selected = emoji === icon;
@@ -194,7 +199,7 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
               <Pressable
                 key={emoji}
                 accessibilityRole="button"
-                accessibilityLabel={`Icon ${emoji}`}
+                accessibilityLabel={t('Icon {emoji}', { emoji })}
                 accessibilityState={{ selected }}
                 onPress={() => setIcon(emoji)}
                 style={[
@@ -210,7 +215,7 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
           })}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Use another emoji"
+            accessibilityLabel={t('Use another emoji')}
             onPress={() => setCustomEmoji(customEmoji === null ? '' : null)}
             style={[
               styles.iconCell,
@@ -229,19 +234,19 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
               style={styles.flex}
               value={customEmoji}
               onChangeText={setCustomEmoji}
-              placeholder="Type or paste an emoji"
+              placeholder={t('Type or paste an emoji')}
               autoFocus
               maxLength={16}
               returnKeyType="done"
               onSubmitEditing={useCustomEmoji}
-              accessibilityLabel="Custom emoji"
+              accessibilityLabel={t('Custom emoji')}
             />
-            <Button label="Use" icon="check" size="small" disabled={!emojiValid} onPress={useCustomEmoji} />
+            <Button label={t('Use')} icon="check" size="small" disabled={!emojiValid} onPress={useCustomEmoji} />
           </View>
         ) : null}
       </Field>
 
-      <Field label="Color">
+      <Field label={t('Color')}>
         <View style={styles.grid}>
           {CATEGORY_COLORS.map((c) => {
             const selected = c === color;
@@ -249,7 +254,7 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
               <Pressable
                 key={c}
                 accessibilityRole="button"
-                accessibilityLabel={`Color ${c}`}
+                accessibilityLabel={t('Color {color}', { color: c })}
                 accessibilityState={{ selected }}
                 onPress={() => setColor(c)}
                 style={[styles.swatch, { backgroundColor: c }, selected && { borderColor: colors.text }]}>
@@ -262,16 +267,16 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
 
       {kind === 'expense' ? (
         <Field
-          label="Subcategories"
+          label={t('Subcategories')}
           hint={
             initial
-              ? `Optional. Removing one keeps its transactions under ${initial.name}.`
-              : 'Optional, e.g. Food › Groceries.'
+              ? t('Optional. Removing one keeps its transactions under {name}.', { name: translateBuiltIn(initial.name) })
+              : t('Optional, e.g. Food › Groceries.')
           }>
           <DraggableList
             items={subs}
             keyOf={(s) => s.key}
-            labelOf={(s, i) => s.name.trim() || `subcategory ${i + 1}`}
+            labelOf={(s, i) => s.name.trim() || t('subcategory {number}', { number: i + 1 })}
             onReorder={moveSub}
             renderItem={(s, i, handle) => (
               <View style={styles.subRow}>
@@ -280,14 +285,14 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
                   style={styles.flex}
                   value={s.name}
                   onChangeText={(text) => updateSub(s.key, { name: text })}
-                  placeholder="Subcategory name"
+                  placeholder={t('Subcategory name')}
                   autoFocus={s.key === focusKey}
                   maxLength={30}
-                  accessibilityLabel={`Subcategory ${i + 1}`}
+                  accessibilityLabel={t('Subcategory {number}', { number: i + 1 })}
                 />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${s.name.trim() || `subcategory ${i + 1}`}`}
+                  accessibilityLabel={t('Remove {name}', { name: s.name.trim() || t('subcategory {number}', { number: i + 1 }) })}
                   onPress={() => setSubs((list) => list.filter((x) => x.key !== s.key))}
                   hitSlop={6}
                   style={styles.remove}>
@@ -297,12 +302,12 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
             )}
           />
           <View style={styles.inlineAction}>
-            <Button label="Add subcategory" icon="add" size="small" variant="secondary" onPress={addSub} />
+            <Button label={t('Add subcategory')} icon="add" size="small" variant="secondary" onPress={addSub} />
           </View>
         </Field>
       ) : null}
 
-      {initial ? <Button label="Delete category" icon="delete" variant="destructive" onPress={confirmDelete} /> : null}
+      {initial ? <Button label={t('Delete category')} icon="delete" variant="destructive" onPress={confirmDelete} /> : null}
     </FormScreen>
   );
 }

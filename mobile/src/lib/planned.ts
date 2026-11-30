@@ -1,17 +1,19 @@
+import { t, tKey } from '@/i18n';
 import { addDays, parseDateKey, toDateKey } from '@/lib/format';
 import type { PlannedFrequency, PlannedPayment } from '@/types/models';
 
 export const FREQUENCY_OPTIONS: { value: PlannedFrequency; label: string }[] = [
-  { value: 'once', label: 'One-time' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'biweekly', label: 'Every 2 weeks' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'quarterly', label: 'Quarterly' },
-  { value: 'yearly', label: 'Yearly' },
+  { value: 'once', label: tKey('One-time') },
+  { value: 'weekly', label: tKey('Weekly') },
+  { value: 'biweekly', label: tKey('Every 2 weeks') },
+  { value: 'monthly', label: tKey('Monthly') },
+  { value: 'quarterly', label: tKey('Quarterly') },
+  { value: 'yearly', label: tKey('Yearly') },
 ];
 
 export function frequencyLabel(frequency: PlannedFrequency): string {
-  return FREQUENCY_OPTIONS.find((f) => f.value === frequency)?.label ?? frequency;
+  const label = FREQUENCY_OPTIONS.find((f) => f.value === frequency)?.label;
+  return label ? t(label) : frequency;
 }
 
 /** Adds whole months, clamping to the last day so Jan 31 + 1 month is Feb 28/29, not Mar 3. */
@@ -67,9 +69,9 @@ export function daysUntil(dateKey: string, today = new Date()): number {
 
 export function dueLabel(dateKey: string): string {
   const days = daysUntil(dateKey);
-  if (days < -1) return `${-days} days overdue`;
-  if (days === -1) return '1 day overdue';
-  if (days === 0) return 'Due today';
-  if (days === 1) return 'Due tomorrow';
-  return `Due in ${days} days`;
+  if (days < -1) return t('{days} days overdue', { days: -days });
+  if (days === -1) return t('1 day overdue');
+  if (days === 0) return t('Due today');
+  if (days === 1) return t('Due tomorrow');
+  return t('Due in {days} days', { days });
 }

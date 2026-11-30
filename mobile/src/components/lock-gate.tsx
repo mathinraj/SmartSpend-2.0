@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { Input } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { useLaunchPlaying } from '@/lib/launch';
 import { authenticateWithBiometrics, biometricsAvailable, isLockSuppressed, verifyPin } from '@/lib/lock';
 import type { Settings } from '@/types/models';
@@ -55,6 +56,7 @@ export function LockGate({ settings, children }: LockGateProps) {
 
 function LockScreen({ biometric, password, onUnlock }: { biometric: boolean; password: boolean; onUnlock: () => void }) {
   const colors = useTheme();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [error, setError] = useState<string | null>(null);
   const [canUseBiometrics, setCanUseBiometrics] = useState(false);
@@ -63,7 +65,7 @@ function LockScreen({ biometric, password, onUnlock }: { biometric: boolean; pas
   const launchPlaying = useLaunchPlaying();
 
   async function promptBiometrics() {
-    if (await authenticateWithBiometrics(password ? 'Use password' : 'Use PIN')) onUnlock();
+    if (await authenticateWithBiometrics(password ? t('Use password') : t('Use PIN'))) onUnlock();
   }
 
   const autoPrompt = useEffectEvent(() => {
@@ -95,7 +97,7 @@ function LockScreen({ biometric, password, onUnlock }: { biometric: boolean; pas
       return;
     }
     setTyped('');
-    setError(password ? 'Wrong password. Try again.' : 'Wrong PIN. Try again.');
+    setError(password ? t('Wrong password. Try again.') : t('Wrong PIN. Try again.'));
   }
 
   return (
@@ -108,7 +110,7 @@ function LockScreen({ biometric, password, onUnlock }: { biometric: boolean; pas
       {password ? (
         <View style={styles.passwordBox}>
           <Text variant="title" style={styles.center}>
-            SpendTrak is locked
+            {t('SpendTrak is locked')}
           </Text>
           <Input
             value={typed}
@@ -116,29 +118,29 @@ function LockScreen({ biometric, password, onUnlock }: { biometric: boolean; pas
               setTyped(text);
               setError(null);
             }}
-            placeholder="Password"
+            placeholder={t('Password')}
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
             autoFocus
             returnKeyType="go"
             onSubmitEditing={() => check(typed)}
-            accessibilityLabel="Password"
+            accessibilityLabel={t('Password')}
           />
           {error ? (
             <Text tone="danger" style={styles.center}>
               {error}
             </Text>
           ) : null}
-          <Button label="Unlock" icon="lock" disabled={!typed} onPress={() => check(typed)} />
+          <Button label={t('Unlock')} icon="lock" disabled={!typed} onPress={() => check(typed)} />
           {canUseBiometrics ? (
-            <Button label="Use fingerprint" icon="fingerprint" variant="secondary" onPress={promptBiometrics} />
+            <Button label={t('Use fingerprint')} icon="fingerprint" variant="secondary" onPress={promptBiometrics} />
           ) : null}
         </View>
       ) : (
         <PinPad
-          title="SpendTrak is locked"
-          subtitle="Enter your PIN"
+          title={t('SpendTrak is locked')}
+          subtitle={t('Enter your PIN')}
           error={error}
           onComplete={check}
           onBiometric={canUseBiometrics ? promptBiometrics : undefined}

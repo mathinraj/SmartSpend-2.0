@@ -20,6 +20,7 @@ import { getRunningBalances, listTransactions, type SearchField } from '@/db/tra
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { t, tKey, translateBuiltIn, useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
 import { formatCurrency, formatDayLabel } from '@/lib/format';
@@ -36,18 +37,18 @@ import type { TransactionListItem, TransactionType } from '@/types/models';
 type TypeFilter = 'all' | TransactionType;
 
 const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'expense', label: 'Expense' },
-  { value: 'income', label: 'Income' },
-  { value: 'transfer', label: 'Transfer' },
+  { value: 'all', label: tKey('All') },
+  { value: 'expense', label: tKey('Expense') },
+  { value: 'income', label: tKey('Income') },
+  { value: 'transfer', label: tKey('Transfer') },
 ];
 
 const SEARCH_FIELDS: { value: SearchField; label: string }[] = [
-  { value: 'all', label: 'All fields' },
-  { value: 'note', label: 'Note' },
-  { value: 'category', label: 'Category' },
-  { value: 'amount', label: 'Amount' },
-  { value: 'account', label: 'Account' },
+  { value: 'all', label: tKey('All fields') },
+  { value: 'note', label: tKey('Note') },
+  { value: 'category', label: tKey('Category') },
+  { value: 'amount', label: tKey('Amount') },
+  { value: 'account', label: tKey('Account') },
 ];
 
 interface DaySection {
@@ -77,17 +78,25 @@ interface ActiveChip {
   cleared: HistoryFilters;
 }
 
-function describeList(ids: string[], names: Map<string, string>, plural: string): string {
-  return ids.length === 1 ? (names.get(ids[0]) ?? `1 ${plural.slice(0, -1)}`) : `${ids.length} ${plural}`;
+function describeList(ids: string[], names: Map<string, string>, one: string, many: string): string {
+  return ids.length === 1 ? (names.get(ids[0]) ?? one) : many;
 }
 
 function activeChips(f: HistoryFilters, names: Map<string, string>, currency: string): ActiveChip[] {
   const chips: ActiveChip[] = [];
   if (f.categoryIds.length > 0) {
-    chips.push({ key: 'categories', label: describeList(f.categoryIds, names, 'categories'), cleared: { ...f, categoryIds: [] } });
+    chips.push({
+      key: 'categories',
+      label: describeList(f.categoryIds, names, t('1 category'), t('{count} categories', { count: f.categoryIds.length })),
+      cleared: { ...f, categoryIds: [] },
+    });
   }
   if (f.accountIds.length > 0) {
-    chips.push({ key: 'accounts', label: describeList(f.accountIds, names, 'accounts'), cleared: { ...f, accountIds: [] } });
+    chips.push({
+      key: 'accounts',
+      label: describeList(f.accountIds, names, t('1 account'), t('{count} accounts', { count: f.accountIds.length })),
+      cleared: { ...f, accountIds: [] },
+    });
   }
   if (f.from || f.to) {
     const label =
@@ -96,8 +105,8 @@ function activeChips(f: HistoryFilters, names: Map<string, string>, currency: st
         : f.from && f.to
         ? `${formatDayLabel(f.from)} – ${formatDayLabel(f.to)}`
         : f.from
-          ? `From ${formatDayLabel(f.from)}`
-          : `Until ${formatDayLabel(f.to!)}`;
+          ? t('From {date}', { date: formatDayLabel(f.from) })
+          : t('Until {date}', { date: formatDayLabel(f.to!) });
     chips.push({ key: 'dates', label, cleared: { ...f, from: null, to: null } });
   }
   if (f.minAmount !== null || f.maxAmount !== null) {
@@ -114,6 +123,7 @@ function activeChips(f: HistoryFilters, names: Map<string, string>, currency: st
 
 export default function HistoryScreen() {
   const colors = useTheme();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const settings = useSettings();
   const filters = useHistoryFilters();
@@ -147,8 +157,8 @@ export default function HistoryScreen() {
   const isFiltering = filterCount > 0 || search.trim() !== '' || type !== 'all';
   const names = new Map<string, string>([
     ...(accounts ?? []).map((a) => [a.id, a.name] as const),
-    ...(expenseCategories ?? []).map((c) => [c.id, c.name] as const),
-    ...(incomeCategories ?? []).map((c) => [c.id, c.name] as const),
+    ...(expenseCategories ?? []).map((c) => [c.id, translateBuiltIn(c.name)] as const),
+    ...(incomeCategories ?? []).map((c) => [c.id, translateBuiltIn(c.name)] as const),
   ]);
   const chips = activeChips(filters, names, currency);
   const count = transactions?.length;
@@ -159,10 +169,10 @@ export default function HistoryScreen() {
     if (date) setShowCalendar(false);
   }
 
-  function balanceCaption(t: TransactionListItem): string | undefined {
-    const balance = showRunning ? runningBalances?.[t.id] : undefined;
+  function balanceCaption(tx: TransactionListItem): string | undefined {
+    const balance = showRunning ? runningBalances?.[tx.id] : undefined;
     if (balance === undefined) return undefined;
-    const label = t.type === 'transfer' ? (t.toAccountName ?? 'Balance') : 'Bal';
+    const label = tx.type === 'transfer' ? (tx.toAccountName ?? t('Balance')) : t('Bal');
     return `${label}: ${privacy.formatBalance(balance, currency)}`;
   }
 
@@ -190,7 +200,7 @@ export default function HistoryScreen() {
         ListHeaderComponent={
           <View style={styles.listHeader}>
             <ScreenHeader
-              title="History"
+              title={t('History')}
               titleBadge={
                 count === undefined ? undefined : (
                   <View style={[styles.countPill, { backgroundColor: `${colors.primary}1F` }]}>
@@ -198,7 +208,7 @@ export default function HistoryScreen() {
                       {count}
                     </Text>
                     <Text variant="caption" tone="primary">
-                      {count === 1 ? 'transaction' : 'transactions'}
+                      {count === 1 ? t('transaction') : t('transactions')}
                     </Text>
                   </View>
                 )
@@ -207,13 +217,13 @@ export default function HistoryScreen() {
                 <View style={styles.headerButtons}>
                   <IconButton
                     icon="calendar"
-                    accessibilityLabel={showCalendar ? 'Hide calendar' : 'Show calendar'}
+                    accessibilityLabel={showCalendar ? t('Hide calendar') : t('Show calendar')}
                     onPress={() => setShowCalendar(!showCalendar)}
                   />
                   <View>
                     <IconButton
                       icon="filter"
-                      accessibilityLabel={filterCount > 0 ? `Filters, ${filterCount} active` : 'Filters'}
+                      accessibilityLabel={filterCount > 0 ? t('Filters, {count} active', { count: filterCount }) : t('Filters')}
                       onPress={() => router.push('/history-filters')}
                     />
                     {filterCount > 0 ? (
@@ -235,18 +245,18 @@ export default function HistoryScreen() {
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="Search transactions"
+                placeholder={t('Search transactions')}
                 placeholderTextColor={colors.textMuted}
                 cursorColor={colors.primary}
                 selectionColor={`${colors.primary}55`}
                 returnKeyType="search"
                 style={[styles.searchInput, { color: colors.text }]}
-                accessibilityLabel="Search transactions"
+                accessibilityLabel={t('Search transactions')}
               />
               {search ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Clear search"
+                  accessibilityLabel={t('Clear search')}
                   onPress={() => setSearch('')}
                   hitSlop={8}>
                   <Icon name="close" size={20} color={colors.textSecondary} />
@@ -259,7 +269,7 @@ export default function HistoryScreen() {
                 {SEARCH_FIELDS.map((f) => (
                   <Chip
                     key={f.value}
-                    label={f.label}
+                    label={t(f.label)}
                     selected={searchField === f.value}
                     onPress={() => setSearchField(f.value)}
                   />
@@ -267,10 +277,10 @@ export default function HistoryScreen() {
               </ChipGroup>
             ) : null}
 
-            <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={setType} />
+            <SegmentedControl options={TYPE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={type} onChange={setType} />
 
             <ChipGroup>
-              <Chip label="Show balances" selected={showRunning} onPress={() => setShowRunning(!showRunning)} />
+              <Chip label={t('Show balances')} selected={showRunning} onPress={() => setShowRunning(!showRunning)} />
               {chips.map((chip) => (
                 <Chip key={chip.key} label={chip.label} selected removable onPress={() => setHistoryFilters(chip.cleared)} />
               ))}
@@ -281,16 +291,16 @@ export default function HistoryScreen() {
           !transactions ? undefined : isFiltering ? (
             <EmptyState
               emoji="🔍"
-              title="No matches"
-              message="No transactions match your search and filters."
-              actions={<Button label="Clear search and filters" variant="secondary" onPress={resetAll} />}
+              title={t('No matches')}
+              message={t('No transactions match your search and filters.')}
+              actions={<Button label={t('Clear search and filters')} variant="secondary" onPress={resetAll} />}
             />
           ) : (
             <EmptyState
               emoji="🧾"
-              title="No transactions"
-              message="Everything you spend, earn, or transfer will show up here."
-              actions={<Button label="Add transaction" icon="add" onPress={() => router.push('/transaction/new')} />}
+              title={t('No transactions')}
+              message={t('Everything you spend, earn, or transfer will show up here.')}
+              actions={<Button label={t('Add transaction')} icon="add" onPress={() => router.push('/transaction/new')} />}
             />
           )
         }
@@ -316,7 +326,7 @@ export default function HistoryScreen() {
           </View>
         )}
       />
-      <Fab accessibilityLabel="Add transaction" onPress={() => router.push('/transaction/new')} />
+      <Fab accessibilityLabel={t('Add transaction')} onPress={() => router.push('/transaction/new')} />
     </View>
   );
 }

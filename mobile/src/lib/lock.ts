@@ -2,6 +2,8 @@ import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 
+import { t } from '@/i18n';
+
 const PIN_KEY = 'spendtrak.pin';
 
 interface StoredPin {
@@ -42,10 +44,10 @@ export async function biometricsAvailable(): Promise<boolean> {
   return (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
 }
 
-export async function authenticateWithBiometrics(cancelLabel = 'Use PIN'): Promise<boolean> {
+export async function authenticateWithBiometrics(cancelLabel = t('Use PIN')): Promise<boolean> {
   const result = await withLockSuppressed(() =>
     LocalAuthentication.authenticateAsync({
-      promptMessage: 'Unlock SpendTrak',
+      promptMessage: t('Unlock SpendTrak'),
       cancelLabel,
       disableDeviceFallback: true,
     })

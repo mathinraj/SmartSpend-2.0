@@ -15,6 +15,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { getSyncState } from '@/db/sync';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { connectDrive, deleteDriveData, disconnectDrive, setSyncMode, syncNow, useSyncStatus } from '@/lib/drive-sync';
@@ -23,6 +24,7 @@ import { describeSync } from '@/lib/sync-status';
 export default function DriveScreen() {
   const db = useSQLiteContext();
   const colors = useTheme();
+  const t = useT();
   const state = useDbQuery(getSyncState, ['sync_state']);
   const status = useSyncStatus();
   const [busy, setBusy] = useState(false);
@@ -32,7 +34,7 @@ export default function DriveScreen() {
     try {
       if (await connectDrive(db)) track('drive_sync_enabled');
     } catch (error) {
-      showDialog("Couldn't connect to Google", error instanceof Error ? error.message : String(error));
+      showDialog(t("Couldn't connect to Google"), error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -48,19 +50,20 @@ export default function DriveScreen() {
             <Icon name="cloud" size={32} color={colors.primary} />
           </View>
           <Text variant="heading" style={styles.center}>
-            Back up and sync with Google Drive
+            {t('Back up and sync with Google Drive')}
           </Text>
           <Text tone="secondary" style={styles.center}>
-            Your data is saved in a private folder in your Google Drive. Sign in with the same account on the web app
-            (spendtrak.vercel.app) or a new phone to use the same data there.
+            {t(
+              'Your data is saved in a private folder in your Google Drive. Sign in with the same account on the web app ({host}) or a new phone to use the same data there.',
+              { host: 'spendtrak.vercel.app' }
+            )}
           </Text>
           <View style={styles.stretch}>
-            <Button label={busy ? 'Connecting…' : 'Connect Google Drive'} icon="cloud" onPress={connect} disabled={busy} />
+            <Button label={busy ? t('Connecting…') : t('Connect Google Drive')} icon="cloud" onPress={connect} disabled={busy} />
           </View>
         </Card>
         <Text variant="caption" tone="muted">
-          SpendTrak can only see the files it creates in your Drive, nothing else. The folder is hidden and doesn&apos;t use
-          up space you&apos;d notice.
+          {t("SpendTrak can only see the files it creates in your Drive, nothing else. The folder is hidden and doesn't use up space you'd notice.")}
         </Text>
       </Screen>
     );
@@ -72,24 +75,26 @@ export default function DriveScreen() {
   const tint = status.phase === 'signin' || status.phase === 'error' ? colors.danger : colors.primary;
 
   function confirmDisconnect() {
-    showDialog('Disconnect Google Drive?', 'Syncing stops. Your data stays on this phone and in Google Drive.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Disconnect', style: 'destructive', onPress: () => disconnectDrive(db) },
+    showDialog(t('Disconnect Google Drive?'), t('Syncing stops. Your data stays on this phone and in Google Drive.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Disconnect'), style: 'destructive', onPress: () => disconnectDrive(db) },
     ]);
   }
 
   function confirmDelete() {
     showDialog(
-      'Delete data from Google Drive?',
-      "SpendTrak's copies in your Drive, including the daily ones, are deleted and syncing stops. The web app loses access to this data. Your data on this phone stays.",
+      t('Delete data from Google Drive?'),
+      t(
+        "SpendTrak's copies in your Drive, including the daily ones, are deleted and syncing stops. The web app loses access to this data. Your data on this phone stays."
+      ),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: () =>
             deleteDriveData(db).catch((error) =>
-              showDialog("Couldn't delete", error instanceof Error ? error.message : String(error))
+              showDialog(t("Couldn't delete"), error instanceof Error ? error.message : String(error))
             ),
         },
       ]
@@ -113,18 +118,18 @@ export default function DriveScreen() {
         />
       </Card>
       <Button
-        label={syncing ? (manual ? 'Backing up…' : 'Syncing…') : manual ? 'Back up now' : 'Sync now'}
+        label={syncing ? (manual ? t('Backing up…') : t('Syncing…')) : manual ? t('Back up now') : t('Sync now')}
         icon="sync"
         onPress={() => syncNow(db, { manual: true })}
         disabled={syncing}
       />
 
-      <SectionHeader title="How to sync" />
+      <SectionHeader title={t('How to sync')} />
       <Card flush>
         <ListRow
           leading={<Icon name="sync" color={colors.primary} />}
-          title="Sync automatically"
-          subtitle="Saves every change within seconds; recommended"
+          title={t('Sync automatically')}
+          subtitle={t('Saves every change within seconds; recommended')}
           showChevron={false}
           trailing={manual ? null : <Icon name="check" color={colors.primary} />}
           onPress={() => setSyncMode(db, 'auto')}
@@ -132,8 +137,8 @@ export default function DriveScreen() {
         <ListRow
           divider
           leading={<Icon name="upload" color={colors.primary} />}
-          title="Manual backup"
-          subtitle="Only when you tap Back up now"
+          title={t('Manual backup')}
+          subtitle={t('Only when you tap Back up now')}
           showChevron={false}
           trailing={manual ? <Icon name="check" color={colors.primary} /> : null}
           onPress={() => setSyncMode(db, 'manual')}
@@ -141,30 +146,30 @@ export default function DriveScreen() {
       </Card>
       <Text variant="caption" tone="muted">
         {manual
-          ? 'Back up now also brings in changes made on the web app or your other devices.'
-          : 'Changes from the web app and your other devices come in when you open SpendTrak.'}
+          ? t('Back up now also brings in changes made on the web app or your other devices.')
+          : t('Changes from the web app and your other devices come in when you open SpendTrak.')}
       </Text>
 
-      <SectionHeader title="More" />
+      <SectionHeader title={t('More')} />
       <Card flush>
         <ListRow
           leading={<Icon name="history" color={colors.primary} />}
-          title="Restore an earlier version"
-          subtitle="Daily copies from the last 7 days"
+          title={t('Restore an earlier version')}
+          subtitle={t('Daily copies from the last 7 days')}
           onPress={() => router.push('/drive-restore')}
         />
         <ListRow
           divider
           leading={<Icon name="logout" color={colors.primary} />}
-          title="Disconnect"
-          subtitle="Stop syncing; your data stays"
+          title={t('Disconnect')}
+          subtitle={t('Stop syncing; your data stays')}
           onPress={confirmDisconnect}
         />
         <ListRow
           divider
           leading={<Icon name="delete" color={colors.danger} />}
-          title="Delete data from Google Drive"
-          subtitle="Removes SpendTrak's copies and disconnects"
+          title={t('Delete data from Google Drive')}
+          subtitle={t("Removes SpendTrak's copies and disconnects")}
           onPress={confirmDelete}
         />
       </Card>

@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { createAccount, type NewAccount } from '@/db/accounts';
+import { budgetId } from '@/db/budgets';
 import { createPlanned, type PlannedInput } from '@/db/planned';
 import { getSettings, writeSettings } from '@/db/settings';
 import { insertSplitEntry, type NewSplitEntry } from '@/db/splits';
@@ -87,6 +88,14 @@ const PLANNED: SamplePlanned[] = [
   { key: 'magazine', name: 'Magazine subscription', amount: 299, accountId: 'sample_paytm', categoryId: 'entertainment', frequency: 'monthly', inDays: 10, note: 'Paused for now', enabled: false },
 ];
 
+/** Monthly budgets for the demo: one over, one close, one comfortable. */
+const BUDGETS: { categoryId: string | null; amount: number }[] = [
+  { categoryId: null, amount: 30000 },
+  { categoryId: 'food', amount: 4000 },
+  { categoryId: 'shopping', amount: 3000 },
+  { categoryId: 'entertainment', amount: 2500 },
+];
+
 export async function hasSampleData(db: SQLiteDatabase): Promise<boolean> {
   const row = await db.getFirstAsync<{ n: number }>(
     'SELECT COUNT(*) AS n FROM accounts WHERE id LIKE ?',
@@ -148,6 +157,18 @@ export async function loadSampleData(db: SQLiteDatabase) {
     for (const { key, inDays, ...payment } of PLANNED) {
       await createPlanned(db, { ...payment, id: `${SAMPLE_PREFIX}planned_${key}`, nextDate: toDateKey(addDays(today, inDays)) });
     }
+    // Categories that already have the user's own budget keep it.
+    const budgeted = new Set((await db.getAllAsync<{ category_id: string | null }>('SELECT category_id FROM budgets')).map((r) => r.category_id));
+    for (const b of BUDGETS) {
+      if (budgeted.has(b.categoryId)) continue;
+      await db.runAsync(
+        'INSERT INTO budgets (id, category_id, amount, created_at) VALUES (?, ?, ?, ?)',
+        `${SAMPLE_PREFIX}${budgetId(b.categoryId)}`,
+        b.categoryId,
+        b.amount,
+        new Date().toISOString()
+      );
+    }
     const settings = await getSettings(db);
     await writeSettings(db, { splitPeople: [...new Set([...settings.splitPeople, ...SAMPLE_PEOPLE])] });
   });
@@ -156,6 +177,7 @@ export async function loadSampleData(db: SQLiteDatabase) {
 export async function removeSampleData(db: SQLiteDatabase) {
   const pattern = `${SAMPLE_PREFIX}%`;
   await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM budgets WHERE id LIKE ?', pattern);
     await db.runAsync('DELETE FROM split_entries WHERE id LIKE ?', pattern);
     await db.runAsync('DELETE FROM planned_payments WHERE id LIKE ?', pattern);
     await db.runAsync('DELETE FROM transactions WHERE id LIKE ?', pattern);

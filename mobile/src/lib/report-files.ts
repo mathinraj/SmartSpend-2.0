@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 
 import { PDF_TRANSACTION_LIMIT, type Cell, type Report, type ReportTable } from '@/db/reports';
+import { localeTag, t } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 
 /** Escapes text for HTML and XML, dropping control characters XML 1.0 can't hold. */
@@ -26,9 +27,9 @@ function pdfTable(table: ReportTable, currency: string): string {
   const rows = table.name === 'Transactions' ? table.rows.slice(0, PDF_TRANSACTION_LIMIT) : table.rows;
   const note =
     rows.length < table.rows.length
-      ? `<p class="note">Showing the latest ${rows.length} of ${table.rows.length}. The Excel export has all of them.</p>`
+      ? `<p class="note">${escape(t('Showing the latest {shown} of {total}. The Excel export has all of them.', { shown: rows.length, total: table.rows.length }))}</p>`
       : '';
-  const head = columns.map((c) => `<th class="${table.moneyColumns.includes(c) ? 'num' : ''}">${escape(table.headers[c])}</th>`).join('');
+  const head = columns.map((c) => `<th class="${table.moneyColumns.includes(c) ? 'num' : ''}">${escape(t(table.headers[c]))}</th>`).join('');
   const body = rows
     .map(
       (row) =>
@@ -40,12 +41,12 @@ function pdfTable(table: ReportTable, currency: string): string {
           .join('')}</tr>`
     )
     .join('');
-  return `<h2>${escape(table.name)}</h2>${note}<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  return `<h2>${escape(t(table.name))}</h2>${note}<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 /** An A4-friendly HTML document of the report, styled like the app. */
 export function renderReportHtml(report: Report): string {
-  const exported = new Date().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const exported = new Date().toLocaleString(localeTag(), { dateStyle: 'medium', timeStyle: 'short' });
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -66,10 +67,10 @@ export function renderReportHtml(report: Report): string {
 </style>
 </head>
 <body>
-<h1>${escape(report.title)}</h1>
+<h1>${escape(t(report.title))}</h1>
 <p class="meta">${escape(report.subtitle)}</p>
-<p class="meta">Exported ${escape(exported)}</p>
-${report.tables.map((t) => pdfTable(t, report.currency)).join('\n')}
+<p class="meta">${escape(t('Exported {date}', { date: exported }))}</p>
+${report.tables.map((table) => pdfTable(table, report.currency)).join('\n')}
 </body>
 </html>`;
 }
@@ -96,11 +97,12 @@ function xlsxCell(ref: string, value: Cell, style: number): string {
 }
 
 function sheetXml(table: ReportTable): string {
-  const widths = table.headers.map((header, c) =>
+  const headers = table.headers.map((h) => t(h));
+  const widths = headers.map((header, c) =>
     Math.min(40, Math.max(header.length, ...table.rows.map((r) => String(r[c] ?? '').length)) + 2)
   );
   const cols = widths.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('');
-  const header = `<row r="1">${table.headers.map((h, c) => xlsxCell(`${columnName(c)}1`, h, STYLE_HEADER)).join('')}</row>`;
+  const header = `<row r="1">${headers.map((h, c) => xlsxCell(`${columnName(c)}1`, h, STYLE_HEADER)).join('')}</row>`;
   const rows = table.rows
     .map((row, r) => {
       const n = r + 2;
@@ -133,7 +135,7 @@ export function buildXlsx(report: Report): Uint8Array {
     ),
     'xl/workbook.xml': strToU8(
       `${XML_HEADER}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets
-        .map((t, i) => `<sheet name="${escape(sheetName(t.name))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`)
+        .map((table, i) => `<sheet name="${escape(sheetName(t(table.name)))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`)
         .join('')}</sheets></workbook>`
     ),
     'xl/_rels/workbook.xml.rels': strToU8(

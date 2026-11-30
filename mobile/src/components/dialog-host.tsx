@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { pressDialogButton, useDialog, type DialogButton } from '@/lib/dialog';
 
 function variantOf(button: DialogButton) {
@@ -15,6 +16,7 @@ function variantOf(button: DialogButton) {
 
 /** Renders the dialog requested through `showDialog`. Mount once at the app root. */
 export function DialogHost() {
+  const t = useT();
   const colors = useTheme();
   const dialog = useDialog();
   if (!dialog) return null;
@@ -57,7 +59,8 @@ export function DialogHost() {
             {ordered.map((b) => (
               <View key={b.text} style={stacked ? undefined : styles.flex}>
                 <Button
-                  label={b.text}
+                  // 'OK' is showDialog's own default button; other labels come translated.
+                  label={b.text === 'OK' ? t('OK') : b.text}
                   variant={secondaryAction(b) ? 'secondary' : variantOf(b)}
                   onPress={() => pressDialogButton(b)}
                 />

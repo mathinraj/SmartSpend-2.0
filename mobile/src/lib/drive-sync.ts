@@ -12,6 +12,7 @@ import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
 import { useSyncExternalStore } from 'react';
 
 import { importBackup } from '@/db/backup';
+import { t } from '@/i18n';
 import { getSettings, updateSettings } from '@/db/settings';
 import { clearSyncState, getSyncState, mergeIntoDb, readSnapshot, updateSyncState, type SyncMode } from '@/db/sync';
 import { formatShortDate, toDateKey } from '@/lib/format';
@@ -262,11 +263,14 @@ async function runSync(db: SQLiteDatabase, manual: boolean) {
     setStatus('idle');
   } catch (error) {
     if (error instanceof GoogleSignInRequiredError || error instanceof DriveAuthError) {
-      setStatus('signin', 'Sign in to Google again to keep syncing.');
+      setStatus('signin', t('Sign in to Google again to keep syncing.'));
     } else if (error instanceof InvalidBackupError || error instanceof SyntaxError) {
-      setStatus('error', "The copy in Google Drive couldn't be read, so nothing was changed. It may have been written by a newer version of SpendTrak.");
+      setStatus(
+        'error',
+        t("The copy in Google Drive couldn't be read, so nothing was changed. It may have been written by a newer version of SpendTrak.")
+      );
     } else if (error instanceof DriveNetworkError) {
-      setStatus('offline', "Couldn't reach Google Drive. SpendTrak will try again.");
+      setStatus('offline', t("Couldn't reach Google Drive. SpendTrak will try again."));
       scheduleRetry(db);
     } else {
       setStatus('error', error instanceof Error ? error.message : String(error));
@@ -345,7 +349,7 @@ export async function listRestorePoints(): Promise<RestorePoint[]> {
     const when = new Date(time);
     points.push({
       key: `device:${file.name}`,
-      label: `This phone, before a sync · ${formatShortDate(toDateKey(when))} ${when.toTimeString().slice(0, 5)}`,
+      label: t('This phone, before a sync · {date} {time}', { date: formatShortDate(toDateKey(when)), time: when.toTimeString().slice(0, 5) }),
       source: 'device',
     });
   }

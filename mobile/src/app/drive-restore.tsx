@@ -11,12 +11,14 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { listRestorePoints, restoreFrom, type RestorePoint } from '@/lib/drive-sync';
 
 export default function DriveRestoreScreen() {
   const db = useSQLiteContext();
   const colors = useTheme();
+  const t = useT();
   const [points, setPoints] = useState<RestorePoint[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -27,11 +29,13 @@ export default function DriveRestoreScreen() {
 
   function confirmRestore(point: RestorePoint) {
     showDialog(
-      'Restore this version?',
-      `${point.label}\n\nThe data on this phone is replaced by this copy, and Google Drive and your other devices are updated to match. A copy of your current data is kept on this phone first.`,
+      t('Restore this version?'),
+      `${point.label}\n\n${t(
+        'The data on this phone is replaced by this copy, and Google Drive and your other devices are updated to match. A copy of your current data is kept on this phone first.'
+      )}`,
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Restore', style: 'destructive', onPress: () => restore(point) },
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Restore'), style: 'destructive', onPress: () => restore(point) },
       ],
       { icon: 'history' }
     );
@@ -42,24 +46,30 @@ export default function DriveRestoreScreen() {
     try {
       await restoreFrom(db, point);
       router.back();
-      showDialog('Restored', 'Your data is back to the chosen version.', undefined, { icon: 'cloudDone' });
+      showDialog(t('Restored'), t('Your data is back to the chosen version.'), undefined, { icon: 'cloudDone' });
     } catch (e) {
       setRestoring(false);
-      showDialog("Couldn't restore", e instanceof Error ? e.message : String(e));
+      showDialog(t("Couldn't restore"), e instanceof Error ? e.message : String(e));
     }
   }
 
-  if (error) return <EmptyState emoji="☁️" title="Couldn't load the copies" message={error} />;
+  if (error) return <EmptyState emoji="☁️" title={t("Couldn't load the copies")} message={error} />;
   if (!points || restoring) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={colors.primary} />
-        {restoring ? <Text tone="secondary">Restoring…</Text> : null}
+        {restoring ? <Text tone="secondary">{t('Restoring…')}</Text> : null}
       </View>
     );
   }
   if (points.length === 0) {
-    return <EmptyState emoji="☁️" title="No earlier copies yet" message="SpendTrak keeps one copy a day in Google Drive for the last 7 days." />;
+    return (
+      <EmptyState
+        emoji="☁️"
+        title={t('No earlier copies yet')}
+        message={t('SpendTrak keeps one copy a day in Google Drive for the last 7 days.')}
+      />
+    );
   }
 
   return (
@@ -76,8 +86,7 @@ export default function DriveRestoreScreen() {
         ))}
       </Card>
       <Text variant="caption" tone="muted">
-        Google Drive keeps the last 7 daily copies. This phone also keeps its data from just before the last 3 times a
-        sync brought in changes.
+        {t('Google Drive keeps the last 7 daily copies. This phone also keeps its data from just before the last 3 times a sync brought in changes.')}
       </Text>
     </Screen>
   );

@@ -8,9 +8,18 @@ import { Radius, Spacing } from '@/constants/theme';
 import { getDayActivity } from '@/db/analytics';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { localeTag, useT } from '@/i18n';
 import { formatMonth, monthRange, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+/** Weekday initials, Sunday first: the English letters, or the app language's own. */
+function weekdayInitials(): string[] {
+  const locale = localeTag();
+  if (!locale) return WEEKDAYS;
+  // 4 January 2026 was a Sunday.
+  return WEEKDAYS.map((_, i) => new Date(2026, 0, 4 + i).toLocaleDateString(locale, { weekday: 'narrow' }));
+}
 
 export interface HistoryCalendarProps {
   /** The day History is filtered to, if any. */
@@ -22,6 +31,7 @@ export interface HistoryCalendarProps {
 /** Month grid with transaction counts and income/expense dots per day. */
 export function HistoryCalendar({ selected, onSelect }: HistoryCalendarProps) {
   const colors = useTheme();
+  const t = useT();
   const [month, setMonth] = useState(toMonthKey(selected ? parseDateKey(selected) : new Date()));
   const first = parseDateKey(`${month}-01`);
   const { from, to } = monthRange(first);
@@ -37,14 +47,14 @@ export function HistoryCalendar({ selected, onSelect }: HistoryCalendarProps) {
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <IconButton icon="chevronLeft" accessibilityLabel="Previous month" onPress={() => setMonth(toMonthKey(shiftMonth(first, -1)))} />
+        <IconButton icon="chevronLeft" accessibilityLabel={t('Previous month')} onPress={() => setMonth(toMonthKey(shiftMonth(first, -1)))} />
         <Text variant="bodyStrong" style={styles.title}>
           {formatMonth(first)}
         </Text>
-        <IconButton icon="chevronRight" accessibilityLabel="Next month" onPress={() => setMonth(toMonthKey(shiftMonth(first, 1)))} />
+        <IconButton icon="chevronRight" accessibilityLabel={t('Next month')} onPress={() => setMonth(toMonthKey(shiftMonth(first, 1)))} />
       </View>
       <View style={styles.grid}>
-        {WEEKDAYS.map((d, i) => (
+        {weekdayInitials().map((d, i) => (
           <Text key={i} variant="caption" tone="muted" style={styles.weekday}>
             {d}
           </Text>
@@ -55,12 +65,17 @@ export function HistoryCalendar({ selected, onSelect }: HistoryCalendarProps) {
           const isSelected = date === selected;
           const isToday = date === today;
           const foreground = isSelected ? colors.onPrimary : day ? colors.text : colors.textMuted;
+          const dayName = parseDateKey(date).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' });
           return (
             <Pressable
               key={date}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`${parseDateKey(date).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}: ${day?.count ?? 0} transaction${day?.count === 1 ? '' : 's'}`}
+              accessibilityLabel={
+                day?.count === 1
+                  ? t('{date}: 1 transaction', { date: dayName })
+                  : t('{date}: {count} transactions', { date: dayName, count: day?.count ?? 0 })
+              }
               onPress={() => onSelect(isSelected ? null : date)}
               style={styles.cell}>
               <View
@@ -87,7 +102,7 @@ export function HistoryCalendar({ selected, onSelect }: HistoryCalendarProps) {
         })}
       </View>
       <Text variant="caption" tone="muted">
-        Tap a day to see only its transactions; tap it again to show all.
+        {t('Tap a day to see only its transactions; tap it again to show all.')}
       </Text>
     </Card>
   );

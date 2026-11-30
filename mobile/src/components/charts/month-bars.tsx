@@ -4,6 +4,7 @@ import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import type { MonthTotal } from '@/db/transactions';
 import { useTheme } from '@/hooks/use-theme';
+import { localeTag, useT } from '@/i18n';
 import { parseDateKey } from '@/lib/format';
 
 const CHART_HEIGHT = 140;
@@ -18,18 +19,19 @@ export interface MonthBarsProps {
 /** Side-by-side income and expense bars per month. */
 export function MonthBars({ data, selected, onSelect }: MonthBarsProps) {
   const colors = useTheme();
+  const t = useT();
   const max = Math.max(1, ...data.flatMap((d) => [d.income, d.expense]));
 
   return (
     <View style={styles.row}>
       {data.map((d) => {
         const isSelected = d.month === selected;
-        const label = parseDateKey(`${d.month}-01`).toLocaleDateString(undefined, { month: 'short' });
+        const label = parseDateKey(`${d.month}-01`).toLocaleDateString(localeTag(), { month: 'short' });
         return (
           <Pressable
             key={d.month}
             accessibilityRole="button"
-            accessibilityLabel={`${label}: income ${d.income}, expenses ${d.expense}`}
+            accessibilityLabel={t('{month}: income {income}, expenses {expense}', { month: label, income: d.income, expense: d.expense })}
             accessibilityState={{ selected: isSelected }}
             onPress={() => onSelect(d.month)}
             style={[styles.column, isSelected && { backgroundColor: `${colors.primary}14` }]}>

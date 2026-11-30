@@ -5,6 +5,7 @@ import { describe, test } from 'node:test';
 import { createAccount } from '@/db/accounts';
 import { OVERALL_BUDGET_ID, budgetId, deleteBudget, listBudgets, setBudget } from '@/db/budgets';
 import { deleteCategory } from '@/db/categories';
+import { loadSampleData, removeSampleData } from '@/db/sample-data';
 import { updateSettings } from '@/db/settings';
 import { mergeIntoDb, readSnapshot } from '@/db/sync';
 import { migratedTestDb } from '@/db/test-db';
@@ -63,6 +64,24 @@ describe('budgets', () => {
     assert.equal((await listBudgets(db, NOV)).length, 0);
     const tombstone = await db.getFirstAsync<{ tbl: string }>('SELECT tbl FROM deleted_records WHERE id = ?', budgetId('food'));
     assert.equal(tombstone?.tbl, 'budgets');
+  });
+
+  test('sample budgets load, make way for your own, never sync, and go with the sample data', async () => {
+    const db = await device();
+    await setBudget(db, 'shopping', 999);
+    await loadSampleData(db);
+    const loaded = await listBudgets(db);
+    assert.ok(loaded.some((b) => b.id === 'sample_budget_food'));
+    assert.equal(loaded.find((b) => b.categoryId === 'shopping')?.amount, 999, 'your own budget stays');
+
+    assert.deepEqual((await readSnapshot(db)).tables.budgets.map((b) => b.id), [budgetId('shopping')]);
+
+    await setBudget(db, 'food', 2500);
+    const food = (await listBudgets(db)).filter((b) => b.categoryId === 'food');
+    assert.deepEqual(food.map((b) => [b.id, b.amount]), [[budgetId('food'), 2500]]);
+
+    await removeSampleData(db);
+    assert.deepEqual((await listBudgets(db)).map((b) => b.id).sort(), [budgetId('food'), budgetId('shopping')]);
   });
 
   test('sync between devices, including deletions', async () => {

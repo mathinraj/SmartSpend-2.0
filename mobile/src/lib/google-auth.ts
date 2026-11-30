@@ -1,6 +1,7 @@
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 
 import type { DriveAccount } from '@/db/sync';
+import { t } from '@/i18n';
 import { withLockSuppressed } from '@/lib/lock';
 
 /** Only the hidden app folder in the user's Drive: SpendTrak can't see any other file. */
@@ -19,12 +20,12 @@ function configure() {
 function friendlyError(error: unknown): Error {
   if (isErrorWithCode(error)) {
     if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-      return new Error('Google Play services is missing or out of date on this phone.');
+      return new Error(t('Google Play services is missing or out of date on this phone.'));
     }
-    if (error.code === statusCodes.IN_PROGRESS) return new Error('Google sign-in is already open.');
+    if (error.code === statusCodes.IN_PROGRESS) return new Error(t('Google sign-in is already open.'));
     // Code 10 (DEVELOPER_ERROR): no Android OAuth client matches this app's package name and signing key.
     if (String(error.code) === '10' || /DEVELOPER_ERROR/.test(error.message)) {
-      return new Error("Google sign-in isn't set up for this version of the app.");
+      return new Error(t("Google sign-in isn't set up for this version of the app."));
     }
   }
   return error instanceof Error ? error : new Error(String(error));
@@ -40,7 +41,7 @@ export async function signInWithGoogle(): Promise<DriveAccount | null> {
     if (!response.data.scopes.includes(DRIVE_SCOPE)) {
       const granted = await withLockSuppressed(() => GoogleSignin.addScopes({ scopes: [DRIVE_SCOPE] }));
       if (!granted || granted.type !== 'success' || !granted.data.scopes.includes(DRIVE_SCOPE)) {
-        throw new Error('SpendTrak needs permission to use its Google Drive folder to sync.');
+        throw new Error(t('SpendTrak needs permission to use its Google Drive folder to sync.'));
       }
       response = granted;
     }
@@ -56,7 +57,7 @@ export async function getAccessToken(): Promise<string> {
   configure();
   if (!GoogleSignin.getCurrentUser()) {
     const silent = await GoogleSignin.signInSilently();
-    if (silent.type !== 'success') throw new GoogleSignInRequiredError('Sign in to Google again to keep syncing.');
+    if (silent.type !== 'success') throw new GoogleSignInRequiredError(t('Sign in to Google again to keep syncing.'));
   }
   return (await GoogleSignin.getTokens()).accessToken;
 }

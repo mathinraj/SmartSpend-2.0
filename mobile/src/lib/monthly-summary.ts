@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getSettings } from '@/db/settings';
+import { localeTag } from '@/i18n';
 import { getCategoryTotals, getPeriodSummary } from '@/db/transactions';
 import { monthRange } from '@/lib/format';
 import { cancelScheduled, scheduleAt } from '@/lib/notifications';
@@ -9,7 +10,7 @@ import { summaryText } from '@/lib/summary-text';
 const SUMMARY_ID = 'monthly-summary';
 const SEND_AT = { hour: 9, minute: 30 };
 
-const monthName = (d: Date) => d.toLocaleDateString(undefined, { month: 'long' });
+const monthName = (d: Date) => d.toLocaleDateString(localeTag(), { month: 'long' });
 
 /**
  * Schedules this month's recap for 9:30 on the 1st of next month, with the month's numbers so far.

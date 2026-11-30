@@ -11,19 +11,20 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Field, TextField } from '@/components/ui/text-field';
 import { DEFAULT_REMINDER, updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
+import { tKey, useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { formatTime, fromDateTimeKeys, toDateKey, toTimeKey } from '@/lib/format';
 import { generateId } from '@/lib/id';
 import { confirmNotifications } from '@/lib/notifications';
 import { pickTime } from '@/lib/pickers';
-import { INTERVAL_OPTIONS, inQuietHours, intervalLabel, WEEKDAY_NAMES } from '@/lib/reminders';
+import { INTERVAL_OPTIONS, inQuietHours, intervalLabel, WEEKDAY_NAMES, WEEKDAY_SHORT } from '@/lib/reminders';
 import type { CustomReminder, ReminderFrequency, Settings } from '@/types/models';
 
 const FREQUENCY_OPTIONS: { value: ReminderFrequency; label: string }[] = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'interval', label: 'Repeating' },
+  { value: 'daily', label: tKey('Daily') },
+  { value: 'weekly', label: tKey('Weekly') },
+  { value: 'interval', label: tKey('Repeating') },
 ];
 
 /** Adds a reminder, or edits the one in `?id=`. */
@@ -37,14 +38,15 @@ export default function ReminderScreen() {
 
 function ReminderForm({ settings, initial }: { settings: Settings; initial?: CustomReminder }) {
   const db = useSQLiteContext();
+  const t = useT();
   const [label, setLabel] = useState(initial?.label ?? '');
-  const [message, setMessage] = useState(initial?.message ?? DEFAULT_REMINDER.message);
+  const [message, setMessage] = useState(initial?.message ?? t(DEFAULT_REMINDER.message));
   const [frequency, setFrequency] = useState<ReminderFrequency>(initial?.frequency ?? 'daily');
   const [time, setTime] = useState(initial?.time ?? DEFAULT_REMINDER.time);
   const [day, setDay] = useState(initial?.day ?? new Date().getDay());
   const [intervalMinutes, setIntervalMinutes] = useState(initial?.intervalMinutes ?? 60);
 
-  const problem = !label.trim() ? 'Give it a name' : null;
+  const problem = !label.trim() ? t('Give it a name') : null;
   const quiet = frequency !== 'interval' && inQuietHours(time, settings);
 
   async function save() {
@@ -70,10 +72,10 @@ function ReminderForm({ settings, initial }: { settings: Settings; initial?: Cus
 
   function confirmDelete() {
     if (!initial) return;
-    showDialog(`Delete "${initial.label || 'Reminder'}"?`, undefined, [
-      { text: 'Cancel', style: 'cancel' },
+    showDialog(t('Delete "{name}"?', { name: initial.label || t('Reminder') }), undefined, [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -84,32 +86,41 @@ function ReminderForm({ settings, initial }: { settings: Settings; initial?: Cus
   }
 
   return (
-    <FormScreen footer={<Button label={problem ?? 'Save reminder'} icon={problem ? undefined : 'check'} disabled={!!problem} onPress={save} />}>
-      <Stack.Screen options={{ title: initial ? 'Edit reminder' : 'Add reminder' }} />
-      <TextField label="Name" value={label} onChangeText={setLabel} placeholder="e.g. Log expenses" maxLength={40} autoFocus={!initial} />
+    <FormScreen footer={<Button label={problem ?? t('Save reminder')} icon={problem ? undefined : 'check'} disabled={!!problem} onPress={save} />}>
+      <Stack.Screen options={{ title: initial ? t('Edit reminder') : t('Add reminder') }} />
       <TextField
-        label="Notification text"
+        label={t('Name')}
+        value={label}
+        onChangeText={setLabel}
+        placeholder={t('e.g. Log expenses')}
+        maxLength={40}
+        autoFocus={!initial}
+      />
+      <TextField
+        label={t('Notification text')}
         value={message}
         onChangeText={setMessage}
-        placeholder="What the notification says"
+        placeholder={t('What the notification says')}
         maxLength={120}
       />
-      <Field label="Repeat">
-        <SegmentedControl options={FREQUENCY_OPTIONS} value={frequency} onChange={setFrequency} />
+      <Field label={t('Repeat')}>
+        <SegmentedControl options={FREQUENCY_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={frequency} onChange={setFrequency} />
       </Field>
 
       {frequency === 'weekly' ? (
-        <Field label="Day">
+        <Field label={t('Day')}>
           <ChipGroup>
             {WEEKDAY_NAMES.map((name, i) => (
-              <Chip key={name} label={name.slice(0, 3)} selected={i === day} onPress={() => setDay(i)} />
+              <Chip key={name} label={t(WEEKDAY_SHORT[i])} selected={i === day} onPress={() => setDay(i)} />
             ))}
           </ChipGroup>
         </Field>
       ) : null}
 
       {frequency === 'interval' ? (
-        <Field label="Every" hint="Times during quiet hours are skipped. Upcoming reminders are scheduled a day ahead each time you open the app.">
+        <Field
+          label={t('Every')}
+          hint={t('Times during quiet hours are skipped. Upcoming reminders are scheduled a day ahead each time you open the app.')}>
           <ChipGroup>
             {INTERVAL_OPTIONS.map((m) => (
               <Chip key={m} label={intervalLabel(m)} selected={m === intervalMinutes} onPress={() => setIntervalMinutes(m)} />
@@ -117,7 +128,7 @@ function ReminderForm({ settings, initial }: { settings: Settings; initial?: Cus
           </ChipGroup>
         </Field>
       ) : (
-        <Field label="Time" hint={quiet ? 'This time is inside your quiet hours, so the reminder stays silent.' : undefined}>
+        <Field label={t('Time')} hint={quiet ? t('This time is inside your quiet hours, so the reminder stays silent.') : undefined}>
           <View style={styles.row}>
             <PickerButton
               icon="clock"
@@ -128,7 +139,7 @@ function ReminderForm({ settings, initial }: { settings: Settings; initial?: Cus
         </Field>
       )}
 
-      {initial ? <Button label="Delete reminder" icon="delete" variant="destructive" onPress={confirmDelete} /> : null}
+      {initial ? <Button label={t('Delete reminder')} icon="delete" variant="destructive" onPress={confirmDelete} /> : null}
     </FormScreen>
   );
 }

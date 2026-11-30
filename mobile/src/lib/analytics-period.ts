@@ -1,3 +1,4 @@
+import { t, tKey } from '@/i18n';
 import { addDays, formatMonth, formatShortDate, monthRange, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
 import type { SplitAmountMode } from '@/types/models';
 
@@ -25,12 +26,12 @@ export type AnalyticsPeriod =
 export type PeriodPreset = 'this_month' | 'last_month' | 'this_year' | 'last_30' | 'last_90' | 'custom';
 
 export const PERIOD_PRESETS: { id: PeriodPreset; label: string }[] = [
-  { id: 'this_month', label: 'This month' },
-  { id: 'last_month', label: 'Last month' },
-  { id: 'this_year', label: 'This year' },
-  { id: 'last_30', label: '30 days' },
-  { id: 'last_90', label: '90 days' },
-  { id: 'custom', label: 'Custom' },
+  { id: 'this_month', label: tKey('This month') },
+  { id: 'last_month', label: tKey('Last month') },
+  { id: 'this_year', label: tKey('This year') },
+  { id: 'last_30', label: tKey('30 days') },
+  { id: 'last_90', label: tKey('90 days') },
+  { id: 'custom', label: tKey('Custom') },
 ];
 
 /** Inclusive `from`, exclusive `to`, as the db totals functions expect. */
@@ -57,9 +58,9 @@ export function periodLabel(period: AnalyticsPeriod, today = new Date()): string
     case 'this_year':
       return String(today.getFullYear());
     case 'last_30':
-      return 'Last 30 days';
+      return t('Last 30 days');
     case 'last_90':
-      return 'Last 90 days';
+      return t('Last 90 days');
     case 'custom':
       return period.from === period.to
         ? formatShortDate(period.from)

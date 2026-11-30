@@ -7,6 +7,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { buildBackup, buildTransactionsCsv, importBackup, InvalidBackupError, type ImportSummary } from '@/db/backup';
 import { buildReport } from '@/db/reports';
 import { getSettings, updateSettings } from '@/db/settings';
+import { t, tKey } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { toDateKey, toTimeKey } from '@/lib/format';
@@ -17,10 +18,14 @@ export type ExportFormat = 'backup' | 'excel' | 'pdf' | 'csv';
 export type ExportDestination = 'files' | 'share';
 
 export const EXPORT_FORMATS: Record<ExportFormat, { label: string; noun: string; mimeType: string }> = {
-  backup: { label: 'Data backup', noun: 'data backup', mimeType: 'application/json' },
-  excel: { label: 'Excel workbook', noun: 'Excel workbook', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
-  pdf: { label: 'PDF report', noun: 'PDF report', mimeType: 'application/pdf' },
-  csv: { label: 'CSV file', noun: 'CSV file', mimeType: 'text/csv' },
+  backup: { label: tKey('Data backup'), noun: tKey('data backup'), mimeType: 'application/json' },
+  excel: {
+    label: tKey('Excel workbook'),
+    noun: tKey('Excel workbook'),
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  },
+  pdf: { label: tKey('PDF report'), noun: tKey('PDF report'), mimeType: 'application/pdf' },
+  csv: { label: tKey('CSV file'), noun: tKey('CSV file'), mimeType: 'text/csv' },
 };
 
 const BACKUP_FOLDER = 'spendtrak-backup';
@@ -56,7 +61,7 @@ async function createExportFile(db: SQLiteDatabase, format: ExportFormat): Promi
   }
   // Expo Go prints into a folder this app can't read back, so take the bytes instead of moving the file.
   const { base64 } = await Print.printToFileAsync({ html: renderReportHtml(await buildReport(db)), base64: true });
-  if (!base64) throw new Error('The PDF could not be created.');
+  if (!base64) throw new Error(t('The PDF could not be created.'));
   const file = new File(Paths.cache, `spendtrak-report-${date}.pdf`);
   file.create({ overwrite: true });
   await file.write(base64, { encoding: 'base64' });
@@ -118,17 +123,17 @@ export async function runExport(db: SQLiteDatabase, format: ExportFormat, destin
   try {
     const file = await createExportFile(db, format);
     if (destination === 'share') {
-      await withLockSuppressed(() => Sharing.shareAsync(file.uri, { mimeType, dialogTitle: `Share ${noun}` }));
+      await withLockSuppressed(() => Sharing.shareAsync(file.uri, { mimeType, dialogTitle: t('Share {item}', { item: t(noun) }) }));
     } else {
       const saved = await saveToFolder(db, file, mimeType);
       if (!saved) return;
-      showDialog('Saved', `${label} saved to ${BACKUP_FOLDER}/${saved}.`, undefined, { icon: 'folder' });
+      showDialog(t('File saved'), t('{item} saved to {path}.', { item: t(label), path: `${BACKUP_FOLDER}/${saved}` }), undefined, { icon: 'folder' });
     }
     track('export_done', { format, destination });
     // Only the JSON backup can restore data, so it alone resets the backup reminder.
     if (format === 'backup') await updateSettings(db, { lastBackupAt: toDateKey(new Date()) });
   } catch (error) {
-    reportError('Export failed', error);
+    reportError(t('Export failed'), error);
   }
 }
 
@@ -137,14 +142,17 @@ export async function exportWithPrompt(db: SQLiteDatabase, format: ExportFormat)
   const { noun } = EXPORT_FORMATS[format];
   const hasFolder = existingFolder((await getSettings(db)).backupFolderUri) !== null;
   showDialog(
-    `Export ${noun}`,
+    t('Export {item}', { item: t(noun) }),
     hasFolder
-      ? `Save it to your ${BACKUP_FOLDER} folder, or send it to another app.`
-      : `Save it to Downloads/${BACKUP_FOLDER}, or send it to another app. The first time, choose or create a folder named "${BACKUP_FOLDER}" in Downloads and tap "Use this folder"; SpendTrak remembers it.`,
+      ? t('Save it to your {folder} folder, or send it to another app.', { folder: BACKUP_FOLDER })
+      : t(
+          'Save it to Downloads/{folder}, or send it to another app. The first time, choose or create a folder named "{folder}" in Downloads and tap "Use this folder"; SpendTrak remembers it.',
+          { folder: BACKUP_FOLDER }
+        ),
     [
-      { text: 'Save to Files', onPress: () => runExport(db, format, 'files') },
-      { text: 'Share to an app', onPress: () => runExport(db, format, 'share') },
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Save to Files'), onPress: () => runExport(db, format, 'files') },
+      { text: t('Share to an app'), onPress: () => runExport(db, format, 'share') },
+      { text: t('Cancel'), style: 'cancel' },
     ],
     { icon: 'upload' }
   );
@@ -152,10 +160,10 @@ export async function exportWithPrompt(db: SQLiteDatabase, format: ExportFormat)
 
 function describe(summary: ImportSummary): string {
   return [
-    `${summary.accounts} accounts`,
-    `${summary.transactions} transactions`,
-    `${summary.plannedPayments} planned payments`,
-    `${summary.splitEntries} split entries`,
+    t('{count} accounts', { count: summary.accounts }),
+    t('{count} transactions', { count: summary.transactions }),
+    t('{count} planned payments', { count: summary.plannedPayments }),
+    t('{count} split entries', { count: summary.splitEntries }),
   ].join('\n');
 }
 
@@ -167,25 +175,27 @@ async function runImport(db: SQLiteDatabase, mode: 'replace' | 'merge') {
     try {
       data = JSON.parse(await picked.result.text());
     } catch {
-      throw new InvalidBackupError('Choose a SpendTrak data backup file (.json).');
+      throw new InvalidBackupError(t('Choose a SpendTrak data backup file (.json).'));
     }
     const summary = await importBackup(db, data, mode);
     track('backup_imported', { mode });
-    showDialog(mode === 'replace' ? 'Backup restored' : 'Backup merged', `Added:\n${describe(summary)}`);
+    showDialog(mode === 'replace' ? t('Backup restored') : t('Backup merged'), `${t('Added:')}\n${describe(summary)}`);
   } catch (error) {
-    reportError('Import failed', error);
+    reportError(t('Import failed'), error);
   }
 }
 
 /** Asks how to import, then lets the user pick a data backup (.json) from this app or the web app. */
 export function importBackupWithPrompt(db: SQLiteDatabase) {
   showDialog(
-    'Import a data backup',
-    'Choose a .json file made with Export → Data backup (here or in the web app). Merge adds only new records. Replace deletes your current accounts, transactions, planned payments, and splits first.',
+    t('Import a data backup'),
+    t(
+      'Choose a .json file made with Export → Data backup (here or in the web app). Merge adds only new records. Replace deletes your current accounts, transactions, planned payments, and splits first.'
+    ),
     [
-      { text: 'Merge', onPress: () => runImport(db, 'merge') },
-      { text: 'Replace all', style: 'destructive', onPress: () => runImport(db, 'replace') },
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Merge'), onPress: () => runImport(db, 'merge') },
+      { text: t('Replace all'), style: 'destructive', onPress: () => runImport(db, 'replace') },
+      { text: t('Cancel'), style: 'cancel' },
     ],
     { icon: 'download' }
   );

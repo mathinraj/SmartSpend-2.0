@@ -43,7 +43,9 @@ export async function listBudgets(db: SQLiteDatabase, date: Date = new Date()): 
     from,
     to
   );
-  return rows.map((r) => ({
+  // A sample budget and the user's own for the same category: the user's wins.
+  const own = new Set(rows.filter((r) => !isSampleBudget(r.id)).map((r) => r.category_id));
+  return rows.filter((r) => !isSampleBudget(r.id) || !own.has(r.category_id)).map((r) => ({
     id: r.id,
     categoryId: r.category_id,
     amount: r.amount,
@@ -54,8 +56,12 @@ export async function listBudgets(db: SQLiteDatabase, date: Date = new Date()): 
   }));
 }
 
-/** Creates or changes the budget for a category (null for overall). */
+/** Sample budgets (`sample_budget_*`) stay on this phone and make way for the user's own. */
+const isSampleBudget = (id: string) => id.startsWith('sample_');
+
+/** Creates or changes the budget for a category (null for overall), replacing a sample one. */
 export async function setBudget(db: SQLiteDatabase, categoryId: string | null, amount: number) {
+  await db.runAsync("DELETE FROM budgets WHERE id LIKE 'sample\\_%' ESCAPE '\\' AND category_id IS ?", categoryId);
   await db.runAsync(
     `INSERT INTO budgets (id, category_id, amount, created_at) VALUES (?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET amount = excluded.amount`,

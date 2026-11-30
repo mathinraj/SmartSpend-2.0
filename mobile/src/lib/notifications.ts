@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Linking } from 'react-native';
 
+import { t, translateBuiltIn } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { addDays, formatCurrency, fromDateTimeKeys } from '@/lib/format';
 import { withLockSuppressed } from '@/lib/lock';
@@ -32,7 +33,7 @@ const DUE_ALERT_TIME = '09:00';
 async function ensureChannel() {
   try {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'Reminders',
+      name: t('Reminders'),
       importance: AndroidImportance.DEFAULT,
     });
   } catch (error) {
@@ -53,9 +54,9 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 /** Asks for notification permission before turning a reminder on; explains how to fix it if denied. */
 export async function confirmNotifications(): Promise<boolean> {
   if (await ensureNotificationPermission()) return true;
-  showDialog('Notifications are off', 'Allow notifications for SpendTrak in system settings to get reminders.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Open settings', onPress: () => Linking.openSettings() },
+  showDialog(t('Notifications are off'), t('Allow notifications for SpendTrak in system settings to get reminders.'), [
+    { text: t('Cancel'), style: 'cancel' },
+    { text: t('Open settings'), onPress: () => Linking.openSettings() },
   ]);
   return false;
 }
@@ -120,7 +121,10 @@ export async function syncReminders(settings: Settings, planned: PlannedPaymentL
   await ensureChannel();
 
   for (const r of reminders) {
-    const content = { title: r.label || 'SpendTrak', body: r.message || "Don't forget to log your expenses." };
+    const content = {
+      title: translateBuiltIn(r.label) || 'SpendTrak',
+      body: translateBuiltIn(r.message) || t("Don't forget to log your expenses."),
+    };
     const [hour, minute] = r.time.split(':').map(Number);
     if (r.frequency === 'interval') {
       for (const [i, date] of intervalTimes(r, settings).entries()) {
@@ -146,10 +150,10 @@ export async function syncReminders(settings: Settings, planned: PlannedPaymentL
     await Notifications.scheduleNotificationAsync({
       identifier: BACKUP_ID,
       content: {
-        title: 'Time to back up SpendTrak',
+        title: t('Time to back up SpendTrak'),
         body: settings.lastBackupAt
-          ? "It's been a week since your last backup. Export one so your data is safe if you lose this phone."
-          : 'Your data lives only on this phone. Export a backup so you can restore it if you lose the phone.',
+          ? t("It's been a week since your last backup. Export one so your data is safe if you lose this phone.")
+          : t('Your data lives only on this phone. Export a backup so you can restore it if you lose the phone.'),
         data: { url: '/settings' },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: backupAt, channelId: CHANNEL_ID },
@@ -169,8 +173,8 @@ export async function syncReminders(settings: Settings, planned: PlannedPaymentL
       await Notifications.scheduleNotificationAsync({
         identifier: `${DUE_PREFIX}${payment.id}`,
         content: {
-          title: `${payment.name} is due today`,
-          body: `${formatCurrency(payment.amount, settings.currency)} · Tap to mark it paid.`,
+          title: t('{name} is due today', { name: payment.name }),
+          body: t('{amount} · Tap to mark it paid.', { amount: formatCurrency(payment.amount, settings.currency) }),
           data: { url: '/planned' },
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL_ID },

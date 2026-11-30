@@ -5,8 +5,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { getPlanned } from '@/db/planned';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { useT } from '@/i18n';
 
 export default function EditPlannedScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const payment = useDbQuery(getPlanned, ['planned_payments'], id);
 
@@ -14,7 +16,7 @@ export default function EditPlannedScreen() {
   if (payment === null) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="🔍" title="Payment not found" message="It may have been deleted." />
+        <EmptyState emoji="🔍" title={t('Payment not found')} message={t('It may have been deleted.')} />
       </Screen>
     );
   }

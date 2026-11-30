@@ -12,6 +12,7 @@ import { getAccountTotals } from '@/db/analytics';
 import { getCardPayments } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
 import type { AnalyticsScope } from '@/lib/analytics-period';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
@@ -28,6 +29,7 @@ export interface CardsSectionProps {
 export function CardsSection({ scope, cards, hideBalances }: CardsSectionProps) {
   const { from, to, record, currency } = scope;
   const colors = useTheme();
+  const t = useT();
   const privacy = useBalancePrivacy(hideBalances);
   const totals = useDbQuery(getAccountTotals, ['transactions'], from, to, record);
   const payments = useDbQuery(
@@ -41,7 +43,7 @@ export function CardsSection({ scope, cards, hideBalances }: CardsSectionProps) 
   return (
     <>
       <View style={styles.header}>
-        <SectionHeader title="Credit cards" />
+        <SectionHeader title={t('Credit cards')} />
         {privacy.canPeek ? (
           <PeekButton hidden={privacy.hidden} onPress={privacy.togglePeek} color={colors.textSecondary} />
         ) : null}
@@ -62,7 +64,7 @@ export function CardsSection({ scope, cards, hideBalances }: CardsSectionProps) 
               </Text>
               {utilization !== null ? (
                 <Text variant="bodyStrong" numeric style={{ color: utilColor }}>
-                  {utilization}% used
+                  {t('{percent}% used', { percent: utilization })}
                 </Text>
               ) : null}
             </View>
@@ -72,17 +74,17 @@ export function CardsSection({ scope, cards, hideBalances }: CardsSectionProps) 
               </View>
             ) : null}
             <View style={styles.row}>
-              <Detail label="Owed" value={privacy.formatBalance(owed, currency)} />
-              <Detail label="Limit" value={limit > 0 ? formatCurrency(limit, currency) : 'Not set'} />
-              <Detail label="Available" value={limit > 0 ? privacy.formatBalance(Math.max(0, limit - owed), currency) : '—'} />
+              <Detail label={t('Owed')} value={privacy.formatBalance(owed, currency)} />
+              <Detail label={t('Limit')} value={limit > 0 ? formatCurrency(limit, currency) : t('Not set')} />
+              <Detail label={t('Available')} value={limit > 0 ? privacy.formatBalance(Math.max(0, limit - owed), currency) : '—'} />
             </View>
             <Text variant="caption" tone="secondary">
-              Spent on this card for {scope.label}: {formatCurrency(spent, currency)}
+              {t('Spent on this card for {period}: {amount}', { period: scope.label, amount: formatCurrency(spent, currency) })}
             </Text>
             {owed > 0 ? (
               <View style={styles.action}>
                 <Button
-                  label="Pay bill"
+                  label={t('Pay bill')}
                   icon="transfer"
                   size="small"
                   variant="secondary"
@@ -94,7 +96,7 @@ export function CardsSection({ scope, cards, hideBalances }: CardsSectionProps) 
         );
       })}
 
-      <SectionHeader title="Recent bill payments" />
+      <SectionHeader title={t('Recent bill payments')} />
       {payments.length > 0 ? (
         <Card flush>
           {payments.map((p, i) => (
@@ -102,7 +104,7 @@ export function CardsSection({ scope, cards, hideBalances }: CardsSectionProps) 
           ))}
         </Card>
       ) : (
-        <Text tone="secondary">No bill payments yet. Use “Pay bill” on a card to record one.</Text>
+        <Text tone="secondary">{t('No bill payments yet. Use “Pay bill” on a card to record one.')}</Text>
       )}
     </>
   );

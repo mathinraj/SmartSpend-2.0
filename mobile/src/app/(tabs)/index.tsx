@@ -30,6 +30,7 @@ import { getPeriodSummary, listTransactions } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { isCreditCard, totalBalance } from '@/lib/accounts';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
 import { formatCurrency, formatMonth, greeting, monthRange } from '@/lib/format';
@@ -40,6 +41,7 @@ import type { Account } from '@/types/models';
 export default function HomeScreen() {
   const db = useSQLiteContext();
   const colors = useTheme();
+  const t = useT();
   const settings = useSettings();
   const accounts = useDbQuery(listAccounts, ['accounts']);
   const { from, to } = monthRange(new Date());
@@ -85,27 +87,27 @@ export default function HomeScreen() {
   const youOwe = balances?.filter((b) => b.balance < 0).reduce((sum, b) => sum - b.balance, 0) ?? 0;
   const splitSubtitle =
     owedToYou > 0
-      ? `${formatCurrency(owedToYou, currency)} owed to you`
+      ? t('{amount} owed to you', { amount: formatCurrency(owedToYou, currency) })
       : youOwe > 0
-        ? `You owe ${formatCurrency(youOwe, currency)}`
-        : 'All settled';
+        ? t('You owe {amount}', { amount: formatCurrency(youOwe, currency) })
+        : t('All settled');
   const plannedSubtitle =
     overdueCount > 0
-      ? `${overdueCount} overdue`
+      ? t('{count} overdue', { count: overdueCount })
       : duePlanned.length > 0
-        ? `${duePlanned.length} due soon`
-        : `${activePlanned.length} active`;
+        ? t('{count} due soon', { count: duePlanned.length })
+        : t('{count} active', { count: activePlanned.length });
   const isEmpty = accounts?.length === 0 && recent?.length === 0;
   const addTransaction = () => router.push(accounts?.length === 0 ? '/account/new' : '/transaction/new');
 
   return (
     <View style={styles.root} collapsable={false}>
       <Screen
-        title={settings?.profileName ?? 'Welcome'}
+        title={settings?.profileName ?? t('Welcome')}
         subtitle={greeting()}
         hasFab
         headerLeft={
-          <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => router.push('/profile')}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Profile')} onPress={() => router.push('/profile')}>
             <ProfileAvatar size={48} photoUri={settings?.profilePhotoUri ?? syncState?.account?.photo} />
           </Pressable>
         }
@@ -113,7 +115,7 @@ export default function HomeScreen() {
           <View>
             <IconButton
               icon="settings"
-              accessibilityLabel={updateAvailable ? 'Settings, update available' : 'Settings'}
+              accessibilityLabel={updateAvailable ? t('Settings, update available') : t('Settings')}
               onPress={() => router.push('/settings')}
             />
             {updateAvailable ? <View style={[styles.updateDot, { backgroundColor: colors.danger, borderColor: colors.background }]} /> : null}
@@ -122,7 +124,7 @@ export default function HomeScreen() {
         <View style={[styles.balanceCard, { backgroundColor: colors.primary }]}>
           <View style={styles.cardHeader}>
             <Text tone="onPrimary" style={[styles.dim, styles.flex]}>
-              {leadWithBalance ? 'Total balance' : 'Spent this month'}
+              {leadWithBalance ? t('Total balance') : t('Spent this month')}
             </Text>
             {privacy.canPeek && balanceVisible ? (
               <PeekButton hidden={privacy.hidden} onPress={privacy.togglePeek} color={colors.onPrimary} />
@@ -133,15 +135,15 @@ export default function HomeScreen() {
           </Text>
           <Text variant="caption" tone="onPrimary" style={styles.dim}>
             {formatMonth(new Date())}
-            {excludeCards && balanceVisible ? ' · Balance excludes credit cards' : ''}
+            {excludeCards && balanceVisible ? ` · ${t('Balance excludes credit cards')}` : ''}
           </Text>
           {showStats ? (
             <View style={styles.statsRow}>
-              <Stat label="Income" icon="income" value={formatCurrency(month?.income ?? 0, currency)} />
+              <Stat label={t('Income')} icon="income" value={formatCurrency(month?.income ?? 0, currency)} />
               {leadWithBalance ? (
-                <Stat label="Expenses" icon="expense" value={formatCurrency(month?.expense ?? 0, currency)} />
+                <Stat label={t('Expenses')} icon="expense" value={formatCurrency(month?.expense ?? 0, currency)} />
               ) : (
-                <Stat label="Balance" icon="wallet" value={privacy.formatBalance(total, currency)} />
+                <Stat label={t('Balance')} icon="wallet" value={privacy.formatBalance(total, currency)} />
               )}
             </View>
           ) : null}
@@ -149,7 +151,7 @@ export default function HomeScreen() {
 
         {showAccounts ? (
           <>
-            <SectionHeader title="Accounts" actionLabel="See all" onAction={() => router.navigate('/accounts')} />
+            <SectionHeader title={t('Accounts')} actionLabel={t('See all')} onAction={() => router.navigate('/accounts')} />
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -165,13 +167,13 @@ export default function HomeScreen() {
         <View style={styles.tiles}>
           <Tile
             emoji="🗓️"
-            title="Planned"
+            title={t('Planned')}
             subtitle={plannedSubtitle}
             alert={overdueCount > 0}
             onPress={() => router.push('/planned')}
           />
           {showSplit ? (
-            <Tile emoji="🤝" title="Split money" subtitle={splitSubtitle} onPress={() => router.push('/splits')} />
+            <Tile emoji="🤝" title={t('Split money')} subtitle={splitSubtitle} onPress={() => router.push('/splits')} />
           ) : null}
         </View>
 
@@ -179,8 +181,8 @@ export default function HomeScreen() {
           <Card flush>
             <ListRow
               leading={<Icon name="sms" color={colors.primary} />}
-              title={smsPending === 1 ? '1 bank transaction to review' : `${smsPending} bank transactions to review`}
-              subtitle="From your bank messages"
+              title={smsPending === 1 ? t('1 bank transaction to review') : t('{count} bank transactions to review', { count: smsPending })}
+              subtitle={t('From your bank messages')}
               onPress={() => router.push('/sms')}
             />
           </Card>
@@ -190,7 +192,7 @@ export default function HomeScreen() {
 
         {duePlanned.length > 0 ? (
           <>
-            <SectionHeader title="Payments due" actionLabel="See all" onAction={() => router.push('/planned')} />
+            <SectionHeader title={t('Payments due')} actionLabel={t('See all')} onAction={() => router.push('/planned')} />
             <Card flush>
               {duePlanned.slice(0, 3).map((p, i) => (
                 <PlannedRow key={p.id} payment={p} currency={currency} db={db} divider={i > 0} />
@@ -201,7 +203,7 @@ export default function HomeScreen() {
 
         {homeBudgets.length > 0 ? (
           <>
-            <SectionHeader title="Budgets" actionLabel="See all" onAction={() => router.push('/budgets')} />
+            <SectionHeader title={t('Budgets')} actionLabel={t('See all')} onAction={() => router.push('/budgets')} />
             <Card flush>
               {homeBudgets.map((b, i) => (
                 <BudgetRow key={b.id} budget={b} currency={currency} divider={i > 0} onPress={() => router.push('/budgets')} />
@@ -213,13 +215,13 @@ export default function HomeScreen() {
         {isEmpty ? (
           <EmptyState
             emoji="🪙"
-            title="Start tracking"
-            message="Add the bank account, card, cash, or wallet you spend from. Or load sample data to explore."
+            title={t('Start tracking')}
+            message={t('Add the bank account, card, cash, or wallet you spend from. Or load sample data to explore.')}
             actions={
               <>
-                <Button label="Add account" icon="add" onPress={() => router.push('/account/new')} />
+                <Button label={t('Add account')} icon="add" onPress={() => router.push('/account/new')} />
                 <Button
-                  label="Load sample data"
+                  label={t('Load sample data')}
                   icon="sparkles"
                   variant="secondary"
                   onPress={() => loadSample(db, 'home')}
@@ -229,20 +231,20 @@ export default function HomeScreen() {
           />
         ) : (
           <>
-            <SectionHeader title="Recent transactions" actionLabel="See all" onAction={() => router.navigate('/history')} />
+            <SectionHeader title={t('Recent transactions')} actionLabel={t('See all')} onAction={() => router.navigate('/history')} />
             <Card flush>
               {recent?.length ? (
                 recent.map((t, i) => <TransactionRow key={t.id} transaction={t} currency={currency} divider={i > 0} />)
               ) : (
                 <Text tone="secondary" style={styles.emptyList}>
-                  No transactions yet.
+                  {t('No transactions yet.')}
                 </Text>
               )}
             </Card>
           </>
         )}
       </Screen>
-      <Fab accessibilityLabel="Add transaction" onPress={addTransaction} />
+      <Fab accessibilityLabel={t('Add transaction')} onPress={addTransaction} />
     </View>
   );
 }

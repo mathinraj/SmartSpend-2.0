@@ -4,6 +4,9 @@
 export const OVERALL_BUDGET_ID = 'budget_overall';
 export const budgetId = (categoryId) => (categoryId ? `budget_${categoryId}` : OVERALL_BUDGET_ID);
 
+/** Sample budgets (`sample_budget_*`) stay in this browser and make way for the user's own. */
+export const isSampleBudget = (b) => typeof b.id === 'string' && b.id.startsWith('sample_');
+
 /** At this share of a budget the bar turns amber; past 100% it turns red. */
 export const BUDGET_WARN_AT = 0.8;
 
@@ -35,8 +38,11 @@ export function budgetProgress(state, date = new Date()) {
   }
   const round2 = (n) => Math.round(n * 100) / 100;
   const order = new Map(categories.map((c, i) => [c.id, i]));
-  return (state.budgets || [])
+  const all = state.budgets || [];
+  const own = new Set(all.filter((b) => !isSampleBudget(b)).map((b) => b.categoryId || null));
+  return all
     .filter((b) => !b.categoryId || order.has(b.categoryId))
+    .filter((b) => !isSampleBudget(b) || !own.has(b.categoryId || null))
     .map((b) => {
       const category = b.categoryId ? categories[order.get(b.categoryId)] : null;
       return {

@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CategoryTotal } from '@/db/transactions';
 import { useTheme } from '@/hooks/use-theme';
+import { translateBuiltIn } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 
 export interface CategoryBreakdownProps {
@@ -38,7 +39,7 @@ export function CategoryBreakdown({ categories, currency, centerLabel }: Categor
           <View style={styles.label}>
             <Text>{c.icon}</Text>
             <Text variant="bodyStrong" style={styles.flex} numberOfLines={1}>
-              {c.name}
+              {translateBuiltIn(c.name)}
             </Text>
             <Text variant="caption" tone="secondary" numeric>
               {total > 0 ? `${Math.round((c.total / total) * 100)}%` : ''}

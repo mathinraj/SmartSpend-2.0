@@ -1,4 +1,5 @@
 import { generateId, toDateInputValue } from './helpers';
+import { budgetId } from './budgets';
 
 function daysAgo(n) {
   const d = new Date();
@@ -201,5 +202,13 @@ export function generateSampleData() {
 
   const splitLedger = splitLedgerData.map((e) => ({ ...e, id: generateId(), createdAt: now }));
 
-  return { accounts, transactions, plannedPayments, splitLedger, splitPeople: ['Rajesh', 'Priya', 'Amit'] };
+  // Sample budgets carry a `sample_` ID so they stay in this browser and make way for the user's own.
+  const budgets = [
+    { categoryId: null, amount: 45000 },
+    { categoryId: 'food', amount: 6000 },
+    { categoryId: 'shopping', amount: 5000 },
+    { categoryId: 'entertainment', amount: 3000 },
+  ].map((b) => ({ ...b, id: `sample_${budgetId(b.categoryId)}`, createdAt: now }));
+
+  return { accounts, transactions, plannedPayments, splitLedger, budgets, splitPeople: ['Rajesh', 'Priya', 'Amit'] };
 }

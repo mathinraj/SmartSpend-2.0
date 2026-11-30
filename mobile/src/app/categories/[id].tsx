@@ -5,8 +5,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { getCategory } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { useT } from '@/i18n';
 
 export default function EditCategoryScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const category = useDbQuery(getCategory, ['categories', 'subcategories'], id);
 
@@ -14,7 +16,7 @@ export default function EditCategoryScreen() {
   if (category === null) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="🔍" title="Category not found" message="It may have been deleted." />
+        <EmptyState emoji="🔍" title={t('Category not found')} message={t('It may have been deleted.')} />
       </Screen>
     );
   }

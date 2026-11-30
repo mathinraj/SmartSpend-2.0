@@ -164,6 +164,15 @@ src/
 - Forms initialize state from props once, so route screens load the record first and render the form only when it exists.
 - Verify UI changes on the Android emulator, light and dark mode.
 
+## Languages (English, Hindi, Tamil)
+
+- Every user-visible string goes through `t('English text')` from `src/i18n`. The English text is the key; `{name}` placeholders take `vars`. In components use `const t = useT()`: it returns a different function per language, which is what makes the React Compiler recompute cached text.
+- Add the Hindi and Tamil text to a part in `src/i18n/strings/` (later parts win on duplicate keys, so reuse an existing key when the meaning is the same). `src/i18n/strings.test.ts` fails if a literal `t(...)` / `tKey(...)` key is missing a translation or its placeholders differ.
+- Strings defined in constants are marked with `tKey('…')` and translated with `t()` where shown. Stored built-in names (categories, subcategories, account types) are shown with `translateBuiltIn(name)`; names the user typed stay as typed.
+- Dates and numbers format with `localeTag()` (`hi-IN` / `ta-IN`; English keeps the phone's locale).
+- The `language` setting is per phone (not synced or backed up). `_layout.tsx` applies it during render and remounts the stack on change.
+- Tamil is the longest; check new layouts in Tamil and let long labels wrap or truncate.
+
 ## Roadmap
 
 1. Phase 1 (done): scaffold, navigation, theme, SQLite schema, read-only screens, sample data, currency setting.

@@ -14,39 +14,41 @@ import { Radius, Spacing } from '@/constants/theme';
 import { getCategoryTotals, type CategoryTotal } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { localeTag, tKey, translateBuiltIn, useT } from '@/i18n';
 import type { AnalyticsScope } from '@/lib/analytics-period';
 import { formatCurrency, formatMonth, monthRange, parseDateKey, shiftMonth, toMonthKey } from '@/lib/format';
 
 type Kind = 'expense' | 'income';
 
 const KIND_OPTIONS: { value: Kind; label: string }[] = [
-  { value: 'expense', label: 'Expenses' },
-  { value: 'income', label: 'Income' },
+  { value: 'expense', label: tKey('Expenses') },
+  { value: 'income', label: tKey('Income') },
 ];
 
 export function CategoriesSection({ scope }: { scope: AnalyticsScope }) {
   const { from, to, record, accountIds, currency } = scope;
+  const t = useT();
   const [kind, setKind] = useState<Kind>('expense');
   const categories = useDbQuery(getCategoryTotals, ['transactions', 'categories'], kind, from, to, record, accountIds);
 
   return (
     <>
-      <SegmentedControl options={KIND_OPTIONS} value={kind} onChange={setKind} />
+      <SegmentedControl options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={kind} onChange={setKind} />
       {categories?.length === 0 ? (
         <EmptyState
           emoji="📊"
-          title={kind === 'expense' ? 'No expenses' : 'No income'}
-          message={`Nothing recorded for ${scope.label}.`}
+          title={kind === 'expense' ? t('No expenses') : t('No income')}
+          message={t('Nothing recorded for {period}.', { period: scope.label })}
         />
       ) : categories ? (
         <CategoryBreakdown
           categories={categories}
           currency={currency}
-          centerLabel={kind === 'expense' ? 'Spent' : 'Earned'}
+          centerLabel={kind === 'expense' ? t('Spent') : t('Earned')}
         />
       ) : null}
 
-      <SectionHeader title="Compare months" />
+      <SectionHeader title={t('Compare months')} />
       <MonthComparison scope={scope} />
     </>
   );
@@ -76,6 +78,7 @@ function compare(a: CategoryTotal[], b: CategoryTotal[]): ComparisonRow[] {
 function MonthComparison({ scope }: { scope: AnalyticsScope }) {
   const { record, accountIds, currency } = scope;
   const colors = useTheme();
+  const t = useT();
   const now = new Date();
   const [monthA, setMonthA] = useState(toMonthKey(now));
   const [monthB, setMonthB] = useState(toMonthKey(shiftMonth(now, -1)));
@@ -87,28 +90,28 @@ function MonthComparison({ scope }: { scope: AnalyticsScope }) {
   if (!totalsA || !totalsB) return null;
 
   const rows = compare(totalsA, totalsB);
-  const shortA = parseDateKey(`${monthA}-01`).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
-  const shortB = parseDateKey(`${monthB}-01`).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+  const shortA = parseDateKey(`${monthA}-01`).toLocaleDateString(localeTag(), { month: 'short', year: '2-digit' });
+  const shortB = parseDateKey(`${monthB}-01`).toLocaleDateString(localeTag(), { month: 'short', year: '2-digit' });
   const sumA = rows.reduce((s, r) => s + r.a, 0);
   const sumB = rows.reduce((s, r) => s + r.b, 0);
 
   return (
     <Card style={styles.compare}>
-      <MonthStepper label="Month" pickerTitle="Choose a month" month={monthA} onChange={setMonthA} />
-      <MonthStepper label="Against" pickerTitle="Compare against" month={monthB} onChange={setMonthB} />
+      <MonthStepper label={t('Month')} pickerTitle={t('Choose a month')} month={monthA} onChange={setMonthA} />
+      <MonthStepper label={t('Against')} pickerTitle={t('Compare against')} month={monthB} onChange={setMonthB} />
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
       {rows.length === 0 ? (
         <Text tone="secondary" style={styles.center}>
-          No expenses in either month.
+          {t('No expenses in either month.')}
         </Text>
       ) : (
         <>
-          <ComparisonLine icon="🧾" name="All expenses" a={sumA} b={sumB} shortA={shortA} shortB={shortB} currency={currency} bold />
+          <ComparisonLine icon="🧾" name={t('All expenses')} a={sumA} b={sumB} shortA={shortA} shortB={shortB} currency={currency} bold />
           {rows.map((r) => (
             <ComparisonLine
               key={r.key}
               icon={r.icon}
-              name={r.name}
+              name={translateBuiltIn(r.name)}
               a={r.a}
               b={r.b}
               shortA={shortA}
@@ -134,6 +137,7 @@ function MonthStepper({
   onChange: (month: string) => void;
 }) {
   const colors = useTheme();
+  const t = useT();
   const [picking, setPicking] = useState(false);
   const date = parseDateKey(`${month}-01`);
   const isCurrent = month >= toMonthKey(new Date());
@@ -144,12 +148,12 @@ function MonthStepper({
       </Text>
       <IconButton
         icon="chevronLeft"
-        accessibilityLabel={`${label}: previous month`}
+        accessibilityLabel={t('{label}: previous month', { label })}
         onPress={() => onChange(toMonthKey(shiftMonth(date, -1)))}
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${formatMonth(date)}. Choose a month`}
+        accessibilityLabel={t('{label}: {month}. Choose a month', { label, month: formatMonth(date) })}
         onPress={() => setPicking(true)}
         style={({ pressed }) => [styles.monthButton, { backgroundColor: colors.cardMuted }, pressed && styles.pressed]}>
         <Text variant="bodyStrong" numberOfLines={1}>
@@ -163,7 +167,7 @@ function MonthStepper({
       ) : (
         <IconButton
           icon="chevronRight"
-          accessibilityLabel={`${label}: next month`}
+          accessibilityLabel={t('{label}: next month', { label })}
           onPress={() => onChange(toMonthKey(shiftMonth(date, 1)))}
         />
       )}
@@ -190,8 +194,9 @@ function ComparisonLine({
   currency: string;
   bold?: boolean;
 }) {
+  const t = useT();
   const change = b > 0 ? Math.round(((a - b) / b) * 100) : null;
-  const changeText = change === null ? (a > 0 ? 'New' : '—') : change === 0 ? '0%' : `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%`;
+  const changeText = change === null ? (a > 0 ? t('New') : '—') : change === 0 ? '0%' : `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%`;
   return (
     <View style={styles.line}>
       <View style={styles.lineTop}>

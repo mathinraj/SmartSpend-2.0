@@ -15,6 +15,7 @@ import { countTransactionsForAccount } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { openAccountAnalytics, openAccountHistory } from '@/lib/account-links';
 import { track } from '@/lib/analytics';
 import { ACCOUNT_SUBTYPES, ACCOUNT_TYPE_OPTIONS, CUSTOM_TYPE_ICONS, accountEmoji, isCreditCard } from '@/lib/accounts';
@@ -42,6 +43,7 @@ export interface AccountFormProps {
 }
 
 export function AccountForm({ initial }: AccountFormProps) {
+  const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
   const settings = useSettings();
@@ -82,8 +84,8 @@ export function AccountForm({ initial }: AccountFormProps) {
   const customType = type === 'custom' ? customTypes.find((t) => t.id === customTypeId) : undefined;
   const customTypeInUse = !!customType && !!accounts?.some((a) => a.id !== initial?.id && a.customTypeId === customType.id);
   const dayProblem =
-    (billingDay && !parseDay(billingDay)) || (dueDay && !parseDay(dueDay)) ? 'Days must be between 1 and 31' : null;
-  const problem = !name.trim() ? 'Enter a name' : isCredit ? dayProblem : null;
+    (billingDay && !parseDay(billingDay)) || (dueDay && !parseDay(dueDay)) ? t('Days must be between 1 and 31') : null;
+  const problem = !name.trim() ? t('Enter a name') : isCredit ? dayProblem : null;
 
   function changeType(next: AccountType, nextCustomTypeId: string | null = null) {
     setType(next);
@@ -103,10 +105,10 @@ export function AccountForm({ initial }: AccountFormProps) {
 
   function confirmDeleteType() {
     if (!customType) return;
-    showDialog(`Delete the “${customType.label}” type?`, 'This account will move to Other.', [
-      { text: 'Cancel', style: 'cancel' },
+    showDialog(t('Delete the “{name}” type?', { name: customType.label }), t('This account will move to Other.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           changeType('custom');
@@ -144,7 +146,7 @@ export function AccountForm({ initial }: AccountFormProps) {
       router.back();
     } catch (error) {
       setSaving(false);
-      showDialog('Could not save', error instanceof Error ? error.message : String(error));
+      showDialog(t('Could not save'), error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -153,12 +155,14 @@ export function AccountForm({ initial }: AccountFormProps) {
     const count = await countTransactionsForAccount(db, initial.id);
     const message =
       count > 0
-        ? `${count} transaction${count === 1 ? '' : 's'} will stay in your history, marked as from a deleted account.`
-        : 'This account has no transactions.';
-    showDialog(`Delete ${initial.name}?`, message, [
-      { text: 'Cancel', style: 'cancel' },
+        ? count === 1
+          ? t('1 transaction will stay in your history, marked as from a deleted account.')
+          : t('{count} transactions will stay in your history, marked as from a deleted account.', { count })
+        : t('This account has no transactions.');
+    showDialog(t('Delete {name}?', { name: initial.name }), message, [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -184,7 +188,7 @@ export function AccountForm({ initial }: AccountFormProps) {
     <FormScreen
       footer={
         <Button
-          label={problem ?? (initial ? 'Save changes' : 'Add account')}
+          label={problem ?? (initial ? t('Save changes') : t('Add account'))}
           icon={problem ? undefined : 'check'}
           disabled={!!problem || saving}
           onPress={save}
@@ -195,7 +199,7 @@ export function AccountForm({ initial }: AccountFormProps) {
           {isCreditCard(initial) ? (
             <View style={styles.flex}>
               <Button
-                label="Pay bill"
+                label={t('Pay bill')}
                 icon="transfer"
                 size="small"
                 onPress={() => router.push({ pathname: '/account/pay-bill', params: { id: initial.id } })}
@@ -203,20 +207,20 @@ export function AccountForm({ initial }: AccountFormProps) {
             </View>
           ) : null}
           <View style={styles.flex}>
-            <Button label="History" icon="history" size="small" variant="secondary" onPress={openHistory} />
+            <Button label={t('History')} icon="history" size="small" variant="secondary" onPress={openHistory} />
           </View>
           <View style={styles.flex}>
-            <Button label="Analytics" icon="chart" size="small" variant="secondary" onPress={openAnalytics} />
+            <Button label={t('Analytics')} icon="chart" size="small" variant="secondary" onPress={openAnalytics} />
           </View>
         </View>
       ) : null}
 
-      <Field label="Type">
+      <Field label={t('Type')}>
         <ChipGroup>
           {BUILT_IN_TYPES.map((option) => (
             <Chip
               key={option.type}
-              label={option.label}
+              label={t(option.label)}
               emoji={accountEmoji({ type: option.type, icon: null }, currency)}
               selected={option.type === type}
               onPress={() => changeType(option.type)}
@@ -232,22 +236,22 @@ export function AccountForm({ initial }: AccountFormProps) {
             />
           ))}
           <Chip
-            label="Other"
+            label={t('Other')}
             emoji={accountEmoji({ type: 'custom', icon: null }, currency)}
             selected={type === 'custom' && !customType && !creatingType}
             onPress={() => changeType('custom')}
           />
-          <Chip label="New type" emoji="➕" selected={creatingType} onPress={() => setCreatingType(!creatingType)} />
+          <Chip label={t('New type')} emoji="➕" selected={creatingType} onPress={() => setCreatingType(!creatingType)} />
         </ChipGroup>
         {customType && !customTypeInUse ? (
           <View style={styles.inlineAction}>
-            <Button label={`Delete “${customType.label}” type`} size="small" variant="destructive" onPress={confirmDeleteType} />
+            <Button label={t('Delete “{name}” type', { name: customType.label })} size="small" variant="destructive" onPress={confirmDeleteType} />
           </View>
         ) : null}
       </Field>
 
       {creatingType ? (
-        <Field label="New account type" hint="e.g. Investments, Loans, Gold. It appears as its own group on the Accounts tab.">
+        <Field label={t('New account type')} hint={t('e.g. Investments, Loans, Gold. It appears as its own group on the Accounts tab.')}>
           <ChipGroup>
             {CUSTOM_TYPE_ICONS.map((icon) => (
               <Chip key={icon} label={icon} selected={icon === newTypeIcon} onPress={() => setNewTypeIcon(icon)} />
@@ -258,22 +262,22 @@ export function AccountForm({ initial }: AccountFormProps) {
               style={styles.flex}
               value={newTypeLabel}
               onChangeText={setNewTypeLabel}
-              placeholder="Type name"
+              placeholder={t('Type name')}
               maxLength={24}
-              accessibilityLabel="New account type name"
+              accessibilityLabel={t('New account type name')}
             />
-            <Button label="Add" icon="add" disabled={!newTypeLabel.trim()} onPress={addCustomType} />
+            <Button label={t('Add')} icon="add" disabled={!newTypeLabel.trim()} onPress={addCustomType} />
           </View>
         </Field>
       ) : null}
 
       {subTypes ? (
-        <Field label={type === 'card' ? 'Card type' : 'Account type'} hint="Optional">
+        <Field label={type === 'card' ? t('Card type') : t('Account type')} hint={t('Optional')}>
           <ChipGroup>
             {subTypes.map((s) => (
               <Chip
                 key={s.id}
-                label={s.label}
+                label={t(s.label)}
                 selected={s.id === subType}
                 onPress={() => setSubType(s.id === subType ? null : s.id)}
               />
@@ -283,20 +287,20 @@ export function AccountForm({ initial }: AccountFormProps) {
       ) : null}
 
       <TextField
-        label="Name"
+        label={t('Name')}
         value={name}
         onChangeText={setName}
-        placeholder={type === 'card' ? 'e.g. HDFC Credit Card' : type === 'bank' ? 'e.g. HDFC Savings' : 'e.g. Paytm Wallet'}
+        placeholder={type === 'card' ? t('e.g. HDFC Credit Card') : type === 'bank' ? t('e.g. HDFC Savings') : t('e.g. Paytm Wallet')}
         autoFocus={!initial}
         maxLength={40}
       />
 
       {logosAvailable ? (
-        <Field label="Logo" hint="Optional. Logos load from Brandfetch over the internet.">
+        <Field label={t('Logo')} hint={t('Optional. Logos load from Brandfetch over the internet.')}>
           {logoUrl ? (
             <View style={styles.row}>
               <Image source={{ uri: logoUrl }} style={styles.logo} accessibilityIgnoresInvertColors />
-              <Button label="Remove logo" size="small" variant="destructive" onPress={() => setLogoUrl(null)} />
+              <Button label={t('Remove logo')} size="small" variant="destructive" onPress={() => setLogoUrl(null)} />
             </View>
           ) : null}
           <View style={styles.row}>
@@ -304,21 +308,21 @@ export function AccountForm({ initial }: AccountFormProps) {
               style={styles.flex}
               value={logoQuery}
               onChangeText={setLogoQuery}
-              placeholder={name.trim() ? `Search "${name.trim()}"` : 'Bank or brand name'}
+              placeholder={name.trim() ? t('Search "{name}"', { name: name.trim() }) : t('Bank or brand name')}
               returnKeyType="search"
               onSubmitEditing={findLogos}
-              accessibilityLabel="Search logos"
+              accessibilityLabel={t('Search logos')}
             />
-            <Button label={searching ? 'Searching…' : 'Search'} icon="search" size="small" disabled={searching} onPress={findLogos} />
+            <Button label={searching ? t('Searching…') : t('Search')} icon="search" size="small" disabled={searching} onPress={findLogos} />
           </View>
           {logoFailed ? (
             <Text variant="caption" tone="danger">
-              Couldn&apos;t reach Brandfetch. Check your internet connection and try again.
+              {t("Couldn't reach Brandfetch. Check your internet connection and try again.")}
             </Text>
           ) : null}
           {logoResults?.length === 0 ? (
             <Text variant="caption" tone="secondary">
-              No logos found. Try the bank&apos;s short name, e.g. HDFC.
+              {t("No logos found. Try the bank's short name, e.g. HDFC.")}
             </Text>
           ) : null}
           {logoResults && logoResults.length > 0 ? (
@@ -329,7 +333,7 @@ export function AccountForm({ initial }: AccountFormProps) {
                   <Pressable
                     key={r.domain}
                     accessibilityRole="button"
-                    accessibilityLabel={`Use ${r.name} logo`}
+                    accessibilityLabel={t('Use {name} logo', { name: r.name })}
                     onPress={() => {
                       setLogoUrl(url);
                       setLogoResults(null);
@@ -349,12 +353,12 @@ export function AccountForm({ initial }: AccountFormProps) {
       ) : null}
 
       <TextField
-        label={isCredit ? 'Amount used' : initial ? 'Current balance' : 'Opening balance'}
+        label={isCredit ? t('Amount used') : initial ? t('Current balance') : t('Opening balance')}
         hint={
           isCredit
-            ? 'Outstanding amount on the card. Enter 0 if nothing is due.'
+            ? t('Outstanding amount on the card. Enter 0 if nothing is due.')
             : initial
-              ? 'Changing this corrects the balance without adding a transaction.'
+              ? t('Changing this corrects the balance without adding a transaction.')
               : undefined
         }
         value={balance}
@@ -366,17 +370,17 @@ export function AccountForm({ initial }: AccountFormProps) {
       {isCredit ? (
         <>
           <TextField
-            label="Credit limit"
-            hint="Optional"
+            label={t('Credit limit')}
+            hint={t('Optional')}
             value={creditLimit}
             onChangeText={(text) => setCreditLimit(sanitizeAmountInput(text))}
-            placeholder="e.g. 100000"
+            placeholder={t('e.g. 100000')}
             keyboardType="decimal-pad"
           />
           <View style={styles.row}>
             <View style={styles.flex}>
               <TextField
-                label="Bill day"
+                label={t('Bill day')}
                 value={billingDay}
                 onChangeText={(text) => setBillingDay(text.replace(/\D/g, '').slice(0, 2))}
                 placeholder="1–31"
@@ -385,7 +389,7 @@ export function AccountForm({ initial }: AccountFormProps) {
             </View>
             <View style={styles.flex}>
               <TextField
-                label="Due day"
+                label={t('Due day')}
                 value={dueDay}
                 onChangeText={(text) => setDueDay(text.replace(/\D/g, '').slice(0, 2))}
                 placeholder="1–31"
@@ -396,7 +400,7 @@ export function AccountForm({ initial }: AccountFormProps) {
         </>
       ) : null}
 
-      {initial ? <Button label="Delete account" icon="delete" variant="destructive" onPress={confirmDelete} /> : null}
+      {initial ? <Button label={t('Delete account')} icon="delete" variant="destructive" onPress={confirmDelete} /> : null}
     </FormScreen>
   );
 }

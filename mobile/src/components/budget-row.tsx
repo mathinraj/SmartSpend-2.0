@@ -4,6 +4,7 @@ import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { budgetUsed } from '@/db/budgets';
 import { useTheme } from '@/hooks/use-theme';
+import { t, translateBuiltIn, useT } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 import type { BudgetProgress } from '@/types/models';
 
@@ -11,7 +12,7 @@ import type { BudgetProgress } from '@/types/models';
 export const BUDGET_WARN_AT = 0.8;
 
 export function budgetLabel(b: Pick<BudgetProgress, 'categoryId' | 'name'>): string {
-  return b.categoryId ? (b.name ?? 'Category') : 'All spending';
+  return b.categoryId ? (b.name ? translateBuiltIn(b.name) : t('Category')) : t('All spending');
 }
 
 /** One budget: name, spent of limit, a bar, and what's left (or over). */
@@ -27,6 +28,7 @@ export function BudgetRow({
   onPress?: () => void;
 }) {
   const colors = useTheme();
+  const t = useT();
   const used = budgetUsed(budget);
   const over = budget.spent > budget.amount;
   const barColor = over ? colors.danger : used >= BUDGET_WARN_AT ? colors.warning : colors.success;
@@ -41,11 +43,11 @@ export function BudgetRow({
       style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
       <View style={styles.header}>
         <Text style={styles.icon}>{budget.categoryId ? (budget.icon ?? '📦') : '🎯'}</Text>
-        <Text variant="bodyStrong" style={styles.flex} numberOfLines={1}>
+        <Text variant="bodyStrong" style={styles.flex} numberOfLines={2}>
           {budgetLabel(budget)}
         </Text>
         <Text variant="caption" tone="secondary" numeric>
-          {formatCurrency(budget.spent, currency)} of {formatCurrency(budget.amount, currency)}
+          {t('{spent} of {limit}', { spent: formatCurrency(budget.spent, currency), limit: formatCurrency(budget.amount, currency) })}
         </Text>
       </View>
       <View
@@ -56,7 +58,10 @@ export function BudgetRow({
         <View style={[styles.fill, { width: `${Math.min(100, used * 100)}%`, backgroundColor: barColor }]} />
       </View>
       <Text variant="caption" tone={over ? 'danger' : 'secondary'}>
-        {over ? `${formatCurrency(-left, currency)} over` : `${formatCurrency(left, currency)} left`} · {Math.round(used * 100)}%
+        {over
+          ? t('{amount} over', { amount: formatCurrency(-left, currency) })
+          : t('{amount} left', { amount: formatCurrency(left, currency) })}{' '}
+        · {Math.round(used * 100)}%
       </Text>
     </Pressable>
   );

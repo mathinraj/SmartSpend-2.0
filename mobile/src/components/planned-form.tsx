@@ -16,6 +16,7 @@ import { createPlanned, deletePlanned, setPlannedEnabled, updatePlanned, type Pl
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { translateBuiltIn, useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
 import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
@@ -31,6 +32,7 @@ export interface PlannedFormProps {
 }
 
 export function PlannedForm({ initial }: PlannedFormProps) {
+  const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
   const settings = useSettings();
@@ -52,7 +54,7 @@ export function PlannedForm({ initial }: PlannedFormProps) {
   // New payments default to the first account; `null` means the user chose "None".
   const resolvedAccountId = accountId === undefined ? (accounts[0]?.id ?? null) : accountId;
   const value = parseAmount(amount);
-  const problem = !name.trim() ? 'Enter a name' : value <= 0 ? 'Enter an amount' : null;
+  const problem = !name.trim() ? t('Enter a name') : value <= 0 ? t('Enter an amount') : null;
 
   async function save() {
     if (problem || saving) return;
@@ -78,16 +80,16 @@ export function PlannedForm({ initial }: PlannedFormProps) {
       if (!initial && settings?.dueReminders) ensureNotificationPermission();
     } catch (error) {
       setSaving(false);
-      showDialog('Could not save', error instanceof Error ? error.message : String(error));
+      showDialog(t('Could not save'), error instanceof Error ? error.message : String(error));
     }
   }
 
   function confirmDelete() {
     if (!initial) return;
-    showDialog(`Delete ${initial.name}?`, 'Transactions already logged from it are kept.', [
-      { text: 'Cancel', style: 'cancel' },
+    showDialog(t('Delete {name}?', { name: initial.name }), t('Transactions already logged from it are kept.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -107,37 +109,37 @@ export function PlannedForm({ initial }: PlannedFormProps) {
     <FormScreen
       footer={
         <Button
-          label={problem ?? (initial ? 'Save changes' : 'Add payment')}
+          label={problem ?? (initial ? t('Save changes') : t('Add payment'))}
           icon={problem ? undefined : 'check'}
           disabled={!!problem || saving}
           onPress={save}
         />
       }>
       <TextField
-        label="Name"
+        label={t('Name')}
         value={name}
         onChangeText={setName}
-        placeholder="e.g. Netflix, Rent, Car EMI"
+        placeholder={t('e.g. Netflix, Rent, Car EMI')}
         autoFocus={!initial}
         maxLength={40}
       />
       <TextField
-        label="Amount"
+        label={t('Amount')}
         value={amount}
         onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
         placeholder="0"
         keyboardType="decimal-pad"
       />
 
-      <Field label="Repeats">
+      <Field label={t('Repeats')}>
         <ChipGroup>
           {FREQUENCY_OPTIONS.map((f) => (
-            <Chip key={f.value} label={f.label} selected={f.value === frequency} onPress={() => setFrequency(f.value)} />
+            <Chip key={f.value} label={t(f.label)} selected={f.value === frequency} onPress={() => setFrequency(f.value)} />
           ))}
         </ChipGroup>
       </Field>
 
-      <Field label={frequency === 'once' ? 'Due date' : 'Next due date'}>
+      <Field label={frequency === 'once' ? t('Due date') : t('Next due date')}>
         <View style={[styles.pickerClip, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Pressable
             accessibilityRole="button"
@@ -150,7 +152,7 @@ export function PlannedForm({ initial }: PlannedFormProps) {
         </View>
       </Field>
 
-      <Field label="Pay from" hint="Marking it paid logs an expense from this account.">
+      <Field label={t('Pay from')} hint={t('Marking it paid logs an expense from this account.')}>
         <ChipGroup>
           {accounts.map((a) => (
             <Chip
@@ -161,16 +163,16 @@ export function PlannedForm({ initial }: PlannedFormProps) {
               onPress={() => setAccountId(a.id)}
             />
           ))}
-          <Chip label="None" selected={resolvedAccountId === null} onPress={() => setAccountId(null)} />
+          <Chip label={t('None')} selected={resolvedAccountId === null} onPress={() => setAccountId(null)} />
         </ChipGroup>
       </Field>
 
-      <Field label="Category" hint="Optional">
+      <Field label={t('Category')} hint={t('Optional')}>
         <ChipGroup>
           {categories.map((c) => (
             <Chip
               key={c.id}
-              label={c.name}
+              label={translateBuiltIn(c.name)}
               emoji={c.icon}
               selected={c.id === categoryId}
               onPress={() => setCategoryId(c.id === categoryId ? null : c.id)}
@@ -179,17 +181,24 @@ export function PlannedForm({ initial }: PlannedFormProps) {
         </ChipGroup>
       </Field>
 
-      <TextField label="Note" hint="Optional" value={note} onChangeText={setNote} placeholder="e.g. Annual plan" maxLength={80} />
+      <TextField
+        label={t('Note')}
+        hint={t('Optional')}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t('e.g. Annual plan')}
+        maxLength={80}
+      />
 
       {initial ? (
         <View style={styles.actions}>
           <Button
-            label={initial.enabled ? 'Pause reminders' : 'Resume'}
+            label={initial.enabled ? t('Pause reminders') : t('Resume')}
             icon={initial.enabled ? 'pause' : 'play'}
             variant="secondary"
             onPress={togglePaused}
           />
-          <Button label="Delete" icon="delete" variant="destructive" onPress={confirmDelete} />
+          <Button label={t('Delete')} icon="delete" variant="destructive" onPress={confirmDelete} />
         </View>
       ) : null}
     </FormScreen>

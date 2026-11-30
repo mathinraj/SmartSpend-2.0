@@ -12,40 +12,43 @@ import { deleteTransaction, getTransaction } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { translateBuiltIn, tKey, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency, formatLongDate, formatTime } from '@/lib/format';
 
-const TYPE_LABELS = { expense: 'Expense', income: 'Income', transfer: 'Transfer' } as const;
-const SOURCE_LABELS = { manual: null, sms: 'Captured from SMS', import: 'Imported' } as const;
+const TYPE_LABELS = { expense: tKey('Expense'), income: tKey('Income'), transfer: tKey('Transfer') } as const;
+const SOURCE_LABELS = { manual: null, sms: tKey('Captured from SMS'), import: tKey('Imported') } as const;
 
 export default function TransactionDetailScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const colors = useTheme();
   const settings = useSettings();
-  const t = useDbQuery(getTransaction, ['transactions', 'accounts', 'categories', 'subcategories'], id);
+  const transaction = useDbQuery(getTransaction, ['transactions', 'accounts', 'categories', 'subcategories'], id);
 
-  if (t === undefined) return null;
-  if (t === null) {
+  if (transaction === undefined) return null;
+  if (transaction === null) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="🔍" title="Transaction not found" message="It may have been deleted." />
+        <EmptyState emoji="🔍" title={t('Transaction not found')} message={t('It may have been deleted.')} />
       </Screen>
     );
   }
 
   const currency = settings?.currency ?? 'INR';
-  const isTransfer = t.type === 'transfer';
-  const emoji = isTransfer ? '🔁' : (t.categoryIcon ?? '📦');
-  const tint = isTransfer ? colors.info : (t.categoryColor ?? colors.textMuted);
-  const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
-  const category = t.subcategoryName ? `${t.categoryName} › ${t.subcategoryName}` : t.categoryName;
+  const isTransfer = transaction.type === 'transfer';
+  const emoji = isTransfer ? '🔁' : (transaction.categoryIcon ?? '📦');
+  const tint = isTransfer ? colors.info : (transaction.categoryColor ?? colors.textMuted);
+  const sign = transaction.type === 'income' ? '+' : transaction.type === 'expense' ? '−' : '';
+  const categoryName = transaction.categoryName && translateBuiltIn(transaction.categoryName);
+  const category = transaction.subcategoryName ? `${categoryName} › ${translateBuiltIn(transaction.subcategoryName)}` : categoryName;
 
   function confirmDelete() {
-    showDialog('Delete transaction?', 'The account balance will be adjusted back.', [
-      { text: 'Cancel', style: 'cancel' },
+    showDialog(t('Delete transaction?'), t('The account balance will be adjusted back.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -63,51 +66,51 @@ export default function TransactionDetailScreen() {
         </View>
         <Text
           variant="display"
-          tone={t.type === 'income' ? 'success' : 'default'}
+          tone={transaction.type === 'income' ? 'success' : 'default'}
           numeric
           numberOfLines={1}
           adjustsFontSizeToFit>
           {sign}
-          {formatCurrency(t.amount, currency)}
+          {formatCurrency(transaction.amount, currency)}
         </Text>
         <Text variant="bodyStrong" tone="secondary">
-          {t.note || category || TYPE_LABELS[t.type]}
+          {transaction.note || category || t(TYPE_LABELS[transaction.type])}
         </Text>
       </Card>
 
       <Card flush>
-        <DetailRow label="Type" value={TYPE_LABELS[t.type]} first />
+        <DetailRow label={t('Type')} value={t(TYPE_LABELS[transaction.type])} first />
         {isTransfer ? (
           <>
-            <DetailRow label="From" value={t.fromAccountName ?? 'Deleted account'} />
-            <DetailRow label="To" value={t.toAccountName ?? 'Deleted account'} />
+            <DetailRow label={t('From')} value={transaction.fromAccountName ?? t('Deleted account')} />
+            <DetailRow label={t('To')} value={transaction.toAccountName ?? t('Deleted account')} />
           </>
         ) : (
           <>
-            <DetailRow label="Category" value={category ?? 'Uncategorized'} />
-            <DetailRow label="Account" value={t.accountName ?? 'Deleted account'} />
+            <DetailRow label={t('Category')} value={category ?? t('Uncategorized')} />
+            <DetailRow label={t('Account')} value={transaction.accountName ?? t('Deleted account')} />
           </>
         )}
-        {t.isSplit && t.splitAmount ? (
+        {transaction.isSplit && transaction.splitAmount ? (
           <>
-            <DetailRow label="Others owe" value={formatCurrency(t.splitAmount, currency)} />
-            <DetailRow label="Your share" value={formatCurrency(t.amount - t.splitAmount, currency)} />
+            <DetailRow label={t('Others owe')} value={formatCurrency(transaction.splitAmount, currency)} />
+            <DetailRow label={t('Your share')} value={formatCurrency(transaction.amount - transaction.splitAmount, currency)} />
             <DetailRow
-              label="Taken from account"
-              value={formatCurrency(t.deductMyShare ? t.amount - t.splitAmount : t.amount, currency)}
+              label={t('Taken from account')}
+              value={formatCurrency(transaction.deductMyShare ? transaction.amount - transaction.splitAmount : transaction.amount, currency)}
             />
           </>
         ) : null}
-        <DetailRow label="Date" value={formatLongDate(t.date)} />
-        {t.time ? <DetailRow label="Time" value={formatTime(t.time)} /> : null}
-        {t.note ? <DetailRow label="Note" value={t.note} /> : null}
-        {t.paymentApp ? <DetailRow label="Paid with" value={t.paymentApp} /> : null}
-        {SOURCE_LABELS[t.source] ? <DetailRow label="Source" value={SOURCE_LABELS[t.source]!} /> : null}
+        <DetailRow label={t('Date')} value={formatLongDate(transaction.date)} />
+        {transaction.time ? <DetailRow label={t('Time')} value={formatTime(transaction.time)} /> : null}
+        {transaction.note ? <DetailRow label={t('Note')} value={transaction.note} /> : null}
+        {transaction.paymentApp ? <DetailRow label={t('Paid with')} value={transaction.paymentApp} /> : null}
+        {SOURCE_LABELS[transaction.source] ? <DetailRow label={t('Source')} value={t(SOURCE_LABELS[transaction.source]!)} /> : null}
       </Card>
 
       <View style={styles.actions}>
-        <Button label="Edit" icon="edit" onPress={() => router.push(`/transaction/edit/${t.id}`)} />
-        <Button label="Delete" icon="delete" variant="destructive" onPress={confirmDelete} />
+        <Button label={t('Edit')} icon="edit" onPress={() => router.push(`/transaction/edit/${transaction.id}`)} />
+        <Button label={t('Delete')} icon="delete" variant="destructive" onPress={confirmDelete} />
       </View>
     </Screen>
   );

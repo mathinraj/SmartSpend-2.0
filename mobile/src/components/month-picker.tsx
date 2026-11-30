@@ -5,6 +5,7 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { localeTag, useT } from '@/i18n';
 import { toMonthKey } from '@/lib/format';
 
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i);
@@ -20,6 +21,7 @@ export interface MonthPickerProps {
 /** Year and month grid in a popup card. Render it only while open, so it starts on the selected month's year. Future months are disabled. */
 export function MonthPicker({ title, month, onSelect, onClose }: MonthPickerProps) {
   const colors = useTheme();
+  const t = useT();
   const latest = toMonthKey(new Date());
   const latestYear = Number(latest.slice(0, 4));
   const [year, setYear] = useState(Number(month.slice(0, 4)));
@@ -38,12 +40,12 @@ export function MonthPicker({ title, month, onSelect, onClose }: MonthPickerProp
             {title}
           </Text>
           <View style={styles.yearRow}>
-            <IconButton icon="chevronLeft" accessibilityLabel="Previous year" onPress={() => setYear(year - 1)} />
+            <IconButton icon="chevronLeft" accessibilityLabel={t('Previous year')} onPress={() => setYear(year - 1)} />
             <Text variant="heading" numeric style={styles.year}>
               {year}
             </Text>
             {year < latestYear ? (
-              <IconButton icon="chevronRight" accessibilityLabel="Next year" onPress={() => setYear(year + 1)} />
+              <IconButton icon="chevronRight" accessibilityLabel={t('Next year')} onPress={() => setYear(year + 1)} />
             ) : (
               <View style={styles.iconPlaceholder} />
             )}
@@ -59,7 +61,7 @@ export function MonthPicker({ title, month, onSelect, onClose }: MonthPickerProp
                   key={key}
                   disabled={future}
                   accessibilityRole="button"
-                  accessibilityLabel={date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+                  accessibilityLabel={date.toLocaleDateString(localeTag(), { month: 'long', year: 'numeric' })}
                   accessibilityState={{ selected, disabled: future }}
                   onPress={() => {
                     onSelect(key);
@@ -75,13 +77,13 @@ export function MonthPicker({ title, month, onSelect, onClose }: MonthPickerProp
                     pressed && styles.pressed,
                   ]}>
                   <Text variant="bodyStrong" style={{ color: selected ? colors.onPrimary : colors.text }}>
-                    {date.toLocaleDateString(undefined, { month: 'short' })}
+                    {date.toLocaleDateString(localeTag(), { month: 'short' })}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
-          <Button label="Cancel" variant="secondary" onPress={onClose} />
+          <Button label={t('Cancel')} variant="secondary" onPress={onClose} />
         </Pressable>
       </Pressable>
     </Modal>

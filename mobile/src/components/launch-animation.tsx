@@ -16,6 +16,7 @@ import Animated, {
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useT } from '@/i18n';
 import { markIntroStarted, setLaunchPlaying, useAppReady } from '@/lib/launch';
 import { isLockSuppressed } from '@/lib/lock';
 
@@ -105,6 +106,7 @@ export function LaunchAnimation() {
  * is ready the layer zooms through and fades to reveal it.
  */
 function LaunchIntro({ onDone }: { onDone: () => void }) {
+  const t = useT();
   const appReady = useAppReady();
   const reduceMotion = useReducedMotion();
   const [laidOut, setLaidOut] = useState(false);
@@ -288,7 +290,7 @@ function LaunchIntro({ onDone }: { onDone: () => void }) {
           SpendTrak
         </Text>
         <Animated.Text style={[styles.tagline, taglineStyle]} maxFontSizeMultiplier={1.3}>
-          Know where your money goes.
+          {t('Know where your money goes.')}
         </Animated.Text>
       </Animated.View>
     </Animated.View>

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 export interface BarDatum {
   key: string;
@@ -26,6 +27,7 @@ export interface BarChartProps {
 /** One bar per datum; tapping a bar shows its value above the chart. */
 export function BarChart({ data, color, formatValue, height = 120, labels = 'all' }: BarChartProps) {
   const colors = useTheme();
+  const t = useT();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
   const selected = data.find((d) => d.key === selectedKey);
@@ -35,7 +37,7 @@ export function BarChart({ data, color, formatValue, height = 120, labels = 'all
   return (
     <View style={styles.root}>
       <Text variant="caption" tone={selected ? 'default' : 'muted'} numberOfLines={1}>
-        {selected ? `${selected.title}: ${formatValue(selected.value)}` : 'Tap a bar to see the amount'}
+        {selected ? `${selected.title}: ${formatValue(selected.value)}` : t('Tap a bar to see the amount')}
       </Text>
       <View style={[styles.bars, { height, gap: dense ? 1 : Spacing.xs }]}>
         {data.map((d) => {

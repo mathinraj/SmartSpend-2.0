@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 export interface ChipProps {
   label: string;
@@ -16,6 +17,7 @@ export interface ChipProps {
 }
 
 export function Chip({ label, emoji, selected, removable, onPress }: ChipProps) {
+  const t = useT();
   const colors = useTheme();
   const foreground = selected ? colors.primary : colors.text;
   return (
@@ -30,7 +32,7 @@ export function Chip({ label, emoji, selected, removable, onPress }: ChipProps) 
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ selected }}
-        accessibilityHint={removable ? 'Removes this filter' : undefined}
+        accessibilityHint={removable ? t('Removes this filter') : undefined}
         onPress={onPress}
         android_ripple={{ color: colors.border }}
         style={styles.chip}>

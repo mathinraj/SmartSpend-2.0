@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 export const PIN_LENGTH = 4;
 
@@ -22,6 +23,7 @@ export interface PinPadProps {
 
 export function PinPad({ title, subtitle, error, onComplete, onBiometric }: PinPadProps) {
   const colors = useTheme();
+  const t = useT();
   const [pin, setPin] = useState('');
 
   function press(key: (typeof KEYS)[number]) {
@@ -55,7 +57,7 @@ export function PinPad({ title, subtitle, error, onComplete, onBiometric }: PinP
         ) : null}
       </View>
 
-      <View style={styles.dots} accessibilityLabel={`${pin.length} of ${PIN_LENGTH} digits entered`}>
+      <View style={styles.dots} accessibilityLabel={t('{entered} of {total} digits entered', { entered: pin.length, total: PIN_LENGTH })}>
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <View
             key={i}
@@ -78,7 +80,7 @@ export function PinPad({ title, subtitle, error, onComplete, onBiometric }: PinP
             <View key={key} style={[styles.keyClip, key !== 'bio' && key !== 'back' && { backgroundColor: colors.card }]}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={key === 'back' ? 'Delete' : key === 'bio' ? 'Use fingerprint' : key}
+                accessibilityLabel={key === 'back' ? t('Delete') : key === 'bio' ? t('Use fingerprint') : key}
                 onPress={() => press(key)}
                 android_ripple={{ color: colors.border }}
                 style={styles.key}>

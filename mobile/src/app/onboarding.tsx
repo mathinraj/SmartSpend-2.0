@@ -4,6 +4,7 @@ import { BackHandler, Image, Pressable, ScrollView, StyleSheet, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CurrencyList } from '@/components/currency-list';
+import { Chip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
@@ -12,6 +13,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { LANGUAGES, currentLanguage, tKey, useT } from '@/i18n';
 import { AnalyticsChoice } from '@/components/analytics-choice';
 import { analyticsAvailable, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
 
@@ -23,9 +25,9 @@ const MARK = require('@/assets/images/splash-icon.png');
 const PREVIOUS: Record<Step, Step | null> = { welcome: null, name: 'welcome', currency: 'name' };
 
 const FEATURES = [
-  { emoji: '💸', title: 'Track every expense', text: 'Expenses, income, and transfers across all your accounts.' },
-  { emoji: '📊', title: 'See where it goes', text: 'Category breakdowns and monthly summaries.' },
-  { emoji: '🔒', title: 'Private by design', text: 'No sign-up. Your money data stays on this phone.' },
+  { emoji: '💸', title: tKey('Track every expense'), text: tKey('Expenses, income, and transfers across all your accounts.') },
+  { emoji: '📊', title: tKey('See where it goes'), text: tKey('Category breakdowns and monthly summaries.') },
+  { emoji: '🔒', title: tKey('Private by design'), text: tKey('No sign-up. Your money data stays on this phone.') },
 ];
 
 export default function OnboardingScreen() {
@@ -58,6 +60,8 @@ export default function OnboardingScreen() {
   }
 
   const analytics = useAnalyticsChoice();
+  const t = useT();
+  const language = currentLanguage();
 
   if (step === 'welcome') {
     return (
@@ -67,12 +71,22 @@ export default function OnboardingScreen() {
           styles.welcome,
           { paddingTop: insets.top + Spacing.xxl, paddingBottom: insets.bottom + Spacing.xl },
         ]}>
+        <View style={styles.languages} accessibilityRole="radiogroup">
+          {LANGUAGES.map((l) => (
+            <Chip
+              key={l.code}
+              label={l.native}
+              selected={language === l.code}
+              onPress={() => updateSettings(db, { language: l.code })}
+            />
+          ))}
+        </View>
         <View style={styles.hero}>
           <View style={styles.brand}>
             <Image source={MARK} style={styles.logo} accessibilityIgnoresInvertColors />
             <Text variant="display">SpendTrak</Text>
             <Text tone="secondary" style={styles.center}>
-              The simple way to track spending and take control of your money.
+              {t('The simple way to track spending and take control of your money.')}
             </Text>
           </View>
           <Card style={styles.features}>
@@ -80,9 +94,9 @@ export default function OnboardingScreen() {
               <View key={f.title} style={styles.feature}>
                 <Text style={styles.featureEmoji}>{f.emoji}</Text>
                 <View style={styles.flex}>
-                  <Text variant="bodyStrong">{f.title}</Text>
+                  <Text variant="bodyStrong">{t(f.title)}</Text>
                   <Text variant="caption" tone="secondary">
-                    {f.text}
+                    {t(f.text)}
                   </Text>
                 </View>
               </View>
@@ -92,7 +106,7 @@ export default function OnboardingScreen() {
         <View style={styles.start}>
           {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice from="onboarding" /> : null}
           <Button
-            label="Get started"
+            label={t('Get started')}
             onPress={() => {
               // Continuing past the notice is the go-ahead to share.
               if (analyticsAvailable && analytics === 'undecided') setAnalyticsConsent(true, 'onboarding');
@@ -102,7 +116,7 @@ export default function OnboardingScreen() {
           />
           {analyticsAvailable && analytics === 'denied' ? (
             <Text variant="caption" tone="secondary" style={styles.center}>
-              Usage sharing is off. You can change this in Settings.
+              {t('Usage sharing is off. You can change this in Settings.')}
             </Text>
           ) : null}
         </View>
@@ -116,10 +130,10 @@ export default function OnboardingScreen() {
         <FormScreen
           footer={
             <>
-              <Button label="Continue" disabled={!name.trim()} onPress={toCurrency} />
+              <Button label={t('Continue')} disabled={!name.trim()} onPress={toCurrency} />
               <Pressable accessibilityRole="button" onPress={toCurrency} hitSlop={8} style={styles.skip}>
                 <Text variant="bodyStrong" tone="secondary">
-                  Skip for now
+                  {t('Skip for now')}
                 </Text>
               </Pressable>
             </>
@@ -127,15 +141,15 @@ export default function OnboardingScreen() {
           <StepHeader
             step={1}
             emoji="👋"
-            title="What should we call you?"
-            subtitle="Used for your greeting on the Home screen."
+            title={t('What should we call you?')}
+            subtitle={t('Used for your greeting on the Home screen.')}
           />
           <TextField
-            label="Your name"
-            hint="You can change it later in Settings."
+            label={t('Your name')}
+            hint={t('You can change it later in Settings.')}
             value={name}
             onChangeText={setName}
-            placeholder="Enter your name"
+            placeholder={t('Enter your name')}
             autoFocus
             maxLength={40}
             returnKeyType="next"
@@ -149,7 +163,12 @@ export default function OnboardingScreen() {
   return (
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <View style={styles.currencyHeader}>
-        <StepHeader step={2} emoji="🌍" title="Choose your currency" subtitle="You can change this later in Settings." />
+        <StepHeader
+          step={2}
+          emoji="🌍"
+          title={t('Choose your currency')}
+          subtitle={t('You can change this later in Settings.')}
+        />
       </View>
       <CurrencyList style={styles.flex} selected={currency} onSelect={setCurrency} />
       <View
@@ -157,7 +176,7 @@ export default function OnboardingScreen() {
           styles.currencyFooter,
           { borderTopColor: colors.border, paddingBottom: insets.bottom + Spacing.lg },
         ]}>
-        <Button label="Finish" icon="check" onPress={finish} />
+        <Button label={t('Finish')} icon="check" onPress={finish} />
       </View>
     </View>
   );
@@ -167,9 +186,10 @@ const STEPS = 2;
 
 function StepHeader({ step, emoji, title, subtitle }: { step: number; emoji: string; title: string; subtitle: string }) {
   const colors = useTheme();
+  const t = useT();
   return (
     <View style={styles.stepHeader}>
-      <View style={styles.progress} accessible accessibilityLabel={`Step ${step} of ${STEPS}`}>
+      <View style={styles.progress} accessible accessibilityLabel={t('Step {step} of {total}', { step, total: STEPS })}>
         {Array.from({ length: STEPS }, (_, i) => (
           <View key={i} style={[styles.progressStep, { backgroundColor: i < step ? colors.primary : colors.border }]} />
         ))}
@@ -199,6 +219,11 @@ const styles = StyleSheet.create({
     gap: Spacing.xl,
   },
   // Logo, name and features stay together, centred in the space above the button.
+  languages: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+  },
   hero: {
     flex: 1,
     justifyContent: 'center',

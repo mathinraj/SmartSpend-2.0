@@ -18,6 +18,7 @@ import { listAccounts } from '@/db/accounts';
 import { addSplitEntry, addSplitOwed, deleteSplitEntry, getSplitEntry, updateSplitEntry } from '@/db/splits';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
 import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
@@ -30,6 +31,7 @@ type NewEntryType = 'split_paid' | 'split_owed';
 
 /** `?person=` adds an entry for that person; `?id=` edits an existing one. */
 export default function SplitEntryScreen() {
+  const t = useT();
   const { person, id } = useLocalSearchParams<{ person?: string; id?: string }>();
   const entry = useDbQuery(getSplitEntry, ['split_entries'], id ?? '');
   const accounts = useDbQuery(listAccounts, ['accounts']);
@@ -38,7 +40,7 @@ export default function SplitEntryScreen() {
   if (id && !entry) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="🔍" title="Entry not found" message="It may have been deleted." />
+        <EmptyState emoji="🔍" title={t('Entry not found')} message={t('It may have been deleted.')} />
       </Screen>
     );
   }
@@ -52,6 +54,7 @@ interface SplitEntryFormProps {
 }
 
 function SplitEntryForm({ person, initial, accounts }: SplitEntryFormProps) {
+  const t = useT();
   const db = useSQLiteContext();
   const settings = useSettings();
   const currency = settings?.currency ?? 'INR';
@@ -64,18 +67,18 @@ function SplitEntryForm({ person, initial, accounts }: SplitEntryFormProps) {
   const [saving, setSaving] = useState(false);
 
   const value = parseAmount(amount);
-  const problem = value <= 0 ? 'Enter an amount' : null;
+  const problem = value <= 0 ? t('Enter an amount') : null;
   const offerAccount = !initial && type === 'split_owed' && accounts.length > 0;
   const amountLabel = initial
-    ? 'Amount'
+    ? t('Amount')
     : type === 'split_paid'
-      ? `${person}'s share`
-      : 'Your share';
+      ? t("{name}'s share", { name: person })
+      : t('Your share');
   const amountHint = initial
     ? undefined
     : type === 'split_paid'
-      ? `Adds to what ${person} owes you.`
-      : `Adds to what you owe ${person}.`;
+      ? t('Adds to what {name} owes you.', { name: person })
+      : t('Adds to what you owe {name}.', { name: person });
 
   async function save() {
     if (problem || saving) return;
@@ -89,16 +92,16 @@ function SplitEntryForm({ person, initial, accounts }: SplitEntryFormProps) {
       router.back();
     } catch (error) {
       setSaving(false);
-      showDialog('Could not save', error instanceof Error ? error.message : String(error));
+      showDialog(t('Could not save'), error instanceof Error ? error.message : String(error));
     }
   }
 
   function confirmDelete() {
     if (!initial) return;
-    showDialog('Delete this entry?', initial.transactionId ? 'The linked transaction is not changed.' : undefined, [
-      { text: 'Cancel', style: 'cancel' },
+    showDialog(t('Delete this entry?'), initial.transactionId ? t('The linked transaction is not changed.') : undefined, [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -112,27 +115,27 @@ function SplitEntryForm({ person, initial, accounts }: SplitEntryFormProps) {
     <FormScreen
       footer={
         <Button
-          label={problem ?? (initial ? 'Save changes' : 'Save')}
+          label={problem ?? (initial ? t('Save changes') : t('Save'))}
           icon={problem ? undefined : 'check'}
           disabled={!!problem || saving}
           onPress={save}
         />
       }>
-      <Stack.Screen options={{ title: initial ? 'Edit entry' : `Add entry · ${person}` }} />
+      <Stack.Screen options={{ title: initial ? t('Edit entry') : t('Add entry · {name}', { name: person }) }} />
       {initial ? (
         <Card>
           <Text variant="bodyStrong">{entryDisplay(initial).label}</Text>
           <Text variant="caption" tone="secondary">
             {initial.transactionId
-              ? 'Changes here only update the split balance, not the linked transaction or account.'
-              : `With ${person}`}
+              ? t('Changes here only update the split balance, not the linked transaction or account.')
+              : t('With {name}', { name: person })}
           </Text>
         </Card>
       ) : (
         <SegmentedControl
           options={[
-            { value: 'split_paid', label: 'I paid for them' },
-            { value: 'split_owed', label: 'They paid for me' },
+            { value: 'split_paid', label: t('I paid for them') },
+            { value: 'split_owed', label: t('They paid for me') },
           ]}
           value={type}
           onChange={setType}
@@ -147,7 +150,7 @@ function SplitEntryForm({ person, initial, accounts }: SplitEntryFormProps) {
         keyboardType="decimal-pad"
         autoFocus={!initial}
       />
-      <Field label="Date">
+      <Field label={t('Date')}>
         <View style={styles.row}>
           <PickerButton
             icon="calendar"
@@ -156,20 +159,27 @@ function SplitEntryForm({ person, initial, accounts }: SplitEntryFormProps) {
           />
         </View>
       </Field>
-      <TextField label="Note" hint="Optional" value={note} onChangeText={setNote} placeholder="e.g. Dinner at Toit" maxLength={80} />
+      <TextField
+        label={t('Note')}
+        hint={t('Optional')}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t('e.g. Dinner at Toit')}
+        maxLength={80}
+      />
 
       {offerAccount ? (
         <Card flush>
           <SwitchRow
-            title="They sent me the money"
-            subtitle="Logs it as income in one of your accounts. Leave off if they paid a bill for you."
+            title={t('They sent me the money')}
+            subtitle={t('Logs it as income in one of your accounts. Leave off if they paid a bill for you.')}
             value={received}
             onValueChange={setReceived}
           />
         </Card>
       ) : null}
       {offerAccount && received ? (
-        <Field label="Received in">
+        <Field label={t('Received in')}>
           <ChipGroup>
             {accounts.map((a) => (
               <Chip
@@ -184,7 +194,7 @@ function SplitEntryForm({ person, initial, accounts }: SplitEntryFormProps) {
         </Field>
       ) : null}
 
-      {initial ? <Button label="Delete entry" icon="delete" variant="destructive" onPress={confirmDelete} /> : null}
+      {initial ? <Button label={t('Delete entry')} icon="delete" variant="destructive" onPress={confirmDelete} /> : null}
     </FormScreen>
   );
 }

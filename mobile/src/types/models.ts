@@ -231,6 +231,8 @@ export interface Settings {
   budgetAlerts: boolean;
   /** A recap of the month's spending on the 1st of the next month (per phone, not synced). */
   monthlySummary: boolean;
+  /** App language; `system` follows the phone (per phone, not synced). */
+  language: 'system' | 'en' | 'hi' | 'ta';
   /** `YYYY-MM-DD` of the last JSON backup exported on this phone. */
   lastBackupAt: string | null;
   /** `YYYY-MM-DD` the backup reminder started counting from, used until the first backup. */
