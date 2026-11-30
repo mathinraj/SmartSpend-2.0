@@ -31,6 +31,19 @@ case "$target" in
     ;;
 esac
 
+# Sentry source map upload (readable crash stack traces): SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT
+# and SENTRY_URL, from the environment or the gitignored ../.env.sentry.local.
+if [ -f ../.env.sentry.local ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ../.env.sentry.local
+  set +a
+fi
+if [ -z "${SENTRY_AUTH_TOKEN:-}" ]; then
+  export SENTRY_DISABLE_AUTO_UPLOAD=true
+  echo "SENTRY_AUTH_TOKEN not set: skipping the source map upload, so crash stack traces won't be readable." >&2
+fi
+
 if ! grep -q '^SPENDTRAK_RELEASE_STORE_FILE=' "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties" 2>/dev/null; then
   echo "No release keystore in ~/.gradle/gradle.properties; refusing to build a debug-signed release." >&2
   exit 1

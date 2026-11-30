@@ -200,8 +200,8 @@ export default function SettingsScreen() {
           <SwitchRow
             divider
             leading={<Icon name="chart" color={colors.primary} />}
-            title="Share anonymous usage"
-            subtitle={`Which features are used and rough counts. Never amounts, names, notes or messages.${
+            title="Share usage and crash reports"
+            subtitle={`Which features are used, rough counts, and what went wrong if the app crashes. Never amounts, names, notes or messages.${
               analytics === 'granted' ? `\nAnonymous ID: ${analyticsIdentity().id}` : ''
             }`}
             value={analytics === 'granted'}

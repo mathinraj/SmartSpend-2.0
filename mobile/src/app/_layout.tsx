@@ -18,11 +18,13 @@ import { useSettings } from '@/hooks/use-settings';
 import { useSmsImport } from '@/hooks/use-sms-import';
 import { useTheme } from '@/hooks/use-theme';
 import { useUpdateCheck } from '@/hooks/use-update-check';
+import { startCrashReports } from '@/lib/crash-reports';
 import { markAppReady, useIntroStarted } from '@/lib/launch';
 import type { Settings } from '@/types/models';
 
 // LaunchAnimation hides the native splash itself, on the frame it takes over.
 SplashScreen.preventAutoHideAsync();
+startCrashReports();
 
 export default function RootLayout() {
   const scheme = useColorScheme();
@@ -91,7 +93,6 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="account/[id]" options={{ title: 'Edit account', presentation: 'modal' }} />
           <Stack.Screen name="account/pay-bill" options={{ title: 'Pay card bill', presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-          <Stack.Screen name="experimental" options={{ title: 'Experimental features' }} />
           <Stack.Screen name="experimental" options={{ title: 'Experimental features' }} />
           <Stack.Screen name="customize" options={{ title: 'Customize' }} />
           <Stack.Screen name="feedback" options={{ title: 'Send feedback', presentation: 'modal' }} />

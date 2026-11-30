@@ -31,8 +31,8 @@ export function AnalyticsChoice({ from }: { from: 'onboarding' | 'home' }) {
         ) : null}
       </View>
       <Text variant="caption" tone="secondary">
-        SpendTrak shares anonymous usage, like which features get used. Never amounts, names, notes or messages. You
-        can turn this off anytime in Settings.
+        SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes
+        or messages. You can turn this off anytime in Settings.
       </Text>
       <View style={styles.button}>
         <Button label="Don't share" size="small" variant="secondary" onPress={() => setAnalyticsConsent(false, from)} />

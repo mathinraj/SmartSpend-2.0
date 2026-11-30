@@ -3,7 +3,8 @@ import Breadcrumbs from '../../../components/Breadcrumbs';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
 const UPDATED = '30 November 2026';
-// Keep in step with what the apps send (src/utils/analytics.js, mobile/src/lib/analytics.ts).
+// Keep in step with what the apps send (src/utils/analytics.js, mobile/src/lib/analytics.ts,
+// mobile/src/lib/crash-reports.ts).
 const ISSUES_URL = 'https://github.com/mathinraj/SmartSpend-2.0/issues';
 
 export const metadata = {
@@ -81,6 +82,13 @@ export default function PrivacyPage() {
           </ul>
           <p className="mkt-about-text">
             Usage stats never include amounts, balances, names, notes, merchants, account names or message text. There are no advertising IDs, no cookies and no session recordings, and IP addresses are not stored. You can turn usage stats off anytime in Settings (Android) or Preferences (web); anything not yet sent is deleted. On the web, these requests go through SpendTrak&apos;s own address.
+          </p>
+        </section>
+
+        <section className="mkt-about-section">
+          <h2>Crash reports (Android, same switch)</h2>
+          <p className="mkt-about-text">
+            If the Android app crashes or hits an error, and usage sharing is on, it sends a crash report to Sentry, hosted in the EU. A report has the error message, where in the app&apos;s code it happened, the app version, Android version and phone model. It has no record of what you did or typed beforehand, no screenshots, nothing identifying you, and no amounts, names, notes or messages. Turning off usage sharing turns off crash reports too.
           </p>
         </section>
 

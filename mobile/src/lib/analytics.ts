@@ -106,7 +106,7 @@ export function adoptAnalyticsIdentity(remote: unknown) {
 
 const choiceListeners = new Set<() => void>();
 
-function subscribeChoice(listener: () => void) {
+export function subscribeAnalyticsChoice(listener: () => void) {
   choiceListeners.add(listener);
   return () => {
     choiceListeners.delete(listener);
@@ -122,7 +122,7 @@ export function analyticsChoice(): AnalyticsChoice {
 }
 
 export function useAnalyticsChoice(): AnalyticsChoice {
-  return useSyncExternalStore(subscribeChoice, analyticsChoice);
+  return useSyncExternalStore(subscribeAnalyticsChoice, analyticsChoice);
 }
 
 /** Events recorded before the user chose; sent if they say yes, dropped if they say no. */

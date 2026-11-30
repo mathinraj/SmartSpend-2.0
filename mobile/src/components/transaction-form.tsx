@@ -25,6 +25,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { accountEmoji } from '@/lib/accounts';
 import { track } from '@/lib/analytics';
+import { maybeAskForReview } from '@/lib/review-prompt';
 import { showDialog } from '@/lib/dialog';
 import {
   formatCurrency,
@@ -212,6 +213,7 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
         await onSaved?.(id);
       }
       router.back();
+      if (!initial) void maybeAskForReview(db);
     } catch (error) {
       setSaving(false);
       showDialog('Could not save', error instanceof Error ? error.message : String(error));
