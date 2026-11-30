@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { BackHandler, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CurrencyList } from '@/components/currency-list';
@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsChoice } from '@/components/analytics-choice';
@@ -113,17 +113,33 @@ export default function OnboardingScreen() {
   if (step === 'name') {
     return (
       <View style={[styles.flex, { paddingTop: insets.top }]}>
-        <FormScreen footer={<Button label={name.trim() ? 'Continue' : 'Skip'} onPress={toCurrency} />}>
-          <StepHeader step={1} title="What should we call you?" subtitle="Used for your greeting on the Home screen." />
+        <FormScreen
+          footer={
+            <>
+              <Button label="Continue" disabled={!name.trim()} onPress={toCurrency} />
+              <Pressable accessibilityRole="button" onPress={toCurrency} hitSlop={8} style={styles.skip}>
+                <Text variant="bodyStrong" tone="secondary">
+                  Skip for now
+                </Text>
+              </Pressable>
+            </>
+          }>
+          <StepHeader
+            step={1}
+            emoji="👋"
+            title="What should we call you?"
+            subtitle="Used for your greeting on the Home screen."
+          />
           <TextField
             label="Your name"
+            hint="You can change it later in Settings."
             value={name}
             onChangeText={setName}
             placeholder="Enter your name"
             autoFocus
             maxLength={40}
             returnKeyType="next"
-            onSubmitEditing={toCurrency}
+            onSubmitEditing={() => name.trim() && toCurrency()}
           />
         </FormScreen>
       </View>
@@ -133,7 +149,7 @@ export default function OnboardingScreen() {
   return (
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <View style={styles.currencyHeader}>
-        <StepHeader step={2} title="Choose your currency" subtitle="You can change this later in Settings." />
+        <StepHeader step={2} emoji="🌍" title="Choose your currency" subtitle="You can change this later in Settings." />
       </View>
       <CurrencyList style={styles.flex} selected={currency} onSelect={setCurrency} />
       <View
@@ -147,12 +163,20 @@ export default function OnboardingScreen() {
   );
 }
 
-function StepHeader({ step, title, subtitle }: { step: number; title: string; subtitle: string }) {
+const STEPS = 2;
+
+function StepHeader({ step, emoji, title, subtitle }: { step: number; emoji: string; title: string; subtitle: string }) {
+  const colors = useTheme();
   return (
     <View style={styles.stepHeader}>
-      <Text variant="label" tone="primary">
-        Step {step} of 2
-      </Text>
+      <View style={styles.progress} accessible accessibilityLabel={`Step ${step} of ${STEPS}`}>
+        {Array.from({ length: STEPS }, (_, i) => (
+          <View key={i} style={[styles.progressStep, { backgroundColor: i < step ? colors.primary : colors.border }]} />
+        ))}
+      </View>
+      <View style={[styles.stepEmoji, { backgroundColor: `${colors.primary}1A` }]}>
+        <Text style={styles.stepEmojiText}>{emoji}</Text>
+      </View>
       <Text variant="title">{title}</Text>
       <Text tone="secondary">{subtitle}</Text>
     </View>
@@ -203,6 +227,32 @@ const styles = StyleSheet.create({
   },
   stepHeader: {
     gap: Spacing.xs,
+  },
+  progress: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+    marginBottom: Spacing.xl,
+  },
+  progressStep: {
+    flex: 1,
+    height: 4,
+    borderRadius: Radius.pill,
+  },
+  stepEmoji: {
+    width: 56,
+    height: 56,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.md,
+  },
+  stepEmojiText: {
+    fontSize: 28,
+    lineHeight: 34,
+  },
+  skip: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.xs,
   },
   currencyHeader: {
     padding: Spacing.lg,
