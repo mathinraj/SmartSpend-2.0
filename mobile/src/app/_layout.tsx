@@ -13,12 +13,14 @@ import { DATABASE_NAME, migrateDbIfNeeded } from '@/db';
 import { useAppAnalytics } from '@/hooks/use-app-analytics';
 import { useBudgetAlerts } from '@/hooks/use-budget-alerts';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useMonthlySummary } from '@/hooks/use-monthly-summary';
 import { useDriveSync } from '@/hooks/use-drive-sync';
 import { useReminderSync } from '@/hooks/use-reminder-sync';
 import { useSettings } from '@/hooks/use-settings';
 import { useSmsImport } from '@/hooks/use-sms-import';
 import { useTheme } from '@/hooks/use-theme';
 import { useUpdateCheck } from '@/hooks/use-update-check';
+import { useWidgetSync } from '@/hooks/use-widget-sync';
 import { startCrashReports } from '@/lib/crash-reports';
 import { markAppReady, useIntroStarted } from '@/lib/launch';
 import type { Settings } from '@/types/models';
@@ -71,6 +73,8 @@ function RootNavigator() {
 function AppStack({ settings }: { settings: Settings }) {
   useReminderSync(settings);
   useBudgetAlerts();
+  useMonthlySummary();
+  useWidgetSync();
   useDriveSync();
   useUpdateCheck();
   useSmsImport(settings);

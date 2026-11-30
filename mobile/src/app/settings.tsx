@@ -197,6 +197,7 @@ export default function SettingsScreen() {
                 : null,
               settings?.dueReminders ? 'Payment due' : null,
               settings?.backupReminder ? 'Backup' : null,
+              settings?.monthlySummary ? 'Monthly summary' : null,
             ]
               .filter(Boolean)
               .join(' · ') || 'Off'

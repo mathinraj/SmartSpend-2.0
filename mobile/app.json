@@ -77,7 +77,35 @@
         }
       ],
       "./plugins/with-release-signing",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "QuickAdd",
+              "label": "Quick add",
+              "description": "Add an expense in one tap",
+              "minWidth": "110dp",
+              "minHeight": "50dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal"
+            },
+            {
+              "name": "ThisMonth",
+              "label": "This month",
+              "description": "This month's spending and your budget",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 10800000
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

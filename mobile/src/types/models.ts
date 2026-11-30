@@ -229,6 +229,8 @@ export interface Settings {
   backupReminder: boolean;
   /** Notify when a budget reaches 80% and when it runs out (per phone, not synced). */
   budgetAlerts: boolean;
+  /** A recap of the month's spending on the 1st of the next month (per phone, not synced). */
+  monthlySummary: boolean;
   /** `YYYY-MM-DD` of the last JSON backup exported on this phone. */
   lastBackupAt: string | null;
   /** `YYYY-MM-DD` the backup reminder started counting from, used until the first backup. */

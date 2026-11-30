@@ -44,7 +44,7 @@ export default function PrivacyPage() {
         <section className="mkt-about-section">
           <h2>Data stored on your device</h2>
           <p className="mkt-about-text">
-            Everything you enter (accounts, transactions, categories, planned payments, split entries, your name, currency and settings) is kept on your device: in your browser&apos;s storage on the web, and in the app&apos;s private database on Android. The app lock PIN or password stays on the device as well, in the browser&apos;s storage or Android&apos;s secure storage. Android&apos;s automatic cloud backup is set to leave this data out.
+            Everything you enter (accounts, transactions, categories, planned payments, split entries, your name, currency and settings) is kept on your device: in your browser&apos;s storage on the web, and in the app&apos;s private database on Android. The app lock PIN or password stays on the device as well, in the browser&apos;s storage or Android&apos;s secure storage. Android&apos;s automatic cloud backup is set to leave this data out. If you add a SpendTrak widget to your phone&apos;s home screen, it shows this month&apos;s spending there, unless app lock or Hide balances is on.
           </p>
         </section>
 

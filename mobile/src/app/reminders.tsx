@@ -34,7 +34,7 @@ export default function RemindersScreen() {
   const settings = useSettings();
   if (!settings) return null;
 
-  async function toggle(key: 'dueReminders' | 'backupReminder', enabled: boolean) {
+  async function toggle(key: 'dueReminders' | 'backupReminder' | 'monthlySummary', enabled: boolean) {
     if (enabled && !(await confirmNotifications())) return;
     await updateSettings(db, { [key]: enabled } as Partial<Settings>);
   }
@@ -89,6 +89,14 @@ export default function RemindersScreen() {
           subtitle="At 9 AM on the day a planned payment is due"
           value={settings.dueReminders}
           onValueChange={(v) => toggle('dueReminders', v)}
+        />
+        <SwitchRow
+          divider
+          leading={<Icon name="chart" color={colors.primary} />}
+          title="Monthly summary"
+          subtitle="On the 1st: what you spent last month and where it went"
+          value={settings.monthlySummary}
+          onValueChange={(v) => toggle('monthlySummary', v)}
         />
         <SwitchRow
           divider

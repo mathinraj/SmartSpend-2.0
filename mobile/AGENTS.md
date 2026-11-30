@@ -126,6 +126,12 @@ src/
   - IDs come from the target (`budget_<categoryId>`, `budget_overall`), so the same budget set on two devices before they sync merges as one record. The web app (`src/utils/budgets.js`) uses the same IDs and rule.
   - Synced and backed up like other records (`budgets` in the sync file). Deleting a category deletes its budget.
   - Alerts (`src/lib/budget-alerts.ts`, run by `useBudgetAlerts` after transaction changes) fire once per budget and month at 80% and 100%. The record of what's been alerted is a device-only file. Setting a budget, and the first check on a phone, only record the current state, without notifying.
+- Monthly summary (`src/lib/monthly-summary.ts`, text in `src/lib/summary-text.ts`): one notification at 9:30 on the 1st for the month before. It's rescheduled by `useMonthlySummary` after every transaction or settings change, so it carries the final numbers. Setting `monthlySummary`, under Reminders.
+- Home-screen widgets (`react-native-android-widget`, declared in `app.json`): "QuickAdd" opens `spendtrak://transaction/new`; "ThisMonth" shows the month's spending and the overall budget.
+  - The app computes the numbers (`src/lib/widget-data.ts`), saves them to a file and redraws widgets (`useWidgetSync`, after transaction, budget or settings changes). The background handler (`src/widgets/task-handler.tsx`, registered in the root `index.ts`, which is the app's `main`) only reads that file, so it never opens the database.
+  - Amounts are hidden while app lock or Hide balances is on.
+  - Customize has buttons that ask the launcher to pin each widget.
+  - Changing widget names or sizes in `app.json` needs a prebuild.
 - Review prompt (`src/lib/review-prompt.ts`): Play builds only, after saving a new transaction, once there are 10 or more of the user's own, at most every 120 days. Don't add prompts during a task or behind a dialog.
   - Keep the privacy policy (`src/app/(marketing)/privacy/page.js` in the repo root) in step with what's sent.
 - SMS import (beta, Android only; plan and prior art in `docs/sms-import-plan.md`):

@@ -43,6 +43,7 @@ const DEFAULT_SETTINGS: Settings = {
   dueReminders: true,
   backupReminder: true,
   budgetAlerts: true,
+  monthlySummary: true,
   lastBackupAt: null,
   backupClockStart: null,
   backupFolderUri: null,

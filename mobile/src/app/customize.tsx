@@ -1,22 +1,42 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { requestPinWidget } from 'react-native-android-widget';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip, ChipGroup } from '@/components/ui/chip';
+import { Icon } from '@/components/ui/icon';
+import { ListRow } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SwitchRow } from '@/components/ui/switch-row';
+import { Text } from '@/components/ui/text';
 import { Field, Input } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
+import { useTheme } from '@/hooks/use-theme';
+import { track } from '@/lib/analytics';
 import { MASKED_AMOUNT } from '@/lib/balance-privacy';
+import { showDialog } from '@/lib/dialog';
+import { QUICK_ADD_WIDGET, THIS_MONTH_WIDGET } from '@/widgets/widgets';
+
+async function addWidget(name: string) {
+  const asked = await requestPinWidget({ widgetName: name }).catch(() => false);
+  track('widget_pin_requested', { widget: name, supported: asked });
+  if (!asked) {
+    showDialog(
+      'Add it from your home screen',
+      'Touch and hold an empty spot on your home screen, tap Widgets, find SpendTrak, and drag the widget into place.'
+    );
+  }
+}
 
 export default function CustomizeScreen() {
   const db = useSQLiteContext();
+  const colors = useTheme();
   const settings = useSettings();
   const [newApp, setNewApp] = useState('');
   if (!settings) return null;
@@ -84,6 +104,30 @@ export default function CustomizeScreen() {
           />
         </Card>
       </View>
+
+      {Platform.OS === 'android' ? (
+        <View style={styles.section}>
+          <SectionHeader title="Phone home screen widgets" />
+          <Card flush>
+            <ListRow
+              title="This month"
+              subtitle="What you've spent and your budget, with an Add button"
+              trailing={<Icon name="add" color={colors.primary} />}
+              onPress={() => addWidget(THIS_MONTH_WIDGET)}
+            />
+            <ListRow
+              divider
+              title="Quick add"
+              subtitle="Add an expense in one tap"
+              trailing={<Icon name="add" color={colors.primary} />}
+              onPress={() => addWidget(QUICK_ADD_WIDGET)}
+            />
+          </Card>
+          <Text variant="caption" tone="secondary">
+            Amounts are hidden on the widget while app lock or Hide balances is on.
+          </Text>
+        </View>
+      ) : null}
 
       <View style={styles.section}>
         <SectionHeader title="Balances" />
