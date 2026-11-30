@@ -24,6 +24,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { accountEmoji } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import {
   formatCurrency,
@@ -207,6 +208,7 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
         await updateTransaction(db, initial.id, input);
       } else {
         const id = shares.length > 0 ? await addSplitExpense(db, { ...input, deductMyShare }, shares) : await addTransaction(db, input);
+        track('transaction_added', { type, source: input.source === 'sms' ? 'sms_edited' : shares.length > 0 ? 'split' : 'manual' });
         await onSaved?.(id);
       }
       router.back();

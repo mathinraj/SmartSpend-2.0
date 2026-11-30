@@ -7,6 +7,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { buildBackup, buildTransactionsCsv, importBackup, InvalidBackupError, type ImportSummary } from '@/db/backup';
 import { buildReport } from '@/db/reports';
 import { getSettings, updateSettings } from '@/db/settings';
+import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { toDateKey, toTimeKey } from '@/lib/format';
 import { withLockSuppressed } from '@/lib/lock';
@@ -123,6 +124,7 @@ export async function runExport(db: SQLiteDatabase, format: ExportFormat, destin
       if (!saved) return;
       showDialog('Saved', `${label} saved to ${BACKUP_FOLDER}/${saved}.`, undefined, { icon: 'folder' });
     }
+    track('export_done', { format, destination });
     // Only the JSON backup can restore data, so it alone resets the backup reminder.
     if (format === 'backup') await updateSettings(db, { lastBackupAt: toDateKey(new Date()) });
   } catch (error) {
@@ -168,6 +170,7 @@ async function runImport(db: SQLiteDatabase, mode: 'replace' | 'merge') {
       throw new InvalidBackupError('Choose a SpendTrak data backup file (.json).');
     }
     const summary = await importBackup(db, data, mode);
+    track('backup_imported', { mode });
     showDialog(mode === 'replace' ? 'Backup restored' : 'Backup merged', `Added:\n${describe(summary)}`);
   } catch (error) {
     reportError('Import failed', error);

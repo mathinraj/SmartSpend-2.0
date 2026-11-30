@@ -19,6 +19,7 @@ import { addSplitEntry, addSplitOwed, deleteSplitEntry, getSplitEntry, updateSpl
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { accountEmoji } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { formatDayLabel, parseAmount, parseDateKey, sanitizeAmountInput, toDateKey } from '@/lib/format';
 import { pickDate } from '@/lib/pickers';
@@ -84,6 +85,7 @@ function SplitEntryForm({ person, initial, accounts }: SplitEntryFormProps) {
       if (initial) await updateSplitEntry(db, initial.id, fields);
       else if (type === 'split_owed') await addSplitOwed(db, { person, ...fields }, offerAccount && received ? accountId : null);
       else await addSplitEntry(db, { type, person, direction: null, transactionId: null, ...fields });
+      if (!initial) track('split_added', { type });
       router.back();
     } catch (error) {
       setSaving(false);

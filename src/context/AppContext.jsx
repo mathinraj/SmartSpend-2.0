@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext, useReducer, useEffect } from 'react';
+import { createContext, useCallback, useContext, useReducer, useEffect, useRef } from 'react';
+import { eventForAction, track } from '../utils/analytics';
 import { STORAGE_KEYS, loadFromStorage, saveToStorage } from '../utils/storage';
 import { DEFAULT_CATEGORIES, INCOME_CATEGORIES } from '../utils/categories';
 import { generateId } from '../utils/helpers';
@@ -554,7 +555,16 @@ function trackedReducer(state, action) {
 }
 
 export function AppProvider({ children }) {
-  const [state, dispatch] = useReducer(trackedReducer, null, loadInitialState);
+  const [state, baseDispatch] = useReducer(trackedReducer, null, loadInitialState);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  // Same dispatch, plus the matching anonymous usage event (see utils/analytics).
+  const dispatch = useCallback((action) => {
+    const event = eventForAction(action, stateRef.current);
+    if (event) track(...event);
+    baseDispatch(action);
+  }, []);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.SETTINGS, state.settings);

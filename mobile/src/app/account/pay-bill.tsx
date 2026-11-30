@@ -15,6 +15,7 @@ import { addTransaction } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { accountEmoji, isCreditCard } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { formatCurrency, formatDayLabel, parseAmount, parseDateKey, sanitizeAmountInput, toDateKey, toTimeKey } from '@/lib/format';
 import { pickDate } from '@/lib/pickers';
 import type { Account } from '@/types/models';
@@ -71,6 +72,7 @@ function PayBillForm({ card, sources }: { card: Account; sources: Account[] }) {
       sourceRef: null,
       paymentApp: null,
     });
+    track('card_bill_paid');
     router.back();
   }
 

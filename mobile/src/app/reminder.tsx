@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Field, TextField } from '@/components/ui/text-field';
 import { DEFAULT_REMINDER, updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
+import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { formatTime, fromDateTimeKeys, toDateKey, toTimeKey } from '@/lib/format';
 import { generateId } from '@/lib/id';
@@ -63,6 +64,7 @@ function ReminderForm({ settings, initial }: { settings: Settings; initial?: Cus
       ? settings.reminders.map((r) => (r.id === initial.id ? reminder : r))
       : [...settings.reminders, reminder];
     await updateSettings(db, { reminders });
+    if (!initial) track('reminder_set');
     router.back();
   }
 

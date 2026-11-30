@@ -7,6 +7,7 @@ import { Avatar, ListRow } from '@/components/ui/list-row';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { markPlannedPaid } from '@/db/planned';
+import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency } from '@/lib/format';
 import { daysUntil, dueLabel, frequencyLabel } from '@/lib/planned';
@@ -19,7 +20,13 @@ export function confirmMarkPaid(db: SQLiteDatabase, payment: PlannedPaymentListI
     : `No account is linked, so no expense will be logged.`;
   showDialog(`Mark ${payment.name} as paid?`, message, [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Mark paid', onPress: () => markPlannedPaid(db, payment.id) },
+    {
+      text: 'Mark paid',
+      onPress: () => {
+        track('planned_payment_paid');
+        void markPlannedPaid(db, payment.id);
+      },
+    },
   ]);
 }
 

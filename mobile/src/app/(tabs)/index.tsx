@@ -19,7 +19,7 @@ import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
 import { listPlanned } from '@/db/planned';
-import { loadSampleData } from '@/db/sample-data';
+import { loadSample } from '@/lib/analytics';
 import { countPendingSms } from '@/db/sms';
 import { getPersonBalances } from '@/db/splits';
 import { getSyncState } from '@/db/sync';
@@ -194,7 +194,7 @@ export default function HomeScreen() {
                   label="Load sample data"
                   icon="sparkles"
                   variant="secondary"
-                  onPress={() => loadSampleData(db)}
+                  onPress={() => loadSample(db, 'home')}
                 />
               </>
             }

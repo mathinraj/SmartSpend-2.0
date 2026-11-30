@@ -13,6 +13,7 @@ import { updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog } from '@/lib/dialog';
+import { track } from '@/lib/analytics';
 import { authenticateWithBiometrics, biometricsAvailable } from '@/lib/lock';
 
 const TIMEOUTS = [
@@ -68,6 +69,7 @@ export default function SecurityScreen() {
     // Confirm the user can actually pass the prompt before relying on it.
     if (enabled && !(await authenticateWithBiometrics())) return;
     await updateSettings(db, { lockBiometric: enabled });
+    if (enabled) track('fingerprint_enabled');
   }
 
   return (

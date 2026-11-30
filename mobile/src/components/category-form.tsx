@@ -23,6 +23,7 @@ import {
 } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { generateId } from '@/lib/id';
 import type { Category, CategoryKind } from '@/types/models';
@@ -115,7 +116,10 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
     };
     try {
       if (initial) await updateCategory(db, initial.id, input);
-      else await createCategory(db, kind, input);
+      else {
+        await createCategory(db, kind, input);
+        track('category_added', { kind });
+      }
       router.back();
     } catch (error) {
       setSaving(false);

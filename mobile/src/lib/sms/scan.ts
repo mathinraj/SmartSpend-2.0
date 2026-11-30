@@ -4,6 +4,8 @@ import { PermissionsAndroid, Platform } from 'react-native';
 
 import { getSettings, updateSettings } from '@/db/settings';
 import { getSmsState, pruneSms, setSmsState } from '@/db/sms';
+import { track } from '@/lib/analytics';
+import { bucket } from '@/lib/analytics-core';
 import { withLockSuppressed } from '@/lib/lock';
 import { autoAddReady, ingestMessages, reparseStored, type IngestResult } from '@/lib/sms/ingest';
 import { SmsReader } from '@/lib/sms/native';
@@ -45,11 +47,13 @@ export async function enableSmsImport(db: SQLiteDatabase, days: number) {
   await updateSettings(db, { smsImportEnabled: true });
   const settings = await getSettings(db);
   configureSmsAlerts(true, settings.smsNotify);
+  track('sms_import_enabled', { days });
 }
 
 export async function disableSmsImport(db: SQLiteDatabase) {
   await updateSettings(db, { smsImportEnabled: false });
   configureSmsAlerts(false, false);
+  track('sms_import_disabled');
 }
 
 let running: Promise<IngestResult | null> | null = null;
@@ -75,7 +79,7 @@ async function runScan(db: SQLiteDatabase): Promise<IngestResult | null> {
   const importFrom = Number((await getSmsState(db, 'importFrom')) ?? 0);
   // Re-read the last day each time: messages can land in the inbox a little out of order.
   let since = lastScan > 0 ? lastScan - DAY : importFrom || Date.now() - 7 * DAY;
-  const total: IngestResult = { pending: 0, autoAdded: 0 };
+  const total: IngestResult = { pending: 0, autoAdded: 0, senders: {} };
   let newest = lastScan;
   for (let page = 0; page < MAX_PAGES; page++) {
     const messages = await SmsReader.readInbox(since, PAGE);
@@ -83,6 +87,11 @@ async function runScan(db: SQLiteDatabase): Promise<IngestResult | null> {
     const result = await ingestMessages(db, messages, { ignoredSenders: settings.smsIgnoredSenders, autoAdd: settings.smsAutoAdd });
     total.pending += result.pending;
     total.autoAdded += result.autoAdded;
+    for (const [code, c] of Object.entries(result.senders)) {
+      total.senders[code] ??= { parsed: 0, unparsed: 0 };
+      total.senders[code].parsed += c.parsed;
+      total.senders[code].unparsed += c.unparsed;
+    }
     newest = Math.max(newest, messages[messages.length - 1].date);
     if (messages.length < PAGE) break;
     since = messages[messages.length - 1].date;
@@ -91,5 +100,14 @@ async function runScan(db: SQLiteDatabase): Promise<IngestResult | null> {
   total.autoAdded += await autoAddReady(db);
   await setSmsState(db, 'lastScanAt', String(Math.max(newest, Date.now() - DAY)));
   await pruneSms(db);
+  trackScan(total);
   return total;
+}
+
+/** One summary per scan, plus parse counts per bank (sender codes aren't personal; message counts only). */
+function trackScan(total: IngestResult) {
+  const senders = Object.entries(total.senders);
+  if (senders.length === 0 && total.autoAdded === 0) return;
+  track('sms_scanned', { new_pending: bucket(total.pending), auto_added: bucket(total.autoAdded), senders: bucket(senders.length) });
+  for (const [code, c] of senders) track('sms_sender_stats', { sender_code: code, parsed: c.parsed, unparsed: c.unparsed });
 }

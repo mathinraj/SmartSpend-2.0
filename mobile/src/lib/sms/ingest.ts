@@ -38,15 +38,17 @@ export interface IngestResult {
   /** New items waiting in the review list. */
   pending: number;
   autoAdded: number;
+  /** Newly read bank messages per sender code (DLT header such as `HDFCBK`), for the parse-rate analytics. */
+  senders: Record<string, { parsed: number; unparsed: number }>;
 }
 
 /** Stores and parses inbox messages (oldest first), skipping ones already seen. */
 export async function ingestMessages(db: SQLiteDatabase, messages: InboxSms[], options: IngestOptions): Promise<IngestResult> {
-  const result: IngestResult = { pending: 0, autoAdded: 0 };
+  const result: IngestResult = { pending: 0, autoAdded: 0, senders: {} };
   const known = await knownSmsIds(db, messages.map((m) => m.id));
   for (const sms of messages) {
     if (known.has(sms.id)) continue;
-    const id = await ingestOne(db, sms, options);
+    const id = await ingestOne(db, sms, options, result.senders);
     if (!id) continue;
     const stored = await getSmsMessage(db, id);
     if (stored?.status !== 'pending') continue;
@@ -56,14 +58,25 @@ export async function ingestMessages(db: SQLiteDatabase, messages: InboxSms[], o
   return result;
 }
 
-async function ingestOne(db: SQLiteDatabase, sms: InboxSms, options: IngestOptions): Promise<string | null> {
+async function ingestOne(
+  db: SQLiteDatabase,
+  sms: InboxSms,
+  options: IngestOptions,
+  senders: IngestResult['senders']
+): Promise<string | null> {
   const senderCode = parseSender(sms.address)?.code ?? null;
+  const count = (kind: 'parsed' | 'unparsed') => {
+    if (!senderCode) return;
+    senders[senderCode] ??= { parsed: 0, unparsed: 0 };
+    senders[senderCode][kind] += 1;
+  };
   const base = { smsId: sms.id, sender: sms.address, senderCode, receivedAt: sms.date, parserVersion: SMS_PARSER_VERSION, dupScore: null, duplicateOf: null };
 
   if (senderCode && options.ignoredSenders.includes(senderCode)) {
     return insertSmsMessage(db, { ...base, key: `sms:${sms.id}`, body: null, result: 'ignored', reason: 'ignored-sender', parsed: null, confidence: null, status: 'ignored' });
   }
   const parse = parseSms({ sender: sms.address, body: sms.body, receivedAt: sms.date });
+  if (parse.kind !== 'ignored') count(parse.kind);
   if (parse.kind === 'ignored') {
     return insertSmsMessage(db, { ...base, key: `sms:${sms.id}`, body: null, result: 'ignored', reason: parse.reason, parsed: null, confidence: null, status: 'ignored' });
   }

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,6 +20,7 @@ import { getRunningBalances, listTransactions, type SearchField } from '@/db/tra
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { track } from '@/lib/analytics';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
 import { formatCurrency, formatDayLabel } from '@/lib/format';
 import {
@@ -118,6 +119,12 @@ export default function HistoryScreen() {
   const filters = useHistoryFilters();
   const [search, setSearch] = useState('');
   const [searchField, setSearchField] = useState<SearchField>('all');
+  // One `search_used` each time a search starts (never what was searched for).
+  const searching = search.trim() !== '';
+  useEffect(() => {
+    if (searching) track('search_used', { field: searchField });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a search starts, not per field change
+  }, [searching]);
   const [type, setType] = useState<TypeFilter>('all');
   const [showCalendar, setShowCalendar] = useState(false);
   const [showRunning, setShowRunning] = useState(false);

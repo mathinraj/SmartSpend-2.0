@@ -17,7 +17,7 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Radius, Spacing } from '@/constants/theme';
 import { listAccounts, setAccountOrder } from '@/db/accounts';
-import { loadSampleData } from '@/db/sample-data';
+import { loadSample } from '@/lib/analytics';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -145,7 +145,7 @@ export default function AccountsScreen() {
                   label="Load sample data"
                   icon="sparkles"
                   variant="secondary"
-                  onPress={() => loadSampleData(db)}
+                  onPress={() => loadSample(db, 'accounts')}
                 />
               </>
             }

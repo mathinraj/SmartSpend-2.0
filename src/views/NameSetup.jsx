@@ -2,11 +2,18 @@
 
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { analyticsAvailable, isAnalyticsOptedOut, setAnalyticsOptOut } from '../utils/analytics';
 import './NameSetup.css';
 
 export default function NameSetup() {
   const { dispatch } = useApp();
   const [name, setName] = useState('');
+  const [optedOut, setOptedOut] = useState(() => isAnalyticsOptedOut());
+
+  function handleOptOut() {
+    setAnalyticsOptOut(true);
+    setOptedOut(true);
+  }
 
   function handleContinue() {
     const trimmed = name.trim();
@@ -62,6 +69,19 @@ export default function NameSetup() {
             Skip for now
           </button>
         </div>
+
+        {analyticsAvailable() && (
+          <p className="name-analytics-note">
+            {optedOut ? (
+              <>Usage sharing is off. You can turn it on in Preferences.</>
+            ) : (
+              <>
+                SpendTrak shares anonymous feature usage to improve the app. Never amounts, names or messages.{' '}
+                <button type="button" className="name-analytics-off" onClick={handleOptOut}>Don&apos;t share</button>
+              </>
+            )}
+          </p>
+        )}
       </div>
     </div>
   );

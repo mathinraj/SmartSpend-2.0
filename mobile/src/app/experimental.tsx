@@ -11,10 +11,11 @@ import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { hasSampleData, loadSampleData, removeSampleData } from '@/db/sample-data';
+import { hasSampleData, removeSampleData } from '@/db/sample-data';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { loadSample, track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { smsImportAvailable } from '@/lib/sms/scan';
 
@@ -28,7 +29,14 @@ export default function ExperimentalScreen() {
   function confirmRemoveSample() {
     showDialog('Remove sample data?', 'The demo accounts, transactions, planned payments, and split entries will be deleted. Your own data stays.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => removeSampleData(db) },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          track('sample_data', { action: 'removed' });
+          void removeSampleData(db);
+        },
+      },
     ]);
   }
 
@@ -49,7 +57,7 @@ export default function ExperimentalScreen() {
         {sampleLoaded ? (
           <Button label="Remove sample data" icon="delete" variant="secondary" size="small" onPress={confirmRemoveSample} />
         ) : (
-          <Button label="Load sample data" icon="sparkles" size="small" onPress={() => loadSampleData(db)} />
+          <Button label="Load sample data" icon="sparkles" size="small" onPress={() => loadSample(db, 'experimental')} />
         )}
       </Card>
 

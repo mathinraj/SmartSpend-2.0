@@ -26,6 +26,7 @@ import {
   updateFile,
   type DriveFile,
 } from '@/lib/google-drive';
+import { adoptAnalyticsIdentity, analyticsIdentity } from '@/lib/analytics';
 import { InvalidBackupError, parseSyncFile, snapshotToFile, syncClients, type Snapshot } from '@/lib/sync-format';
 
 const SYNC_FILE = 'spendtrak-sync.json.gz';
@@ -166,9 +167,10 @@ function hashString(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-function readFile(data: Uint8Array, compressed: boolean): { snapshot: Snapshot; clients: string[] } {
+function readFile(data: Uint8Array, compressed: boolean): { snapshot: Snapshot; clients: string[]; analyticsId: unknown } {
   const raw: unknown = JSON.parse(strFromU8(compressed ? gunzipSync(data) : data));
-  return { snapshot: parseSyncFile(raw), clients: syncClients(raw) };
+  const analyticsId = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)._analyticsId : undefined;
+  return { snapshot: parseSyncFile(raw), clients: syncClients(raw), analyticsId };
 }
 
 /** Copies of this phone's data from just before a sync merged something in, newest first. */
@@ -224,7 +226,7 @@ async function runSync(db: SQLiteDatabase, manual: boolean) {
     const legacy = files.find((f) => f.name === LEGACY_FILE);
 
     // Read everything before changing anything, so an unreadable file leaves the data untouched.
-    const incoming: { snapshot: Snapshot; clients: string[] }[] = [];
+    const incoming: ReturnType<typeof readFile>[] = [];
     if (main && main.version !== state.remoteVersion) incoming.push(readFile(await drive((t) => downloadFile(t, main.id)), true));
     if (legacy && (!state.lastSyncAt || legacy.modifiedTime > state.lastSyncAt)) {
       incoming.push(readFile(await drive((t) => downloadFile(t, legacy.id)), false));
@@ -232,8 +234,9 @@ async function runSync(db: SQLiteDatabase, manual: boolean) {
     for (const [i, remote] of incoming.entries()) await mergeRemote(db, remote.snapshot, i === 0 && !state.lastSyncAt);
     // Carried in the file so the web app knows this person uses the Android app (it hides its "Get the app" card).
     const clients = [...new Set([...state.clients, ...incoming.flatMap((f) => f.clients), 'android'])];
+    for (const f of incoming) adoptAnalyticsIdentity(f.analyticsId);
 
-    const file = snapshotToFile(await readSnapshot(db), { appVersion: APP_VERSION, exportedAt: '', clients });
+    const file = snapshotToFile(await readSnapshot(db), { appVersion: APP_VERSION, exportedAt: '', clients, analyticsId: analyticsIdentity() });
     const hash = hashString(JSON.stringify(file));
     let { snapshotDate } = state;
     let fileId = main?.id ?? null;

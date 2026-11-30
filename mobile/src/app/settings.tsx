@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
 import { ActivityIndicator, Image, Linking, StyleSheet, View } from 'react-native';
 
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -10,6 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { ListRow } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
+import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { getCurrency } from '@/constants/currencies';
 import { CONTRIBUTE_URL, DEVELOPER } from '@/constants/developer';
@@ -21,6 +23,7 @@ import { getSyncState } from '@/db/sync';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { analyticsAvailable, isAnalyticsOptedOut, setAnalyticsOptOut } from '@/lib/analytics';
 import { exportWithPrompt, importBackupWithPrompt } from '@/lib/backup-actions';
 import { showDialog } from '@/lib/dialog';
 import { disconnectDrive, useSyncStatus } from '@/lib/drive-sync';
@@ -51,6 +54,7 @@ export default function SettingsScreen() {
   const colors = useTheme();
   const settings = useSettings();
   const sampleLoaded = useDbQuery(hasSampleData, ['accounts']);
+  const [analyticsOff, setAnalyticsOff] = useState(isAnalyticsOptedOut);
   const syncState = useDbQuery(getSyncState, ['sync_state']);
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
   const syncStatus = useSyncStatus();
@@ -191,6 +195,19 @@ export default function SettingsScreen() {
           }
           onPress={() => router.push('/reminders')}
         />
+        {analyticsAvailable ? (
+          <SwitchRow
+            divider
+            leading={<Icon name="chart" color={colors.primary} />}
+            title="Share anonymous usage"
+            subtitle="Which features are used and rough counts. Never amounts, names, notes or messages."
+            value={!analyticsOff}
+            onValueChange={(on) => {
+              setAnalyticsOptOut(!on);
+              setAnalyticsOff(!on);
+            }}
+          />
+        ) : null}
       </Card>
 
       <SectionHeader title="Backup" />

@@ -16,6 +16,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { openAccountAnalytics, openAccountHistory } from '@/lib/account-links';
+import { track } from '@/lib/analytics';
 import { ACCOUNT_SUBTYPES, ACCOUNT_TYPE_OPTIONS, CUSTOM_TYPE_ICONS, accountEmoji, isCreditCard } from '@/lib/accounts';
 import { showDialog } from '@/lib/dialog';
 import { parseAmount, sanitizeAmountInput } from '@/lib/format';
@@ -136,7 +137,10 @@ export function AccountForm({ initial }: AccountFormProps) {
     };
     try {
       if (initial) await updateAccount(db, initial.id, input);
-      else await createAccount(db, input);
+      else {
+        await createAccount(db, input);
+        track('account_added', { type: input.type });
+      }
       router.back();
     } catch (error) {
       setSaving(false);

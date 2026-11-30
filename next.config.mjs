@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Analytics goes through our own domain so ad blockers don't drop it (see src/utils/analytics.js).
+  async rewrites() {
+    return [{ source: '/ingest/:path*', destination: 'https://eu.i.posthog.com/:path*' }];
+  },
+  skipTrailingSlashRedirect: true,
   images: {
     // AVIF first (much smaller for the phone screenshots), WebP for browsers without it.
     formats: ['image/avif', 'image/webp'],

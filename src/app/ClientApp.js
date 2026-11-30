@@ -6,6 +6,7 @@ import { AppProvider, useApp } from '../context/AppContext';
 import { useIsDesktop } from '../hooks/useMediaQuery';
 import { useReminder } from '../hooks/useReminder';
 import { useDriveAutoSync } from '../hooks/useDriveSync';
+import { useAppAnalytics } from '../hooks/useAppAnalytics';
 import { getCurrencySymbol } from '../utils/currencies';
 import { LOCK_KEY } from '../utils/appLock';
 import { ToastProvider } from '../components/Toast';
@@ -246,6 +247,7 @@ function AppShell({ children }) {
   // Finishing onboarding always lands on Home, whatever URL it started from (e.g. after a reset in Preferences).
   const router = useRouter();
   const pathname = usePathname();
+  useAppAnalytics(state, pathname);
   const prevOnboardStep = useRef(state.settings.onboardStep);
   useEffect(() => {
     const prev = prevOnboardStep.current;

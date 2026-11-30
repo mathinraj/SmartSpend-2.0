@@ -22,6 +22,7 @@ import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
 import { accountEmoji } from '@/lib/accounts';
 import { showDialog } from '@/lib/dialog';
+import { track } from '@/lib/analytics';
 import { formatCurrency, formatShortDate, formatTime } from '@/lib/format';
 import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
 import type { SmsReviewItem } from '@/lib/sms/review';
@@ -67,16 +68,22 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
     router.push({ pathname: '/sms/report', params: { id: message.id } });
   }
 
+  function dismiss() {
+    track('sms_review_action', { action: 'dismissed' });
+    return dismissSms(db, message.id);
+  }
+
   function more() {
     const code = message.senderCode;
     showDialog('This message', undefined, [
-      { text: 'Ignore it', onPress: () => void run(() => dismissSms(db, message.id)) },
+      { text: 'Ignore it', onPress: () => void run(() => dismiss()) },
       ...(code
         ? [
             {
               text: `Always ignore ${code}`,
               onPress: () =>
                 void run(async () => {
+                  track('sms_review_action', { action: 'ignored_sender' });
                   await updateSettings(db, { smsIgnoredSenders: [...new Set([...settings.smsIgnoredSenders, code])] });
                   await dismissSmsFromSender(db, code);
                 }),
@@ -111,7 +118,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
             })} />
           </View>
           <Button label="Report" variant="secondary" size="small" onPress={report} />
-          <Button label="Ignore" variant="secondary" size="small" onPress={() => run(() => dismissSms(db, message.id))} />
+          <Button label="Ignore" variant="secondary" size="small" onPress={() => run(() => dismiss())} />
         </View>
       </Card>
     );
@@ -299,12 +306,21 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
                 onPress={() => run(async () => {
                   if (!choice) return;
                   await addSmsTransaction(db, message.id, choice);
+                  track('sms_review_action', { action: 'added' });
                   // Others from the same payee or account may now be ready to add by themselves.
                   await autoAddReady(db);
                 })}
               />
             </View>
-            <Button label="Edit" variant="secondary" size="small" onPress={() => router.push({ pathname: '/transaction/new', params: { sms: message.id } })} />
+            <Button
+              label="Edit"
+              variant="secondary"
+              size="small"
+              onPress={() => {
+                track('sms_review_action', { action: 'edited' });
+                router.push({ pathname: '/transaction/new', params: { sms: message.id } });
+              }}
+            />
           </>
         )}
         <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={8} onPress={more} style={[styles.more, { backgroundColor: colors.cardMuted }]}>

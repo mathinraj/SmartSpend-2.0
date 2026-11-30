@@ -19,6 +19,7 @@ import {
   removeBiometric,
 } from '../utils/appLock';
 import { getTouchLockStore, TOUCHLOCK_URL } from '../utils/touchLock';
+import { analyticsAvailable, isAnalyticsOptedOut, setAnalyticsOptOut, track } from '../utils/analytics';
 import { CURRENCIES, formatCurrencyPlain } from '../utils/currencies';
 import { exportToPDF, exportToXLSX } from '../utils/exportUtils';
 import * as gDrive from '../utils/googleDrive';
@@ -193,6 +194,7 @@ export default function Preferences() {
     URL.revokeObjectURL(url);
     localStorage.setItem('spendtraq_last_backup_reminder', Date.now().toString());
     toast('Backup exported as JSON', 'success');
+    track('export_done', { format: 'json' });
   }
 
   function handleExportCSV() {
@@ -233,6 +235,7 @@ export default function Preferences() {
     a.click();
     URL.revokeObjectURL(url);
     toast('Transactions exported as CSV', 'success');
+    track('export_done', { format: 'csv' });
   }
 
   function handleExportPDF() {
@@ -279,6 +282,7 @@ export default function Preferences() {
     exportToPDF({ title: 'SpendTrak — Data Export', subtitle: `${accounts.length} accounts · ${transactions.length} transactions`, tables, filename: `spendtrak-export-${new Date().toISOString().slice(0, 10)}.pdf` });
     localStorage.setItem('spendtraq_last_backup_reminder', Date.now().toString());
     toast('Exported as PDF', 'success');
+    track('export_done', { format: 'pdf' });
   }
 
   function handleExportXLSX() {
@@ -321,6 +325,7 @@ export default function Preferences() {
     exportToXLSX({ sheets, filename: `spendtrak-export-${new Date().toISOString().slice(0, 10)}.xlsx` });
     localStorage.setItem('spendtraq_last_backup_reminder', Date.now().toString());
     toast('Exported as XLSX', 'success');
+    track('export_done', { format: 'xlsx' });
   }
 
   function triggerImport(mode) {
@@ -512,6 +517,7 @@ export default function Preferences() {
 
   const hasAppLock = typeof window !== 'undefined' && !!localStorage.getItem(LOCK_KEY);
   const currentLockType = typeof window !== 'undefined' ? (localStorage.getItem(LOCK_TYPE_KEY) || 'pin') : 'pin';
+  const [analyticsOff, setAnalyticsOff] = useState(() => isAnalyticsOptedOut());
   const [bioAvailable, setBioAvailable] = useState(null);
   const [bioEnabled, setBioEnabled] = useState(false);
   const [bioBusy, setBioBusy] = useState(false);
@@ -533,6 +539,7 @@ export default function Preferences() {
       await registerBiometric(settings.profileName);
       setBioEnabled(true);
       toast('Fingerprint unlock is on', 'success');
+      track('fingerprint_enabled');
     } catch (err) {
       toast(err?.name === 'NotAllowedError' ? 'Fingerprint setup was cancelled' : 'Could not set up fingerprint on this device', 'error');
     }
@@ -1077,6 +1084,16 @@ export default function Preferences() {
                   value={settings.appLockTimeout ?? 30}
                   onChange={(v) => updatePref('appLockTimeout', parseInt(v))}
                   options={[[0, 'Immediately'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']]}
+                />
+              )}
+
+              {analyticsAvailable() && (
+                <ToggleRow
+                  icon="fa-chart-simple"
+                  label="Share anonymous usage"
+                  desc="Which features are used and rough counts, to improve SpendTrak. Never amounts, names, notes or messages."
+                  checked={!analyticsOff}
+                  onChange={(on) => { setAnalyticsOptOut(!on); setAnalyticsOff(!on); }}
                 />
               )}
             </div>

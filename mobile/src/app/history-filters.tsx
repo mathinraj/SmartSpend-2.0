@@ -13,6 +13,7 @@ import { listCategories } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { accountEmoji } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { formatDayLabel, parseAmount, parseDateKey, sanitizeAmountInput, toDateKey } from '@/lib/format';
 import { activeFilterCount, setHistoryFilters, useHistoryFilters, type HistoryFilters } from '@/lib/history-filters';
 import { pickDate } from '@/lib/pickers';
@@ -64,6 +65,13 @@ export default function HistoryFiltersScreen() {
   function apply() {
     if (problem) return;
     setHistoryFilters(draft);
+    const kinds = [
+      draft.categoryIds.length > 0 && 'category',
+      draft.accountIds.length > 0 && 'account',
+      (draft.from !== null || draft.to !== null) && 'date',
+      (draft.minAmount !== null || draft.maxAmount !== null) && 'amount',
+    ].filter((k): k is string => !!k);
+    if (kinds.length > 0) track('filter_used', { filter_kinds: kinds.join(',') });
     router.back();
   }
 

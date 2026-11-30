@@ -10,6 +10,7 @@ import { DialogHost } from '@/components/dialog-host';
 import { LaunchAnimation } from '@/components/launch-animation';
 import { LockGate } from '@/components/lock-gate';
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/db';
+import { useAppAnalytics } from '@/hooks/use-app-analytics';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useDriveSync } from '@/hooks/use-drive-sync';
 import { useReminderSync } from '@/hooks/use-reminder-sync';
@@ -69,6 +70,7 @@ function AppStack({ settings }: { settings: Settings }) {
   useDriveSync();
   useUpdateCheck();
   useSmsImport(settings);
+  useAppAnalytics(settings);
 
   useEffect(() => {
     Appearance.setColorScheme(settings.theme === 'system' ? 'auto' : settings.theme);

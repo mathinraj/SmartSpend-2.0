@@ -14,6 +14,7 @@ import { getPersonBalance, recordSettlement } from '@/db/splits';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { accountEmoji } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { parseAmount, sanitizeAmountInput } from '@/lib/format';
 import type { Account } from '@/types/models';
 
@@ -47,6 +48,7 @@ function SettleForm({ person, balance, accounts }: { person: string; balance: nu
       note: note.trim() || null,
       accountId: recordInAccount ? accountId : null,
     });
+    track('split_settled', { direction });
     router.back();
   }
 

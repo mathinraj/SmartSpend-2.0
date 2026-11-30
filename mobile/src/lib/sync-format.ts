@@ -114,7 +114,10 @@ export function syncClients(file: unknown): string[] {
 }
 
 /** The file for a snapshot. `exportedAt` is left out of change detection by callers. */
-export function snapshotToFile(s: Snapshot, meta: { appVersion: string; exportedAt: string; clients?: string[] }) {
+export function snapshotToFile(
+  s: Snapshot,
+  meta: { appVersion: string; exportedAt: string; clients?: string[]; analyticsId?: { id: string; since: string } | null }
+) {
   const { tables } = s;
   const subcategories = (categoryId: string) =>
     tables.subcategories
@@ -141,6 +144,8 @@ export function snapshotToFile(s: Snapshot, meta: { appVersion: string; exported
     _format: SYNC_FORMAT,
     _source: 'android',
     _clients: [...new Set([...(meta.clients ?? []), 'android'])].sort(),
+    // Anonymous usage-analytics ID shared by this person's devices: { id, since }. The oldest wins.
+    ...(meta.analyticsId ? { _analyticsId: meta.analyticsId } : {}),
     _exportedAt: meta.exportedAt,
     settingsUpdatedAt: s.settingsUpdatedAt,
     settings: { ...s.settings, splitEnabled: true, plannedEnabled: true },

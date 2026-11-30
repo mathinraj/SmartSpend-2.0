@@ -16,6 +16,7 @@ import { getSyncState } from '@/db/sync';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog } from '@/lib/dialog';
+import { track } from '@/lib/analytics';
 import { connectDrive, deleteDriveData, disconnectDrive, setSyncMode, syncNow, useSyncStatus } from '@/lib/drive-sync';
 import { describeSync } from '@/lib/sync-status';
 
@@ -29,7 +30,7 @@ export default function DriveScreen() {
   async function connect() {
     setBusy(true);
     try {
-      await connectDrive(db);
+      if (await connectDrive(db)) track('drive_sync_enabled');
     } catch (error) {
       showDialog("Couldn't connect to Google", error instanceof Error ? error.message : String(error));
     } finally {

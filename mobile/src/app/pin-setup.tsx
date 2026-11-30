@@ -10,6 +10,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { track } from '@/lib/analytics';
 import { savePin } from '@/lib/lock';
 
 const MIN_PASSWORD_LENGTH = 4;
@@ -39,6 +40,7 @@ function PinSetup() {
     }
     await savePin(pin);
     await updateSettings(db, { lockEnabled: true, lockType: 'pin' });
+    track('app_lock_enabled', { lock_type: 'pin' });
     router.back();
   }
 
@@ -74,6 +76,7 @@ function PasswordSetup() {
     setSaving(true);
     await savePin(password);
     await updateSettings(db, { lockEnabled: true, lockType: 'password' });
+    track('app_lock_enabled', { lock_type: 'password' });
     router.back();
   }
 

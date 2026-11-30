@@ -96,7 +96,7 @@ export function syncClients(file) {
 }
 
 /** The file for a snapshot, in the same shape the Android app writes. */
-export function snapshotToFile(snapshot, { appVersion, exportedAt, clients = [] }) {
+export function snapshotToFile(snapshot, { appVersion, exportedAt, clients = [], analyticsId = null }) {
   const { tables } = snapshot;
   const byOrder = (a, b) => a.sortOrder - b.sortOrder;
   const subcategories = (categoryId) =>
@@ -112,6 +112,8 @@ export function snapshotToFile(snapshot, { appVersion, exportedAt, clients = [] 
     _format: SYNC_FORMAT,
     _source: 'web',
     _clients: [...new Set([...clients, 'web'])].sort(),
+    // Anonymous usage-analytics ID shared by this person's devices: { id, since }. The oldest wins.
+    ...(analyticsId ? { _analyticsId: analyticsId } : {}),
     _exportedAt: exportedAt,
     settingsUpdatedAt: snapshot.settingsUpdatedAt,
     settings: { ...snapshot.settings, splitEnabled: true, plannedEnabled: true },

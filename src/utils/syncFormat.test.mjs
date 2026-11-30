@@ -32,6 +32,15 @@ describe('apps that use the sync file', () => {
     assert.deepEqual(syncClients({ _clients: ['web'] }), ['web']);
     assert.deepEqual(syncClients(null), []);
   });
+
+  test('the shared analytics ID travels through both apps', () => {
+    const analyticsId = { id: '019a0000-0000-7000-8000-000000000001', since: '2026-11-01T00:00:00.000Z' };
+    const fromWeb = snapshotToFile(stateToSnapshot(webState()), { appVersion: 't', exportedAt: '', analyticsId });
+    assert.deepEqual(fromWeb._analyticsId, analyticsId);
+    const fromPhone = androidFile(parseSyncFile(fromWeb), { appVersion: 't', exportedAt: '', analyticsId: fromWeb._analyticsId });
+    assert.deepEqual(fromPhone._analyticsId, analyticsId);
+    assert.equal('_analyticsId' in snapshotToFile(stateToSnapshot(webState()), { appVersion: 't', exportedAt: '' }), false);
+  });
 });
 
 const T1 = '2026-11-01T10:00:00.000Z';

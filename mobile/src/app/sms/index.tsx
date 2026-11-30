@@ -15,6 +15,8 @@ import { listCategories } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { showDialog } from '@/lib/dialog';
+import { track } from '@/lib/analytics';
+import { bucket } from '@/lib/analytics-core';
 import { addAllReady, loadSmsReview } from '@/lib/sms/review';
 import { scanSmsInbox } from '@/lib/sms/scan';
 
@@ -51,6 +53,7 @@ export default function SmsReviewScreen() {
     setAdding(true);
     try {
       await addAllReady(db, items!);
+      track('sms_review_action', { action: 'added_all', count: bucket(ready.length) });
     } catch (error) {
       showDialog('Some items could not be added', error instanceof Error ? error.message : String(error));
     } finally {

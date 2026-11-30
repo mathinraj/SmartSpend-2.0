@@ -12,6 +12,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { analyticsAvailable, isAnalyticsOptedOut, setAnalyticsOptOut, track } from '@/lib/analytics';
 
 type Step = 'welcome' | 'name' | 'currency';
 
@@ -43,7 +44,19 @@ export default function OnboardingScreen() {
 
   // Finishing flips the `onboarded` guard in the root layout, which swaps this screen for the tabs.
   function finish() {
+    track('onboarding_done', { currency });
     updateSettings(db, { profileName: name.trim() || null, currency, onboarded: true });
+  }
+
+  function toCurrency() {
+    track('onboarding_step', { step: name.trim() ? 'name' : 'name_skipped' });
+    setStep('currency');
+  }
+
+  const [optedOut, setOptedOut] = useState(isAnalyticsOptedOut);
+  function optOut() {
+    setAnalyticsOptOut(true);
+    setOptedOut(true);
   }
 
   if (step === 'welcome') {
@@ -76,7 +89,29 @@ export default function OnboardingScreen() {
             </View>
           ))}
         </Card>
-        <Button label="Get started" onPress={() => setStep('name')} />
+        <View style={styles.start}>
+          <Button
+            label="Get started"
+            onPress={() => {
+              track('onboarding_step', { step: 'started' });
+              setStep('name');
+            }}
+          />
+          {analyticsAvailable ? (
+            <Text variant="caption" tone="secondary" style={styles.center}>
+              {optedOut ? (
+                'Usage sharing is off. You can turn it on in Settings.'
+              ) : (
+                <>
+                  SpendTrak shares anonymous feature usage to improve the app. Never amounts, names or messages.{' '}
+                  <Text variant="caption" tone="primary" style={styles.link} onPress={optOut} accessibilityRole="button">
+                    Don&apos;t share
+                  </Text>
+                </>
+              )}
+            </Text>
+          ) : null}
+        </View>
       </ScrollView>
     );
   }
@@ -84,7 +119,7 @@ export default function OnboardingScreen() {
   if (step === 'name') {
     return (
       <View style={[styles.flex, { paddingTop: insets.top }]}>
-        <FormScreen footer={<Button label={name.trim() ? 'Continue' : 'Skip'} onPress={() => setStep('currency')} />}>
+        <FormScreen footer={<Button label={name.trim() ? 'Continue' : 'Skip'} onPress={toCurrency} />}>
           <StepHeader step={1} title="What should we call you?" subtitle="Used for your greeting on the Home screen." />
           <TextField
             label="Your name"
@@ -94,7 +129,7 @@ export default function OnboardingScreen() {
             autoFocus
             maxLength={40}
             returnKeyType="next"
-            onSubmitEditing={() => setStep('currency')}
+            onSubmitEditing={toCurrency}
           />
         </FormScreen>
       </View>
@@ -136,6 +171,13 @@ const styles = StyleSheet.create({
   },
   center: {
     textAlign: 'center',
+  },
+  start: {
+    gap: Spacing.md,
+  },
+  link: {
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   welcome: {
     flexGrow: 1,

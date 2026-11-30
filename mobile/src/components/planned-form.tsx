@@ -17,6 +17,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { accountEmoji } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { formatLongDate, parseAmount, parseDateKey, sanitizeAmountInput, toDateKey } from '@/lib/format';
 import { ensureNotificationPermission } from '@/lib/notifications';
@@ -68,7 +69,10 @@ export function PlannedForm({ initial }: PlannedFormProps) {
     };
     try {
       if (initial) await updatePlanned(db, initial.id, input);
-      else await createPlanned(db, input);
+      else {
+        await createPlanned(db, input);
+        track('planned_payment_added', { frequency });
+      }
       router.back();
       // First payment is the natural moment to ask; due alerts are on by default.
       if (!initial && settings?.dueReminders) ensureNotificationPermission();

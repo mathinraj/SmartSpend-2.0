@@ -119,6 +119,26 @@
   color: var(--text);
 }
 
+.name-analytics-note {
+  margin-top: 28px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.name-analytics-off {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 @media (min-width: 768px) {
   .name-page-title {
     font-size: 2rem;

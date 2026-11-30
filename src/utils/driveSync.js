@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
 import * as gDrive from './googleDrive';
 import { InvalidSyncFileError, fileToSnapshot, mergeSnapshots, snapshotToFile, stateToSnapshot, syncClients } from './syncFormat';
+import { adoptAnalyticsIdentity, analyticsIdentity } from './analytics';
 
 const SYNC_FILE = 'spendtrak-sync.json.gz';
 /** Written uncompressed by earlier versions; merged in while it keeps changing. */
@@ -215,6 +216,7 @@ async function runSync(manual) {
     const remotes = incoming.map(fileToSnapshot);
     const clients = [...new Set([...knownClients(), ...incoming.flatMap(syncClients), 'web'])];
     localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+    incoming.forEach((f) => adoptAnalyticsIdentity(f._analyticsId));
 
     let snapshot = stateToSnapshot(app.getState());
     remotes.forEach((remote, i) => {
@@ -231,7 +233,7 @@ async function runSync(manual) {
       }
     }
 
-    const file = snapshotToFile(snapshot, { appVersion: APP_VERSION, exportedAt: '', clients });
+    const file = snapshotToFile(snapshot, { appVersion: APP_VERSION, exportedAt: '', clients, analyticsId: analyticsIdentity() });
     if (settings.syncProfilePhoto && localStorage.getItem(PHOTO_KEY)) file.profilePhoto = localStorage.getItem(PHOTO_KEY);
     const hash = hashString(JSON.stringify(file));
     let { snapshotDate } = progress;
