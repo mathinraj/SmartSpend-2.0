@@ -67,27 +67,28 @@ export default function OnboardingScreen() {
           styles.welcome,
           { paddingTop: insets.top + Spacing.xxl, paddingBottom: insets.bottom + Spacing.xl },
         ]}>
-        <View style={styles.brand}>
-          <Image source={MARK} style={styles.logo} accessibilityIgnoresInvertColors />
-
-          <Text variant="display">SpendTrak</Text>
-          <Text tone="secondary" style={styles.center}>
-            The simple way to track spending and take control of your money.
-          </Text>
-        </View>
-        <Card style={styles.features}>
-          {FEATURES.map((f) => (
-            <View key={f.title} style={styles.feature}>
-              <Text style={styles.featureEmoji}>{f.emoji}</Text>
-              <View style={styles.flex}>
-                <Text variant="bodyStrong">{f.title}</Text>
-                <Text variant="caption" tone="secondary">
-                  {f.text}
-                </Text>
+        <View style={styles.hero}>
+          <View style={styles.brand}>
+            <Image source={MARK} style={styles.logo} accessibilityIgnoresInvertColors />
+            <Text variant="display">SpendTrak</Text>
+            <Text tone="secondary" style={styles.center}>
+              The simple way to track spending and take control of your money.
+            </Text>
+          </View>
+          <Card style={styles.features}>
+            {FEATURES.map((f) => (
+              <View key={f.title} style={styles.feature}>
+                <Text style={styles.featureEmoji}>{f.emoji}</Text>
+                <View style={styles.flex}>
+                  <Text variant="bodyStrong">{f.title}</Text>
+                  <Text variant="caption" tone="secondary">
+                    {f.text}
+                  </Text>
+                </View>
               </View>
-            </View>
-          ))}
-        </Card>
+            ))}
+          </Card>
+        </View>
         <View style={styles.start}>
           {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice from="onboarding" /> : null}
           <Button
@@ -170,17 +171,23 @@ const styles = StyleSheet.create({
   },
   welcome: {
     flexGrow: 1,
-    justifyContent: 'space-between',
     paddingHorizontal: Spacing.lg,
     gap: Spacing.xl,
   },
+  // Logo, name and features stay together, centred in the space above the button.
+  hero: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: Spacing.xxl,
+  },
   brand: {
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Spacing.sm,
   },
   logo: {
     width: 56,
     height: (56 * 616) / 488,
+    marginBottom: Spacing.sm,
   },
   features: {
     gap: Spacing.lg,
