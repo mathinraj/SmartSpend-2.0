@@ -10,6 +10,13 @@ set -euo pipefail
 
 target="${1:-}"
 abis="${2:-arm64-v8a}"
+case "$target" in play | github) ;; *)
+  echo "usage: $0 play | github [abis|all]" >&2
+  exit 64
+  ;;
+esac
+
+"$(dirname "$0")/sync-native.sh"
 cd "$(dirname "$0")/../android"
 
 case "$target" in
@@ -25,10 +32,6 @@ case "$target" in
     if [ "$abis" = "all" ]; then arch_flag=(); else arch_flag=("-PreactNativeArchitectures=$abis"); fi
     out=app/build/outputs/apk/release/app-release.apk
     ;;
-  *)
-    echo "usage: $0 play | github [abis|all]" >&2
-    exit 64
-    ;;
 esac
 
 # Sentry source map upload (readable crash stack traces): SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT
@@ -42,6 +45,10 @@ fi
 if [ -z "${SENTRY_AUTH_TOKEN:-}" ]; then
   export SENTRY_DISABLE_AUTO_UPLOAD=true
   echo "SENTRY_AUTH_TOKEN not set: skipping the source map upload, so crash stack traces won't be readable." >&2
+elif [ -z "${SENTRY_PROJECT:-}" ]; then
+  # Fail now rather than after the native build, which is where the upload runs.
+  echo "SENTRY_AUTH_TOKEN is set but SENTRY_PROJECT isn't (in ../.env.sentry.local)." >&2
+  exit 1
 fi
 
 if ! grep -q '^SPENDTRAK_RELEASE_STORE_FILE=' "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties" 2>/dev/null; then
