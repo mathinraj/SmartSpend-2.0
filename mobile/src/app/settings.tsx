@@ -123,7 +123,7 @@ export default function SettingsScreen() {
       <SectionHeader title={t('Preferences')} />
       <Card flush>
         <ListRow
-          leading={<ProfileAvatar size={28} photoUri={settings?.profilePhotoUri ?? syncState?.account?.photo} />}
+          leading={<ProfileAvatar size={28} photoUri={settings?.profilePhotoUri} avatarId={settings?.avatarId} fallbackUri={syncState?.account?.photo} />}
           title={t('Name')}
           subtitle={settings?.profileName ?? t('Not set')}
           onPress={() => router.push('/profile')}

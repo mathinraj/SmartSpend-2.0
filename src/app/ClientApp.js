@@ -16,7 +16,7 @@ import LockScreen from '../components/LockScreen';
 import MigrationBanner from '../components/MigrationBanner';
 import Welcome from '../views/Welcome';
 import NameSetup from '../views/NameSetup';
-import CurrencySetup from '../views/CurrencySetup';
+import AvatarSetup from '../views/AvatarSetup';
 
 // The install offer only appears where someone is actively tracking, not on Home, Feedback or Preferences.
 const INSTALL_BANNER_PAGES = ['/add', '/transactions', '/accounts', '/analytics', '/splits', '/planned', '/budgets'];
@@ -274,7 +274,7 @@ function AppShell({ children }) {
   }
 
   if (state.settings.onboardStep === 2) {
-    return <main><CurrencySetup /></main>;
+    return <main><AvatarSetup /></main>;
   }
 
   return (

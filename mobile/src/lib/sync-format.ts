@@ -4,6 +4,7 @@
  * `settingsUpdatedAt`, and `deleted` (records removed since), which sync needs to merge record by record.
  * Older files without these fields still parse; their records count as oldest.
  */
+import { AVATARS } from '@/constants/avatars';
 import { CURRENCIES } from '@/constants/currencies';
 import type {
   AccountType,
@@ -62,6 +63,7 @@ const FILE_TABLE_NAMES: Record<SyncTable, string> = {
 export const SYNCED_SETTING_KEYS = [
   'currency',
   'profileName',
+  'avatarId',
   'splitPeople',
   'splitBankDeduction',
   'splitExpenseRecord',
@@ -283,6 +285,7 @@ export function parseSyncedSettings(raw: unknown): SyncedSettings {
   const out: SyncedSettings = {};
   if (CURRENCIES.some((c) => c.code === s.currency)) out.currency = s.currency as string;
   if (text(s.profileName)) out.profileName = text(s.profileName);
+  if (AVATARS.some((a) => a.id === s.avatarId)) out.avatarId = s.avatarId as string;
   const people = strings(s.splitPeople);
   if (people) out.splitPeople = [...new Set(people.map((p) => p.trim()))];
   const deduction = oneOf(s.splitBankDeduction, SPLIT_MODES);

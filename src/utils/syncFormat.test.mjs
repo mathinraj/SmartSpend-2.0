@@ -15,6 +15,10 @@ import {
   trackChanges,
 } from './syncFormat.js';
 import { budgetProgress } from './budgets.js';
+import { AVATARS as ANDROID_AVATARS } from '../../mobile/src/constants/avatars.ts';
+import { defaultCurrency as androidDefaultCurrency } from '../../mobile/src/constants/currencies.ts';
+import { AVATAR_IDS } from './avatars.js';
+import { defaultCurrency } from './currencies.js';
 
 describe('apps that use the sync file', () => {
   test('both apps keep the list, so the web knows about the phone even after it writes last', () => {
@@ -94,6 +98,31 @@ describe('change tracking', () => {
     }, now);
     assert.equal(subRenamed.categories.expense[0].subcategories[0].updatedAt, now);
     assert.equal(subRenamed.categories.expense[0].updatedAt, undefined, 'the parent category itself did not change');
+  });
+});
+
+describe('profile avatar', () => {
+  test('both apps ship the same avatar IDs', () => {
+    assert.deepEqual(AVATAR_IDS, ANDROID_AVATARS.map((a) => a.id));
+  });
+
+  test('the avatar choice travels web → phone → web, and unknown IDs are ignored', () => {
+    const web = webState({ settings: { ...webState().settings, avatarId: 'smile-3' } });
+    const fromWeb = JSON.parse(JSON.stringify(snapshotToFile(stateToSnapshot(web), { appVersion: 't', exportedAt: T1 })));
+    const onPhone = parseSyncFile(fromWeb);
+    assert.equal(onPhone.settings.avatarId, 'smile-3');
+    const back = fileToSnapshot(JSON.parse(JSON.stringify(androidFile(onPhone, { appVersion: 't', exportedAt: T2 }))));
+    assert.equal(back.settings.avatarId, 'smile-3');
+    assert.equal(parseSyncFile({ ...fromWeb, settings: { ...fromWeb.settings, avatarId: '../../etc' } }).settings.avatarId, undefined);
+  });
+
+  test('setup picks the currency from the time zone first, then the language region', () => {
+    assert.equal(defaultCurrency({ locale: 'en-US', timeZone: 'Asia/Kolkata' }), 'INR');
+    assert.equal(defaultCurrency({ locale: 'en-US', timeZone: 'America/New_York' }), 'USD');
+    assert.equal(defaultCurrency({ locale: 'de-DE', timeZone: 'Europe/Berlin' }), 'EUR');
+    assert.equal(defaultCurrency({ locale: 'en', timeZone: 'UTC' }), 'INR');
+    assert.equal(androidDefaultCurrency({ locale: 'ta-IN', timeZone: 'UTC' }), 'INR');
+    assert.equal(androidDefaultCurrency({ locale: 'en-GB', timeZone: 'Europe/London' }), 'GBP');
   });
 });
 

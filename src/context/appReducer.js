@@ -8,7 +8,7 @@ import { budgetId, isSampleBudget } from '../utils/budgets';
 
 export const initialSettings = {
   currency: null,
-  onboardStep: 0, // 0=welcome, 1=name, 2=currency, 3=done
+  onboardStep: 0, // 0=welcome, 1=name, 2=avatar (the currency is set from the device), 3=done
 };
 
 export const initialSyncMeta = { deleted: [], settingsUpdatedAt: EPOCH };

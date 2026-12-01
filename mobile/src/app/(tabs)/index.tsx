@@ -108,7 +108,7 @@ export default function HomeScreen() {
         hasFab
         headerLeft={
           <Pressable accessibilityRole="button" accessibilityLabel={t('Profile')} onPress={() => router.push('/profile')}>
-            <ProfileAvatar size={48} photoUri={settings?.profilePhotoUri ?? syncState?.account?.photo} />
+            <ProfileAvatar size={48} photoUri={settings?.profilePhotoUri} avatarId={settings?.avatarId} fallbackUri={syncState?.account?.photo} />
           </Pressable>
         }
         headerRight={

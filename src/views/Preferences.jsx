@@ -34,6 +34,8 @@ import {
   syncNow,
   useDriveSyncStatus,
 } from '../utils/driveSync';
+import { AVATAR_IDS, avatarUrl, profileImage } from '../utils/avatars';
+import './AvatarSetup.css';
 import './Preferences.css';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -86,6 +88,7 @@ export default function Preferences() {
     reader.onload = (ev) => {
       localStorage.setItem('spendtraq_profile_photo', ev.target.result);
       updatePref('hasProfilePhoto', true);
+      setShowPicturePicker(false);
       toast('Profile photo updated!', 'success');
     };
     reader.readAsDataURL(file);
@@ -94,7 +97,17 @@ export default function Preferences() {
   function handleRemovePhoto() {
     localStorage.removeItem('spendtraq_profile_photo');
     dispatch({ type: 'UPDATE_SETTINGS', payload: { hasProfilePhoto: false, syncProfilePhoto: false } });
-    toast('Profile photo removed', 'info');
+    toast(settings.avatarId ? 'Photo removed. Your avatar is shown instead.' : 'Profile photo removed', 'info');
+  }
+
+  const [showPicturePicker, setShowPicturePicker] = useState(false);
+
+  // Picking an avatar is a manual choice, so it replaces any photo.
+  function handlePickAvatar(avatarId) {
+    if (settings.hasProfilePhoto) localStorage.removeItem('spendtraq_profile_photo');
+    dispatch({ type: 'UPDATE_SETTINGS', payload: { avatarId, hasProfilePhoto: false, syncProfilePhoto: false } });
+    setShowPicturePicker(false);
+    toast('Avatar updated', 'success');
   }
 
   const reminders = settings.reminders || [];
@@ -674,9 +687,9 @@ export default function Preferences() {
       {/* Profile */}
       <div className="pref-profile-card">
         <div className="pref-profile-main">
-          <button type="button" className="profile-photo-area" onClick={() => profilePhotoInputRef.current?.click()} aria-label="Change profile photo">
-            {profilePhoto ? (
-              <img src={profilePhoto} alt="" className="profile-photo" />
+          <button type="button" className="profile-photo-area" onClick={() => setShowPicturePicker(true)} aria-label="Change profile picture">
+            {profileImage(settings) ? (
+              <img src={profileImage(settings)} alt="" className="profile-photo" />
             ) : (
               <div className="profile-photo-placeholder">
                 <i className="fa-solid fa-user" />
@@ -1555,6 +1568,38 @@ export default function Preferences() {
           </Section>
         </div>
       </div>
+
+      <Modal isOpen={showPicturePicker} onClose={() => setShowPicturePicker(false)} title="Profile picture">
+        <p className="pref-row-desc picture-picker-hint">Pick an avatar, or use your own photo.</p>
+        <div className="avatar-grid picture-picker-grid" role="radiogroup" aria-label="Avatars">
+          {AVATAR_IDS.map((id, i) => {
+            const current = !settings.hasProfilePhoto && settings.avatarId === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={current}
+                aria-label={`Avatar ${i + 1}`}
+                className={`avatar-option ${current ? 'selected' : ''}`}
+                onClick={() => handlePickAvatar(id)}
+              >
+                <img src={avatarUrl(id)} alt="" width={64} height={64} />
+              </button>
+            );
+          })}
+        </div>
+        <div className="picture-picker-actions">
+          <button type="button" className="btn btn-primary" onClick={() => profilePhotoInputRef.current?.click()}>
+            <i className="fa-solid fa-camera" /> {profilePhoto ? 'Change photo' : 'Upload a photo'}
+          </button>
+          {profilePhoto && (
+            <button type="button" className="btn btn-outline" onClick={() => { handleRemovePhoto(); setShowPicturePicker(false); }}>
+              <i className="fa-solid fa-trash-can" /> Remove photo
+            </button>
+          )}
+        </div>
+      </Modal>
 
       {showCoindrop && (
         <div className="coindrop-overlay" onClick={() => setShowCoindrop(false)}>

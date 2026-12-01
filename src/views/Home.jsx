@@ -18,6 +18,7 @@ import { useAnalyticsChoice } from '../hooks/useAnalyticsChoice';
 import AnalyticsChoice from '../components/AnalyticsChoice';
 import BudgetRow from '../components/BudgetRow';
 import { budgetProgress, budgetUsed } from '../utils/budgets';
+import { profileImage } from '../utils/avatars';
 import './Home.css';
 
 const ANDROID_PROMO_KEY = 'spendtraq_android_promo_dismissed';
@@ -402,9 +403,9 @@ export default function Home() {
 
       <div className="home-header">
         <div className="home-header-left">
-          {settings.hasProfilePhoto && (() => {
-            const photo = typeof window !== 'undefined' ? localStorage.getItem('spendtraq_profile_photo') : null;
-            return photo ? <img src={photo} alt="" className="home-profile-photo" /> : null;
+          {(() => {
+            const picture = profileImage(settings);
+            return picture ? <img src={picture} alt="" className="home-profile-photo" /> : null;
           })()}
           <div>
             {settings.profileName ? (

@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AvatarPicker } from '@/components/avatar-picker';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { Button } from '@/components/ui/button';
 import { FormScreen } from '@/components/ui/form-screen';
@@ -49,8 +50,16 @@ function ProfileForm({ settings }: { settings: Settings }) {
     }
   }
 
+  // Picking an avatar is a manual choice, so it replaces the photo.
+  async function pickAvatar(avatarId: string) {
+    const previous = settings.profilePhotoUri;
+    await updateSettings(db, { avatarId, profilePhotoUri: null });
+    deleteProfilePhoto(previous);
+  }
+
   function removePhoto() {
-    showDialog(t('Remove profile photo?'), t('The default picture will be shown instead.'), [
+    const instead = settings.avatarId ? t('Your avatar will be shown instead.') : t('The default picture will be shown instead.');
+    showDialog(t('Remove profile photo?'), instead, [
       { text: t('Cancel'), style: 'cancel' },
       {
         text: t('Remove'),
@@ -67,7 +76,7 @@ function ProfileForm({ settings }: { settings: Settings }) {
   return (
     <FormScreen footer={<Button label={t('Save')} icon="check" onPress={save} />}>
       <View style={styles.photo}>
-        <ProfileAvatar size={112} photoUri={settings.profilePhotoUri} />
+        <ProfileAvatar size={112} photoUri={settings.profilePhotoUri} avatarId={settings.avatarId} />
         <View style={styles.photoActions}>
           <Button
             label={busy ? t('Preparing…') : settings.profilePhotoUri ? t('Change photo') : t('Choose from gallery')}
@@ -84,6 +93,12 @@ function ProfileForm({ settings }: { settings: Settings }) {
         <Text variant="caption" tone="secondary" style={styles.center}>
           {t("Large photos are resized automatically. The photo stays on this phone and isn't included in backups.")}
         </Text>
+      </View>
+      <View style={styles.avatars}>
+        <Text variant="label" tone="secondary">
+          {t('Or pick an avatar')}
+        </Text>
+        <AvatarPicker size={56} selected={settings.profilePhotoUri ? null : settings.avatarId} onSelect={pickAvatar} />
       </View>
       <TextField
         label={t('Your name')}
@@ -111,5 +126,9 @@ const styles = StyleSheet.create({
   },
   center: {
     textAlign: 'center',
+  },
+  avatars: {
+    gap: Spacing.md,
+    paddingBottom: Spacing.md,
   },
 });

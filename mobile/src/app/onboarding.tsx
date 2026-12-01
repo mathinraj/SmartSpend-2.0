@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { BackHandler, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CurrencyList } from '@/components/currency-list';
+import { AvatarPicker } from '@/components/avatar-picker';
 import { Chip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
+import { defaultCurrency } from '@/constants/currencies';
 import { Radius, Spacing, contentWidth } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,12 +18,12 @@ import { LANGUAGES, currentLanguage, tKey, useT } from '@/i18n';
 import { AnalyticsChoice } from '@/components/analytics-choice';
 import { analyticsAvailable, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
 
-type Step = 'welcome' | 'name' | 'currency';
+type Step = 'welcome' | 'name' | 'avatar';
 
 /** The Ribbon S on its own (transparent), the same image the launch animation ends on. */
 const MARK = require('@/assets/images/splash-icon.png');
 
-const PREVIOUS: Record<Step, Step | null> = { welcome: null, name: 'welcome', currency: 'name' };
+const PREVIOUS: Record<Step, Step | null> = { welcome: null, name: 'welcome', avatar: 'name' };
 
 const FEATURES = [
   { emoji: '💸', title: tKey('Track every expense'), text: tKey('Expenses, income, and transfers across all your accounts.') },
@@ -36,7 +37,7 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('welcome');
   const [name, setName] = useState('');
-  const [currency, setCurrency] = useState('INR');
+  const [avatarId, setAvatarId] = useState<string | null>(null);
 
   useEffect(() => {
     const previous = PREVIOUS[step];
@@ -49,14 +50,17 @@ export default function OnboardingScreen() {
   }, [step]);
 
   // Finishing flips the `onboarded` guard in the root layout, which swaps this screen for the tabs.
-  function finish() {
+  // The currency comes from the phone's region and can be changed in Settings.
+  function finish(chosen: string | null) {
+    const currency = defaultCurrency();
+    track('onboarding_step', { step: chosen ? 'avatar' : 'avatar_skipped' });
     track('onboarding_done', { currency });
-    updateSettings(db, { profileName: name.trim() || null, currency, onboarded: true });
+    updateSettings(db, { profileName: name.trim() || null, avatarId: chosen, currency, onboarded: true });
   }
 
-  function toCurrency() {
+  function toAvatar() {
     track('onboarding_step', { step: name.trim() ? 'name' : 'name_skipped' });
-    setStep('currency');
+    setStep('avatar');
   }
 
   const analytics = useAnalyticsChoice();
@@ -131,8 +135,8 @@ export default function OnboardingScreen() {
         <FormScreen
           footer={
             <>
-              <Button label={t('Continue')} disabled={!name.trim()} onPress={toCurrency} />
-              <Pressable accessibilityRole="button" onPress={toCurrency} hitSlop={8} style={styles.skip}>
+              <Button label={t('Continue')} disabled={!name.trim()} onPress={toAvatar} />
+              <Pressable accessibilityRole="button" onPress={toAvatar} hitSlop={8} style={styles.skip}>
                 <Text variant="bodyStrong" tone="secondary">
                   {t('Skip for now')}
                 </Text>
@@ -154,7 +158,7 @@ export default function OnboardingScreen() {
             autoFocus
             maxLength={40}
             returnKeyType="next"
-            onSubmitEditing={() => name.trim() && toCurrency()}
+            onSubmitEditing={() => name.trim() && toAvatar()}
           />
         </FormScreen>
       </View>
@@ -162,25 +166,26 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      <View style={[styles.currencyHeader, contentWidth]}>
+    <View style={[styles.flex, { paddingTop: insets.top }]}>
+      <FormScreen
+        footer={
+          <>
+            <Button label={t('Start tracking')} icon="check" disabled={!avatarId} onPress={() => finish(avatarId)} />
+            <Pressable accessibilityRole="button" onPress={() => finish(null)} hitSlop={8} style={styles.skip}>
+              <Text variant="bodyStrong" tone="secondary">
+                {t('Skip for now')}
+              </Text>
+            </Pressable>
+          </>
+        }>
         <StepHeader
           step={2}
-          emoji="🌍"
-          title={t('Choose your currency')}
-          subtitle={t('You can change this later in Settings.')}
+          emoji="🙂"
+          title={t('Pick an avatar')}
+          subtitle={t('It’s your profile picture. You can change it, or use a photo, later in Settings.')}
         />
-      </View>
-      <CurrencyList style={styles.flex} selected={currency} onSelect={setCurrency} />
-      <View
-        style={[
-          styles.currencyFooter,
-          { borderTopColor: colors.border, paddingBottom: insets.bottom + Spacing.lg },
-        ]}>
-        <View style={contentWidth}>
-          <Button label={t('Finish')} icon="check" onPress={finish} />
-        </View>
-      </View>
+        <AvatarPicker selected={avatarId} onSelect={setAvatarId} />
+      </FormScreen>
     </View>
   );
 }
@@ -285,13 +290,5 @@ const styles = StyleSheet.create({
   skip: {
     alignSelf: 'center',
     paddingVertical: Spacing.xs,
-  },
-  currencyHeader: {
-    padding: Spacing.lg,
-  },
-  currencyFooter: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

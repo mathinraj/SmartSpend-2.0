@@ -188,8 +188,10 @@ export interface Settings {
   profileName: string | null;
   /** `file://` URI of the resized profile photo in the app's documents folder; never included in backups. */
   profilePhotoUri: string | null;
+  /** Built-in avatar (`@/constants/avatars`), shown when there's no profile photo. Synced with the web app. */
+  avatarId: string | null;
   currency: string;
-  /** False until the first-run name and currency setup is finished. */
+  /** False until the first-run name and avatar setup is finished (the currency is set from the phone). */
   onboarded: boolean;
   theme: ThemePreference;
   homeView: HomeView;

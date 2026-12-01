@@ -1116,6 +1116,28 @@
   flex-shrink: 0;
 }
 
+.picture-picker-hint {
+  margin: -8px 0 12px;
+  color: var(--text-secondary);
+}
+
+.picture-picker-grid {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.picture-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.picture-picker-actions .btn {
+  flex: 1;
+  min-width: 160px;
+}
+
 .pref-lock-hint {
   align-items: flex-start;
   padding-top: 12px;

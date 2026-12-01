@@ -17,6 +17,7 @@ export const SYNC_TABLES = ['categories', 'subcategories', 'accounts', 'transact
 export const SYNCED_SETTING_KEYS = [
   'currency',
   'profileName',
+  'avatarId',
   'splitPeople',
   'splitBankDeduction',
   'splitExpenseRecord',
