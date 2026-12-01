@@ -119,6 +119,18 @@
   color: var(--text);
 }
 
+.name-analytics-note {
+  margin-top: 28px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.name-analytics-choice {
+  margin-top: 28px;
+}
+
 @media (min-width: 768px) {
   .name-page-title {
     font-size: 2rem;

@@ -32,6 +32,30 @@ export const CURRENCIES: Currency[] = [
   { code: 'EGP', symbol: 'E£', name: 'Egyptian Pound', flag: '🇪🇬' },
 ];
 
+const EURO_REGIONS = ['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'];
+const REGION_CURRENCY: Record<string, string> = {
+  IN: 'INR', US: 'USD', GB: 'GBP', JP: 'JPY', CN: 'CNY', AU: 'AUD', CA: 'CAD', CH: 'CHF', KR: 'KRW', SG: 'SGD',
+  AE: 'AED', SA: 'SAR', BR: 'BRL', MX: 'MXN', ZA: 'ZAR', TH: 'THB', MY: 'MYR', ID: 'IDR', PH: 'PHP', TR: 'TRY',
+  RU: 'RUB', NG: 'NGN', EG: 'EGP',
+  ...Object.fromEntries(EURO_REGIONS.map((r) => [r, 'EUR'])),
+};
+
+/**
+ * The likely currency for this phone, chosen during setup (same rules as the web app). The time zone
+ * comes first because many phones in India are set to US English; then the locale's region; otherwise INR.
+ */
+export function defaultCurrency(device: { locale?: string; timeZone?: string } = {}): string {
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    const zone = device.timeZone ?? resolved.timeZone ?? '';
+    if (zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta') return 'INR';
+    const region = (device.locale ?? resolved.locale ?? '').split(/[-_]/).slice(1).find((p) => /^[A-Z]{2}$/.test(p));
+    return (region && REGION_CURRENCY[region]) || 'INR';
+  } catch {
+    return 'INR';
+  }
+}
+
 export function getCurrency(code: string): Currency | undefined {
   return CURRENCIES.find((c) => c.code === code);
 }

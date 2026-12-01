@@ -13,11 +13,13 @@ import { updateSettings } from '@/db/settings';
 import { getPersonBalance, listSplitEntries } from '@/db/splits';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency, formatDayLabel } from '@/lib/format';
 import { balanceSummary, entryDisplay } from '@/lib/splits';
 
 export default function PersonScreen() {
+  const t = useT();
   const { name } = useLocalSearchParams<{ name: string }>();
   const db = useSQLiteContext();
   const settings = useSettings();
@@ -30,10 +32,10 @@ export default function PersonScreen() {
   const inList = settings.splitPeople.includes(name);
 
   function confirmRemove() {
-    showDialog(`Remove ${name}?`, 'Their history is kept, but they will no longer be offered when splitting.', [
-      { text: 'Cancel', style: 'cancel' },
+    showDialog(t('Remove {name}?', { name }), t('Their history is kept, but they will no longer be offered when splitting.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: t('Remove'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -63,13 +65,13 @@ export default function PersonScreen() {
       <View style={styles.actions}>
         {balance !== 0 ? (
           <Button
-            label="Settle up"
+            label={t('Settle up')}
             icon="check"
             onPress={() => router.push({ pathname: '/splits/settle', params: { person: name } })}
           />
         ) : null}
         <Button
-          label="Add entry"
+          label={t('Add entry')}
           icon="add"
           variant="secondary"
           onPress={() => router.push({ pathname: '/splits/entry', params: { person: name } })}
@@ -78,7 +80,7 @@ export default function PersonScreen() {
 
       {entries.length > 0 ? (
         <View style={styles.section}>
-          <SectionHeader title="History" />
+          <SectionHeader title={t('History')} />
           <Card flush>
             {entries.map((e, i) => {
               const display = entryDisplay(e);
@@ -101,13 +103,13 @@ export default function PersonScreen() {
             })}
           </Card>
           <Text variant="caption" tone="muted">
-            Tap an entry to edit or delete it.
+            {t('Tap an entry to edit or delete it.')}
           </Text>
         </View>
       ) : null}
 
       {inList && balance === 0 ? (
-        <Button label={`Remove ${name}`} icon="delete" variant="destructive" onPress={confirmRemove} />
+        <Button label={t('Remove {name}', { name })} icon="delete" variant="destructive" onPress={confirmRemove} />
       ) : null}
     </Screen>
   );

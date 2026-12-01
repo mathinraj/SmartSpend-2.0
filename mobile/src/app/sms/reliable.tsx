@@ -10,6 +10,7 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { SmsReader, type SettingsScreen } from '@/lib/sms/native';
 
@@ -26,6 +27,7 @@ interface Step {
 
 /** Phone-maker settings that can stop "new bank transaction" alerts when SpendTrak is closed. */
 export default function SmsReliableScreen() {
+  const t = useT();
   const colors = useTheme();
   const maker = `${Device.manufacturer ?? ''} ${Device.brand ?? ''}`.trim();
   const [notifications, setNotifications] = useState<boolean | null>(null);
@@ -46,36 +48,36 @@ export default function SmsReliableScreen() {
   const steps: Step[] = [
     {
       icon: 'bell',
-      title: 'Allow notifications',
-      detail: 'So SpendTrak can tell you when a bank SMS arrives.',
+      title: t('Allow notifications'),
+      detail: t('So SpendTrak can tell you when a bank SMS arrives.'),
       done: notifications ?? undefined,
-      action: 'Allow',
+      action: t('Allow'),
       open: () => void ensureNotificationPermission().then(setNotifications),
     },
     {
       icon: 'battery',
-      title: 'Battery: unrestricted',
-      detail: 'Battery savers can stop SpendTrak from seeing new messages while it is closed. Choose "Unrestricted" or "Don\'t optimise".',
+      title: t('Battery: unrestricted'),
+      detail: t('Battery savers can stop SpendTrak from seeing new messages while it is closed. Choose "Unrestricted" or "Don\'t optimise".'),
       done: battery ?? undefined,
-      action: 'Open battery settings',
+      action: t('Open battery settings'),
       open: open('battery'),
     },
   ];
   if (xiaomi) {
     steps.push({
       icon: 'sms',
-      title: 'Allow "Notification SMS"',
-      detail: 'Xiaomi, Redmi and POCO phones hide bank messages from apps unless this extra permission is on (Permissions → Notification SMS).',
-      action: 'Open permissions',
+      title: t('Allow "Notification SMS"'),
+      detail: t('Xiaomi, Redmi and POCO phones hide bank messages from apps unless this extra permission is on (Permissions → Notification SMS).'),
+      action: t('Open permissions'),
       open: open('smsPermission'),
     });
   }
   if (AUTOSTART_MAKERS.test(maker)) {
     steps.push({
       icon: 'play',
-      title: 'Allow autostart',
-      detail: 'Lets SpendTrak react to new messages after the phone restarts or the app is cleared from recents.',
-      action: 'Open autostart',
+      title: t('Allow autostart'),
+      detail: t('Lets SpendTrak react to new messages after the phone restarts or the app is cleared from recents.'),
+      action: t('Open autostart'),
       open: open('autostart'),
     });
   }
@@ -83,8 +85,14 @@ export default function SmsReliableScreen() {
   return (
     <Screen variant="stack">
       <Text variant="body" tone="secondary">
-        {maker ? `On this ${maker} phone, ` : 'On some phones, '}these settings help SpendTrak notice bank messages while it&apos;s closed. Even without
-        them, everything is picked up the next time you open SpendTrak.
+        {maker
+          ? t(
+              "On this {maker} phone, these settings help SpendTrak notice bank messages while it's closed. Even without them, everything is picked up the next time you open SpendTrak.",
+              { maker }
+            )
+          : t(
+              "On some phones, these settings help SpendTrak notice bank messages while it's closed. Even without them, everything is picked up the next time you open SpendTrak."
+            )}
       </Text>
       {steps.map((step) => (
         <Card key={step.title} style={styles.step}>
@@ -102,7 +110,7 @@ export default function SmsReliableScreen() {
         </Card>
       ))}
       <Text variant="caption" tone="secondary">
-        If a button opens the wrong screen, look for SpendTrak under Settings → Apps.
+        {t('If a button opens the wrong screen, look for SpendTrak under Settings → Apps.')}
       </Text>
     </Screen>
   );

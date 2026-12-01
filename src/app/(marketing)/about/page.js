@@ -4,7 +4,7 @@ import Breadcrumbs from '../../../components/Breadcrumbs';
 const SITE_URL = 'https://spendtrak.vercel.app';
 
 export const metadata = {
-  title: 'About — SpendTrak',
+  title: 'About',
   description: 'Learn about SpendTrak, the free privacy-first expense tracker. Built by Mathinraj with a mission to make personal finance management accessible, private, and completely free.',
   alternates: { canonical: `${SITE_URL}/about` },
   openGraph: {
@@ -26,7 +26,7 @@ export const metadata = {
 const values = [
   {
     title: 'Privacy by Design',
-    desc: 'Your financial data stays on your device. No servers collect your information, no analytics track your spending habits, and no third parties ever see your data.',
+    desc: 'Your financial data stays on your device. No server stores your transactions, nothing tracks your spending, and no third party ever sees your money data. Anonymous usage stats never include your money data and can be turned off anytime.',
   },
   {
     title: 'Free Forever',

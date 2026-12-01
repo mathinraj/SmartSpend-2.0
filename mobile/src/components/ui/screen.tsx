@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FAB_CLEARANCE } from '@/components/ui/fab';
 import { Text } from '@/components/ui/text';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing, contentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface ScreenProps {
@@ -33,6 +33,7 @@ export function Screen({ variant = 'tab', title, subtitle, headerRight, headerLe
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={[
         styles.content,
+        contentWidth,
         {
           paddingTop: isTab ? insets.top + Spacing.lg : Spacing.lg,
           paddingBottom: (isTab ? BottomTabInset : insets.bottom) + Spacing.xxl + (hasFab ? FAB_CLEARANCE : 0),
@@ -47,11 +48,14 @@ export function Screen({ variant = 'tab', title, subtitle, headerRight, headerLe
 export function ScreenHeader({
   title,
   subtitle,
+  titleBadge,
   right,
   left,
 }: {
   title: string;
   subtitle?: string;
+  /** Shown right after the title, e.g. a count. */
+  titleBadge?: ReactNode;
   right?: ReactNode;
   left?: ReactNode;
 }) {
@@ -60,9 +64,12 @@ export function ScreenHeader({
       {left}
       <View style={styles.headerText}>
         {subtitle ? <Text tone="secondary">{subtitle}</Text> : null}
-        <Text variant="title" numberOfLines={1}>
-          {title}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text variant="title" numberOfLines={1} style={styles.title}>
+            {title}
+          </Text>
+          {titleBadge}
+        </View>
       </View>
       {right}
     </View>
@@ -81,5 +88,13 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  title: {
+    flexShrink: 1,
   },
 });

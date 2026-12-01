@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { clearPin, verifyPin } from '@/lib/lock';
 
 /** Asks for the current PIN or password before the app lock is turned off. */
@@ -29,22 +30,24 @@ async function turnOffLock(db: ReturnType<typeof useSQLiteContext>) {
 function PinCheck() {
   const db = useSQLiteContext();
   const colors = useTheme();
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
 
   async function check(pin: string) {
     if (await verifyPin(pin)) await turnOffLock(db);
-    else setError('Wrong PIN. Try again.');
+    else setError(t('Wrong PIN. Try again.'));
   }
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <PinPad title="Enter your PIN" subtitle="Confirm it's you to turn off the app lock." error={error} onComplete={check} />
+      <PinPad title={t('Enter your PIN')} subtitle={t("Confirm it's you to turn off the app lock.")} error={error} onComplete={check} />
     </View>
   );
 }
 
 function PasswordCheck() {
   const db = useSQLiteContext();
+  const t = useT();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -53,15 +56,15 @@ function PasswordCheck() {
     if (await verifyPin(password)) await turnOffLock(db);
     else {
       setPassword('');
-      setError('Wrong password. Try again.');
+      setError(t('Wrong password. Try again.'));
     }
   }
 
   return (
-    <FormScreen footer={<Button label="Turn off app lock" variant="danger" disabled={!password} onPress={check} />}>
+    <FormScreen footer={<Button label={t('Turn off app lock')} variant="danger" disabled={!password} onPress={check} />}>
       <TextField
-        label="Current password"
-        hint={error ?? "Confirm it's you to turn off the app lock."}
+        label={t('Current password')}
+        hint={error ?? t("Confirm it's you to turn off the app lock.")}
         value={password}
         onChangeText={(text) => {
           setPassword(text);

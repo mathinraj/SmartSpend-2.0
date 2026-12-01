@@ -1,12 +1,28 @@
 import { getCurrency } from '@/constants/currencies';
+import { localeTag, t } from '@/i18n';
 
 export function formatCurrency(amount: number, currencyCode: string): string {
   const symbol = getCurrency(currencyCode)?.symbol ?? '';
-  const formatted = Math.abs(amount).toLocaleString(undefined, {
+  const formatted = Math.abs(amount).toLocaleString(localeTag(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   return `${amount < 0 ? '-' : ''}${symbol}${formatted}`;
+}
+
+/** `₹30.3K`, `₹1.6L`, `₹2Cr` (lakh and crore for rupees; M and B otherwise), where the full amount won't fit. */
+export function formatCompactCurrency(amount: number, currencyCode: string): string {
+  const symbol = getCurrency(currencyCode)?.symbol ?? '';
+  const units: [number, string][] =
+    currencyCode === 'INR'
+      ? [[1e7, 'Cr'], [1e5, 'L'], [1e3, 'K']]
+      : [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+  const abs = Math.abs(amount);
+  const [size, suffix] = units.find(([s]) => abs >= s) ?? [1, ''];
+  const value = abs / size;
+  const digits = suffix === '' || value >= 100 ? 0 : 1;
+  const text = value.toLocaleString(localeTag(), { maximumFractionDigits: digits });
+  return `${amount < 0 ? '-' : ''}${symbol}${text}${suffix}`;
 }
 
 function pad(n: number): string {
@@ -40,14 +56,14 @@ export function fromDateTimeKeys(dateKey: string, timeKey: string | null): Date 
 }
 
 export function formatTime(timeKey: string): string {
-  return fromDateTimeKeys(toDateKey(new Date()), timeKey).toLocaleTimeString(undefined, {
+  return fromDateTimeKeys(toDateKey(new Date()), timeKey).toLocaleTimeString(localeTag(), {
     hour: 'numeric',
     minute: '2-digit',
   });
 }
 
 export function formatLongDate(key: string): string {
-  return parseDateKey(key).toLocaleDateString(undefined, {
+  return parseDateKey(key).toLocaleDateString(localeTag(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -96,12 +112,12 @@ export function monthRange(date: Date): { from: string; to: string } {
 }
 
 export function formatMonth(date: Date): string {
-  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return date.toLocaleDateString(localeTag(), { month: 'long', year: 'numeric' });
 }
 
 /** `3 Nov`, or `3 Nov 2025` outside the current year. */
 export function formatShortDate(key: string): string {
-  return parseDateKey(key).toLocaleDateString(undefined, {
+  return parseDateKey(key).toLocaleDateString(localeTag(), {
     day: 'numeric',
     month: 'short',
     year: key.slice(0, 4) === toDateKey(new Date()).slice(0, 4) ? undefined : 'numeric',
@@ -110,9 +126,9 @@ export function formatShortDate(key: string): string {
 
 export function formatDayLabel(key: string): string {
   const today = toDateKey(new Date());
-  if (key === today) return 'Today';
-  if (key === toDateKey(addDays(new Date(), -1))) return 'Yesterday';
-  return parseDateKey(key).toLocaleDateString(undefined, {
+  if (key === today) return t('Today');
+  if (key === toDateKey(addDays(new Date(), -1))) return t('Yesterday');
+  return parseDateKey(key).toLocaleDateString(localeTag(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -122,7 +138,7 @@ export function formatDayLabel(key: string): string {
 
 export function greeting(now = new Date()): string {
   const hour = now.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return t('Good morning');
+  if (hour < 17) return t('Good afternoon');
+  return t('Good evening');
 }

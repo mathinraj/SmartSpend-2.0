@@ -1,0 +1,17 @@
+import builtIn from './built-in';
+import common from './common';
+import navigation from './navigation';
+import planning from './planning';
+import records from './records';
+import settings from './settings';
+import sms from './sms';
+import tabs from './tabs';
+import type { StringTable } from './types';
+
+/** Each file holds `{ hi, ta }` for one part of the app; keys are the English text. */
+const PARTS: StringTable[] = [common, builtIn, navigation, tabs, records, settings, planning, sms];
+
+export const STRINGS: Record<'hi' | 'ta', Record<string, string>> = {
+  hi: Object.assign({}, ...PARTS.map((p) => p.hi)),
+  ta: Object.assign({}, ...PARTS.map((p) => p.ta)),
+};

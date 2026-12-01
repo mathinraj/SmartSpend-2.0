@@ -3,13 +3,15 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { listAccounts } from '@/db/accounts';
 import { addSmsTransaction, getSmsMessage, listSmsReview, markSmsAdded, rememberChoice, type SmsMessage } from '@/db/sms';
 import { getTransaction, type NewTransaction } from '@/db/transactions';
+import { tKey } from '@/i18n';
 import { merchantKey } from '@/lib/sms/categorize';
-import { buildChoice, suggestFor, type SmsSuggestion } from '@/lib/sms/ingest';
+import { autoAddReady, buildChoice, suggestFor, type SmsSuggestion } from '@/lib/sms/ingest';
 
 export interface SmsDuplicateInfo {
   kind: 'sms' | 'txn';
   id: string;
   amount: number;
+  /** Shown with `translateBuiltIn`, so the fallback names appear in the app's language. */
   label: string;
   date: string;
 }
@@ -29,7 +31,7 @@ export async function loadSmsReview(db: SQLiteDatabase): Promise<SmsReviewItem[]
     let duplicate: SmsDuplicateInfo | null = null;
     if (message.duplicateOf?.startsWith('txn:')) {
       const txn = await getTransaction(db, message.duplicateOf.slice(4));
-      if (txn) duplicate = { kind: 'txn', id: txn.id, amount: txn.amount, label: txn.note ?? txn.categoryName ?? 'Transaction', date: txn.date };
+      if (txn) duplicate = { kind: 'txn', id: txn.id, amount: txn.amount, label: txn.note ?? txn.categoryName ?? tKey('Transaction'), date: txn.date };
     } else if (message.duplicateOf) {
       const other = await getSmsMessage(db, message.duplicateOf);
       if (other?.parsed) {
@@ -37,7 +39,7 @@ export async function loadSmsReview(db: SQLiteDatabase): Promise<SmsReviewItem[]
           kind: 'sms',
           id: other.id,
           amount: other.parsed.amountMinor / 100,
-          label: other.parsed.merchant ?? other.parsed.institution ?? 'Bank SMS',
+          label: other.parsed.merchant ?? other.parsed.institution ?? tKey('Bank SMS'),
           date: other.parsed.date,
         };
       }
@@ -87,8 +89,9 @@ export async function finishSmsDraft(db: SQLiteDatabase, message: SmsMessage, tr
   await db.withTransactionAsync(async () => {
     await markSmsAdded(db, message.id, transactionId);
     await rememberChoice(db, {
-      hint: t.accountHint && institution && accountId ? { institution, digits: t.accountHint, accountId } : null,
+      hint: institution && accountId ? { institution, digits: t.accountHint ?? '', accountId } : null,
       merchant: t.merchant && txn.categoryId ? { key: merchantKey(t.merchant), categoryId: txn.categoryId, subcategoryId: txn.subcategoryId } : null,
     });
   });
+  await autoAddReady(db);
 }

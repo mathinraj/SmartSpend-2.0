@@ -13,11 +13,13 @@ import { Spacing } from '@/constants/theme';
 import { listPlanned } from '@/db/planned';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 import { daysUntil, monthlyEquivalent } from '@/lib/planned';
 import type { PlannedPaymentListItem } from '@/types/models';
 
 export default function PlannedScreen() {
+  const t = useT();
   const db = useSQLiteContext();
   const settings = useSettings();
   const planned = useDbQuery(listPlanned, ['planned_payments', 'accounts', 'categories']);
@@ -48,7 +50,7 @@ export default function PlannedScreen() {
       <Card style={styles.summary}>
         <View style={styles.flex}>
           <Text variant="label" tone="secondary">
-            Per month
+            {t('Per month')}
           </Text>
           <Text variant="heading" numeric numberOfLines={1} adjustsFontSizeToFit>
             {formatCurrency(monthly, currency)}
@@ -56,7 +58,7 @@ export default function PlannedScreen() {
         </View>
         <View style={styles.flex}>
           <Text variant="label" tone="secondary">
-            Overdue
+            {t('Overdue')}
           </Text>
           <Text variant="heading" tone={overdue.length > 0 ? 'danger' : 'default'}>
             {overdue.length}
@@ -67,16 +69,16 @@ export default function PlannedScreen() {
       {planned.length === 0 ? (
         <EmptyState
           emoji="🗓️"
-          title="No planned payments"
-          message="Track subscriptions, EMIs, rent, and bills. You'll see what's due and can log them in one tap."
+          title={t('No planned payments')}
+          message={t("Track subscriptions, EMIs, rent, and bills. You'll see what's due and can log them in one tap.")}
         />
       ) : null}
 
-      {section('Overdue', overdue)}
-      {section('Upcoming', upcoming)}
-      {section('Paused', paused)}
+      {section(t('Overdue'), overdue)}
+      {section(t('Upcoming'), upcoming)}
+      {section(t('Paused'), paused)}
 
-      <Button label="Add planned payment" icon="add" onPress={() => router.push('/planned/new')} />
+      <Button label={t('Add planned payment')} icon="add" onPress={() => router.push('/planned/new')} />
     </Screen>
   );
 }

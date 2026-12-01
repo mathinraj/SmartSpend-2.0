@@ -7,8 +7,10 @@ import { FormScreen } from '@/components/ui/form-screen';
 import { TextField } from '@/components/ui/text-field';
 import { updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 
 export default function AddPersonScreen() {
+  const t = useT();
   const db = useSQLiteContext();
   const settings = useSettings();
   const [name, setName] = useState('');
@@ -16,7 +18,7 @@ export default function AddPersonScreen() {
   const people = settings?.splitPeople ?? [];
   const trimmed = name.trim();
   const duplicate = people.some((p) => p.toLowerCase() === trimmed.toLowerCase());
-  const problem = !trimmed ? 'Enter a name' : duplicate ? 'Already added' : null;
+  const problem = !trimmed ? t('Enter a name') : duplicate ? t('Already added') : null;
 
   async function save() {
     if (problem) return;
@@ -26,12 +28,12 @@ export default function AddPersonScreen() {
 
   return (
     <FormScreen
-      footer={<Button label={problem ?? 'Add person'} icon={problem ? undefined : 'check'} disabled={!!problem} onPress={save} />}>
+      footer={<Button label={problem ?? t('Add person')} icon={problem ? undefined : 'check'} disabled={!!problem} onPress={save} />}>
       <TextField
-        label="Name"
+        label={t('Name')}
         value={name}
         onChangeText={setName}
-        placeholder="e.g. Priya"
+        placeholder={t('e.g. Priya')}
         autoFocus
         maxLength={30}
         returnKeyType="done"

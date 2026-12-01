@@ -1,15 +1,12 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BetaBadge } from '@/components/sms/beta-badge';
 import { SmsReviewCard } from '@/components/sms/sms-review-card';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Button, IconButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Icon } from '@/components/ui/icon';
-import { ListRow } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
@@ -17,15 +14,17 @@ import { listAccounts } from '@/db/accounts';
 import { listCategories } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
-import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
+import { track } from '@/lib/analytics';
+import { bucket } from '@/lib/analytics-core';
 import { addAllReady, loadSmsReview } from '@/lib/sms/review';
 import { scanSmsInbox } from '@/lib/sms/scan';
 
 /** Bank messages waiting to become transactions. Opened from Home, Settings, and the "new bank transaction" notification. */
 export default function SmsReviewScreen() {
+  const t = useT();
   const db = useSQLiteContext();
-  const colors = useTheme();
   const settings = useSettings();
   const items = useDbQuery(loadSmsReview, ['sms_messages', 'accounts', 'categories', 'subcategories', 'sms_account_hints', 'merchant_categories', 'transactions']);
   const accounts = useDbQuery(listAccounts, ['accounts']);
@@ -41,9 +40,9 @@ export default function SmsReviewScreen() {
       <Screen variant="stack">
         <EmptyState
           emoji="✉️"
-          title="SMS import is off"
-          message="Turn it on to add transactions from your bank messages."
-          actions={<Button label="Set up SMS import" onPress={() => router.replace('/sms/settings')} />}
+          title={t('SMS import is off')}
+          message={t('Turn it on to add transactions from your bank messages.')}
+          actions={<Button label={t('Set up SMS import')} onPress={() => router.replace('/sms/settings')} />}
         />
       </Screen>
     );
@@ -56,8 +55,9 @@ export default function SmsReviewScreen() {
     setAdding(true);
     try {
       await addAllReady(db, items!);
+      track('sms_review_action', { action: 'added_all', count: bucket(ready.length) });
     } catch (error) {
-      showDialog('Some items could not be added', error instanceof Error ? error.message : String(error));
+      showDialog(t('Some items could not be added'), error instanceof Error ? error.message : String(error));
     } finally {
       setAdding(false);
     }
@@ -74,23 +74,28 @@ export default function SmsReviewScreen() {
 
   return (
     <Screen variant="stack">
+      <Stack.Screen
+        options={{
+          headerRight: () => <IconButton icon="settings" accessibilityLabel={t('SMS import settings')} onPress={() => router.push('/sms/settings')} />,
+        }}
+      />
       <View style={styles.heading}>
         <Text variant="caption" tone="secondary" style={styles.flex}>
-          {waiting === 0 ? 'Nothing waiting' : `${waiting} waiting for you`}
+          {waiting === 0 ? t('Nothing waiting') : t('{count} waiting for you', { count: waiting })}
         </Text>
         <BetaBadge />
       </View>
 
       {ready.length > 1 ? (
-        <Button label={adding ? 'Adding…' : `Add all ready (${ready.length})`} icon="check" disabled={adding} onPress={addAll} />
+        <Button label={adding ? t('Adding…') : t('Add all ready ({count})', { count: ready.length })} icon="check" disabled={adding} onPress={addAll} />
       ) : null}
 
       {items.length === 0 ? (
         <EmptyState
           emoji="✅"
-          title="All caught up"
-          message="New bank messages show up here. You'll get a notification when one arrives."
-          actions={<Button label={scanning ? 'Checking…' : 'Check messages now'} variant="secondary" disabled={scanning} onPress={checkNow} />}
+          title={t('All caught up')}
+          message={t("New bank messages show up here. You'll get a notification when one arrives.")}
+          actions={<Button label={scanning ? t('Checking…') : t('Check messages now')} variant="secondary" disabled={scanning} onPress={checkNow} />}
         />
       ) : (
         items.map((item) => (
@@ -104,21 +109,6 @@ export default function SmsReviewScreen() {
           />
         ))
       )}
-
-      <Card flush>
-        <ListRow
-          leading={<Icon name="history" color={colors.primary} />}
-          title="Messages SpendTrak looked at"
-          subtitle="What was added, ignored, and why"
-          onPress={() => router.push('/sms/messages')}
-        />
-        <ListRow
-          divider
-          leading={<Icon name="settings" color={colors.primary} />}
-          title="SMS import settings"
-          onPress={() => router.push('/sms/settings')}
-        />
-      </Card>
     </Screen>
   );
 }

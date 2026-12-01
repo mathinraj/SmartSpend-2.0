@@ -5,8 +5,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { getAccount } from '@/db/accounts';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { useT } from '@/i18n';
 
 export default function EditAccountScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const account = useDbQuery(getAccount, ['accounts'], id);
 
@@ -14,7 +16,7 @@ export default function EditAccountScreen() {
   if (account === null) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="🔍" title="Account not found" message="It may have been deleted." />
+        <EmptyState emoji="🔍" title={t('Account not found')} message={t('It may have been deleted.')} />
       </Screen>
     );
   }

@@ -32,6 +32,30 @@ const CURRENCY_EMOJIS = {
   JPY: '💴', CNY: '💴',
 };
 
+const EURO_REGIONS = ['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'];
+const REGION_CURRENCY = {
+  IN: 'INR', US: 'USD', GB: 'GBP', JP: 'JPY', CN: 'CNY', AU: 'AUD', CA: 'CAD', CH: 'CHF', KR: 'KRW', SG: 'SGD',
+  AE: 'AED', SA: 'SAR', BR: 'BRL', MX: 'MXN', ZA: 'ZAR', TH: 'THB', MY: 'MYR', ID: 'IDR', PH: 'PHP', TR: 'TRY',
+  RU: 'RUB', NG: 'NGN', EG: 'EGP',
+  ...Object.fromEntries(EURO_REGIONS.map((r) => [r, 'EUR'])),
+};
+
+/**
+ * The likely currency for this device, chosen during setup. The time zone comes first because many
+ * devices in India are set to US English; then the locale's region; otherwise INR.
+ */
+export function defaultCurrency({ locale, timeZone } = {}) {
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    const zone = timeZone ?? resolved.timeZone ?? '';
+    if (zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta') return 'INR';
+    const region = (locale ?? resolved.locale ?? '').split(/[-_]/).slice(1).find((p) => /^[A-Z]{2}$/.test(p));
+    return REGION_CURRENCY[region] ?? 'INR';
+  } catch {
+    return 'INR';
+  }
+}
+
 export function getCurrencyEmoji(currencyCode) {
   return CURRENCY_EMOJIS[currencyCode] || '🪙';
 }

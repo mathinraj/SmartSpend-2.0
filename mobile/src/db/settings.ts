@@ -16,6 +16,7 @@ export const DEFAULT_REMINDER: CustomReminder = {
 const DEFAULT_SETTINGS: Settings = {
   profileName: null,
   profilePhotoUri: null,
+  avatarId: null,
   currency: 'INR',
   onboarded: false,
   theme: 'system',
@@ -42,6 +43,9 @@ const DEFAULT_SETTINGS: Settings = {
   dndEnd: '07:00',
   dueReminders: true,
   backupReminder: true,
+  budgetAlerts: true,
+  monthlySummary: true,
+  language: 'system',
   lastBackupAt: null,
   backupClockStart: null,
   backupFolderUri: null,

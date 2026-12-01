@@ -148,7 +148,10 @@ export async function updateCategory(db: SQLiteDatabase, id: string, input: Cate
  * show as uncategorized, like in the web app.
  */
 export async function deleteCategory(db: SQLiteDatabase, id: string) {
-  await db.runAsync('DELETE FROM categories WHERE id = ?', id);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM budgets WHERE category_id = ?', id);
+    await db.runAsync('DELETE FROM categories WHERE id = ?', id);
+  });
 }
 
 /** Moves a category one place up (-1) or down (1) within its kind, renumbering the whole list. */

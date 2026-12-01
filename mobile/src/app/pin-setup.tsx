@@ -10,6 +10,8 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
+import { track } from '@/lib/analytics';
 import { savePin } from '@/lib/lock';
 
 const MIN_PASSWORD_LENGTH = 4;
@@ -23,6 +25,7 @@ export default function PinSetupScreen() {
 function PinSetup() {
   const db = useSQLiteContext();
   const colors = useTheme();
+  const t = useT();
   const [first, setFirst] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,21 +37,22 @@ function PinSetup() {
     }
     if (pin !== first) {
       setFirst(null);
-      setError("PINs didn't match. Start again.");
+      setError(t("PINs didn't match. Start again."));
       return;
     }
     await savePin(pin);
     await updateSettings(db, { lockEnabled: true, lockType: 'pin' });
+    track('app_lock_enabled', { lock_type: 'pin' });
     router.back();
   }
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: 'Set PIN' }} />
+      <Stack.Screen options={{ title: t('Set PIN') }} />
       <PinPad
         key={first ? 'confirm' : 'enter'}
-        title={first ? 'Confirm your PIN' : 'Choose a 4-digit PIN'}
-        subtitle={first ? 'Enter it once more.' : "You'll need it to open SpendTrak."}
+        title={first ? t('Confirm your PIN') : t('Choose a 4-digit PIN')}
+        subtitle={first ? t('Enter it once more.') : t("You'll need it to open SpendTrak.")}
         error={error}
         onComplete={handle}
       />
@@ -58,15 +62,16 @@ function PinSetup() {
 
 function PasswordSetup() {
   const db = useSQLiteContext();
+  const t = useT();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [saving, setSaving] = useState(false);
 
   const problem =
     password.length < MIN_PASSWORD_LENGTH
-      ? `Use at least ${MIN_PASSWORD_LENGTH} characters`
+      ? t('Use at least {count} characters', { count: MIN_PASSWORD_LENGTH })
       : confirm !== password
-        ? 'Passwords don’t match'
+        ? t('Passwords don’t match')
         : null;
 
   async function save() {
@@ -74,16 +79,17 @@ function PasswordSetup() {
     setSaving(true);
     await savePin(password);
     await updateSettings(db, { lockEnabled: true, lockType: 'password' });
+    track('app_lock_enabled', { lock_type: 'password' });
     router.back();
   }
 
   return (
     <FormScreen
-      footer={<Button label={problem ?? 'Set password'} icon={problem ? undefined : 'check'} disabled={!!problem || saving} onPress={save} />}>
-      <Stack.Screen options={{ title: 'Set password' }} />
+      footer={<Button label={problem ?? t('Set password')} icon={problem ? undefined : 'check'} disabled={!!problem || saving} onPress={save} />}>
+      <Stack.Screen options={{ title: t('Set password') }} />
       <TextField
-        label="Password"
-        hint="You'll need it to open SpendTrak. It can't be recovered if you forget it."
+        label={t('Password')}
+        hint={t("You'll need it to open SpendTrak. It can't be recovered if you forget it.")}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -93,7 +99,7 @@ function PasswordSetup() {
         maxLength={64}
       />
       <TextField
-        label="Confirm password"
+        label={t('Confirm password')}
         value={confirm}
         onChangeText={setConfirm}
         secureTextEntry

@@ -1,5 +1,6 @@
 import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite';
 
+import { announceCommit } from '@/db/commits';
 import { SAMPLE_PEOPLE } from '@/db/sample-data';
 import { getSettings } from '@/db/settings';
 import {
@@ -26,6 +27,7 @@ const ORDER: Record<SyncTable, string> = {
   transactions: 'date DESC, time DESC, created_at DESC',
   planned_payments: 'next_date, created_at',
   split_entries: 'date DESC, created_at DESC',
+  budgets: 'created_at',
 };
 
 /** Sample people, while sample data is loaded and they appear only in sample entries. */
@@ -137,6 +139,7 @@ export async function mergeIntoDb(db: SQLiteDatabase, remote: Snapshot, firstSyn
     const merged = mergeSnapshots(local, remote, { preferRemote: firstSync && empty });
     await applySnapshot(txn, merged, local);
   });
+  announceCommit();
 }
 
 // ---- Sync state (device-only; never synced or backed up) -------------------------------------------
@@ -162,6 +165,8 @@ export interface SyncState {
   lastHash: string | null;
   /** `YYYY-MM-DD` of the last daily copy kept in Drive. */
   snapshotDate: string | null;
+  /** Apps seen in the Drive file ('web', 'android'), written back as `_clients`. */
+  clients: string[];
 }
 
 const DEFAULT_SYNC_STATE: SyncState = {
@@ -172,6 +177,7 @@ const DEFAULT_SYNC_STATE: SyncState = {
   remoteVersion: null,
   lastHash: null,
   snapshotDate: null,
+  clients: [],
 };
 
 export async function getSyncState(db: SQLiteDatabase): Promise<SyncState> {

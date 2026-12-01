@@ -13,7 +13,9 @@ import { listAccounts } from '@/db/accounts';
 import { getPersonBalance, recordSettlement } from '@/db/splits';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { parseAmount, sanitizeAmountInput } from '@/lib/format';
 import type { Account } from '@/types/models';
 
@@ -26,6 +28,7 @@ export default function SettleScreen() {
 }
 
 function SettleForm({ person, balance, accounts }: { person: string; balance: number; accounts: Account[] }) {
+  const t = useT();
   const db = useSQLiteContext();
   const settings = useSettings();
   const currency = settings?.currency ?? 'INR';
@@ -36,7 +39,7 @@ function SettleForm({ person, balance, accounts }: { person: string; balance: nu
   const [note, setNote] = useState('');
 
   const value = parseAmount(amount);
-  const problem = value <= 0 ? 'Enter an amount' : null;
+  const problem = value <= 0 ? t('Enter an amount') : null;
 
   async function save() {
     if (problem) return;
@@ -47,22 +50,23 @@ function SettleForm({ person, balance, accounts }: { person: string; balance: nu
       note: note.trim() || null,
       accountId: recordInAccount ? accountId : null,
     });
+    track('split_settled', { direction });
     router.back();
   }
 
   return (
     <FormScreen
-      footer={<Button label={problem ?? 'Record settlement'} icon={problem ? undefined : 'check'} disabled={!!problem} onPress={save} />}>
+      footer={<Button label={problem ?? t('Record settlement')} icon={problem ? undefined : 'check'} disabled={!!problem} onPress={save} />}>
       <SegmentedControl
         options={[
-          { value: 'received', label: `${person} paid me` },
-          { value: 'paid', label: `I paid ${person}` },
+          { value: 'received', label: t('{name} paid me', { name: person }) },
+          { value: 'paid', label: t('I paid {name}', { name: person }) },
         ]}
         value={direction}
         onChange={setDirection}
       />
       <TextField
-        label="Amount"
+        label={t('Amount')}
         value={amount}
         onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
         placeholder="0"
@@ -71,15 +75,15 @@ function SettleForm({ person, balance, accounts }: { person: string; balance: nu
       {accounts.length > 0 ? (
         <Card flush>
           <SwitchRow
-            title={direction === 'received' ? 'Add to an account' : 'Take from an account'}
-            subtitle={direction === 'received' ? 'Logs the money as income.' : 'Logs the money as an expense.'}
+            title={direction === 'received' ? t('Add to an account') : t('Take from an account')}
+            subtitle={direction === 'received' ? t('Logs the money as income.') : t('Logs the money as an expense.')}
             value={recordInAccount}
             onValueChange={setRecordInAccount}
           />
         </Card>
       ) : null}
       {recordInAccount ? (
-        <Field label="Account">
+        <Field label={t('Account')}>
           <ChipGroup>
             {accounts.map((a) => (
               <Chip
@@ -93,7 +97,14 @@ function SettleForm({ person, balance, accounts }: { person: string; balance: nu
           </ChipGroup>
         </Field>
       ) : null}
-      <TextField label="Note" hint="Optional" value={note} onChangeText={setNote} placeholder="e.g. UPI transfer" maxLength={80} />
+      <TextField
+        label={t('Note')}
+        hint={t('Optional')}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t('e.g. UPI transfer')}
+        maxLength={80}
+      />
     </FormScreen>
   );
 }

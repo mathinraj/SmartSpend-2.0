@@ -183,6 +183,12 @@ export async function getTransaction(db: SQLiteDatabase, id: string): Promise<Tr
   return row ? toListItem(row) : null;
 }
 
+/** Transactions the user added themselves (sample data doesn't count). */
+export async function countOwnTransactions(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM transactions WHERE id NOT LIKE 'sample_%'");
+  return row?.n ?? 0;
+}
+
 export async function countTransactionsForAccount(db: SQLiteDatabase, accountId: string): Promise<number> {
   const row = await db.getFirstAsync<{ n: number }>(
     'SELECT COUNT(*) AS n FROM transactions WHERE ? IN (account_id, from_account_id, to_account_id)',

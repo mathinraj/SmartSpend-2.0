@@ -12,6 +12,7 @@ import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
 import { useSyncExternalStore } from 'react';
 
 import { importBackup } from '@/db/backup';
+import { t } from '@/i18n';
 import { getSettings, updateSettings } from '@/db/settings';
 import { clearSyncState, getSyncState, mergeIntoDb, readSnapshot, updateSyncState, type SyncMode } from '@/db/sync';
 import { formatShortDate, toDateKey } from '@/lib/format';
@@ -26,7 +27,8 @@ import {
   updateFile,
   type DriveFile,
 } from '@/lib/google-drive';
-import { InvalidBackupError, parseSyncFile, snapshotToFile, type Snapshot } from '@/lib/sync-format';
+import { adoptAnalyticsIdentity, analyticsIdentity } from '@/lib/analytics';
+import { InvalidBackupError, parseSyncFile, snapshotToFile, syncClients, type Snapshot } from '@/lib/sync-format';
 
 const SYNC_FILE = 'spendtrak-sync.json.gz';
 /** Written uncompressed by web app versions before sync format 3; merged in while it keeps changing. */
@@ -166,8 +168,10 @@ function hashString(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-function readFile(data: Uint8Array, compressed: boolean): Snapshot {
-  return parseSyncFile(JSON.parse(strFromU8(compressed ? gunzipSync(data) : data)));
+function readFile(data: Uint8Array, compressed: boolean): { snapshot: Snapshot; clients: string[]; analyticsId: unknown } {
+  const raw: unknown = JSON.parse(strFromU8(compressed ? gunzipSync(data) : data));
+  const analyticsId = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)._analyticsId : undefined;
+  return { snapshot: parseSyncFile(raw), clients: syncClients(raw), analyticsId };
 }
 
 /** Copies of this phone's data from just before a sync merged something in, newest first. */
@@ -223,14 +227,17 @@ async function runSync(db: SQLiteDatabase, manual: boolean) {
     const legacy = files.find((f) => f.name === LEGACY_FILE);
 
     // Read everything before changing anything, so an unreadable file leaves the data untouched.
-    const incoming: Snapshot[] = [];
+    const incoming: ReturnType<typeof readFile>[] = [];
     if (main && main.version !== state.remoteVersion) incoming.push(readFile(await drive((t) => downloadFile(t, main.id)), true));
     if (legacy && (!state.lastSyncAt || legacy.modifiedTime > state.lastSyncAt)) {
       incoming.push(readFile(await drive((t) => downloadFile(t, legacy.id)), false));
     }
-    for (const [i, remote] of incoming.entries()) await mergeRemote(db, remote, i === 0 && !state.lastSyncAt);
+    for (const [i, remote] of incoming.entries()) await mergeRemote(db, remote.snapshot, i === 0 && !state.lastSyncAt);
+    // Carried in the file so the web app knows this person uses the Android app (it hides its "Get the app" card).
+    const clients = [...new Set([...state.clients, ...incoming.flatMap((f) => f.clients), 'android'])];
+    for (const f of incoming) adoptAnalyticsIdentity(f.analyticsId);
 
-    const file = snapshotToFile(await readSnapshot(db), { appVersion: APP_VERSION, exportedAt: '' });
+    const file = snapshotToFile(await readSnapshot(db), { appVersion: APP_VERSION, exportedAt: '', clients, analyticsId: analyticsIdentity() });
     const hash = hashString(JSON.stringify(file));
     let { snapshotDate } = state;
     let fileId = main?.id ?? null;
@@ -251,16 +258,19 @@ async function runSync(db: SQLiteDatabase, manual: boolean) {
         await updateSettings(db, { lastBackupAt: today });
       }
     }
-    await updateSyncState(db, { fileId, remoteVersion, lastHash: hash, lastSyncAt: new Date().toISOString(), snapshotDate });
+    await updateSyncState(db, { fileId, remoteVersion, lastHash: hash, lastSyncAt: new Date().toISOString(), snapshotDate, clients });
     retryIndex = 0;
     setStatus('idle');
   } catch (error) {
     if (error instanceof GoogleSignInRequiredError || error instanceof DriveAuthError) {
-      setStatus('signin', 'Sign in to Google again to keep syncing.');
+      setStatus('signin', t('Sign in to Google again to keep syncing.'));
     } else if (error instanceof InvalidBackupError || error instanceof SyntaxError) {
-      setStatus('error', "The copy in Google Drive couldn't be read, so nothing was changed. It may have been written by a newer version of SpendTrak.");
+      setStatus(
+        'error',
+        t("The copy in Google Drive couldn't be read, so nothing was changed. It may have been written by a newer version of SpendTrak.")
+      );
     } else if (error instanceof DriveNetworkError) {
-      setStatus('offline', "Couldn't reach Google Drive. SpendTrak will try again.");
+      setStatus('offline', t("Couldn't reach Google Drive. SpendTrak will try again."));
       scheduleRetry(db);
     } else {
       setStatus('error', error instanceof Error ? error.message : String(error));
@@ -339,7 +349,7 @@ export async function listRestorePoints(): Promise<RestorePoint[]> {
     const when = new Date(time);
     points.push({
       key: `device:${file.name}`,
-      label: `This phone, before a sync · ${formatShortDate(toDateKey(when))} ${when.toTimeString().slice(0, 5)}`,
+      label: t('This phone, before a sync · {date} {time}', { date: formatShortDate(toDateKey(when)), time: when.toTimeString().slice(0, 5) }),
       source: 'device',
     });
   }

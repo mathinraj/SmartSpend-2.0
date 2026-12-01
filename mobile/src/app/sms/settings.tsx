@@ -20,27 +20,30 @@ import { clearSmsData, countPendingSms, deleteAccountHint, deleteMerchantMemory,
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { tKey, translateBuiltIn, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { ensureNotificationPermission } from '@/lib/notifications';
+import { autoAddReady } from '@/lib/sms/ingest';
 import { SmsReader } from '@/lib/sms/native';
 import { disableSmsImport, enableSmsImport, hasSmsPermission, requestSmsPermission, scanSmsInbox, smsImportAvailable } from '@/lib/sms/scan';
 
 type HistoryDays = '7' | '30' | '90';
 
 const HISTORY_OPTIONS: { value: HistoryDays; label: string }[] = [
-  { value: '7', label: '7 days' },
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
+  { value: '7', label: tKey('7 days') },
+  { value: '30', label: tKey('30 days') },
+  { value: '90', label: tKey('90 days') },
 ];
 
 const PROMISES: [IconName, string][] = [
-  ['sms', 'Reads only messages from banks and other business senders. Messages from people are never read.'],
-  ['verified', 'Everything is read on this phone. No message is uploaded or shared, and SpendTrak has no server.'],
-  ['check', "Nothing is added without you: each transaction waits for your OK (unless you turn on automatic adding)."],
-  ['delete', 'Message text is deleted once you act on it. Turn this off and clear the data any time.'],
+  ['sms', tKey('Reads only messages from banks and other business senders. Messages from people are never read.')],
+  ['verified', tKey('Everything is read on this phone. Messages are never uploaded or shared, unless you choose to report one (with personal details removed).')],
+  ['check', tKey('Nothing is added without you: each transaction waits for your OK (unless you turn on automatic adding).')],
+  ['delete', tKey('Message text is deleted once you act on it. Turn this off and clear the data any time.')],
 ];
 
 export default function SmsSettingsScreen() {
+  const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
   const settings = useSettings();
@@ -49,11 +52,13 @@ export default function SmsSettingsScreen() {
   const merchants = useDbQuery(listMerchantMemory, ['merchant_categories', 'categories']);
   const [days, setDays] = useState<HistoryDays>('30');
   const [guide, setGuide] = useState(false);
+  const [declined, setDeclined] = useState(false);
   const [permission, setPermission] = useState(hasSmsPermission);
   const [busy, setBusy] = useState(false);
 
   async function finishEnable() {
     setGuide(false);
+    setDeclined(false);
     setPermission(true);
     await enableSmsImport(db, Number(days));
     if (settings?.smsNotify) await ensureNotificationPermission();
@@ -79,7 +84,7 @@ export default function SmsSettingsScreen() {
   if (!smsImportAvailable) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="✉️" title="Not available here" message="SMS import needs the SpendTrak Android app (iPhones don't let apps read messages)." />
+        <EmptyState emoji="✉️" title={t('Not available here')} message={t("SMS import needs the SpendTrak Android app (iPhones don't let apps read messages).")} />
       </Screen>
     );
   }
@@ -88,7 +93,10 @@ export default function SmsSettingsScreen() {
     if (busy) return;
     setBusy(true);
     try {
-      if (hasSmsPermission() || (await requestSmsPermission()) === 'granted') await finishEnable();
+      const outcome = hasSmsPermission() ? 'granted' : await requestSmsPermission();
+      if (outcome === 'granted') await finishEnable();
+      // "Don't allow" in the prompt: the user can simply ask again. Only a blocked prompt needs App info.
+      else if (outcome === 'denied') setDeclined(true);
       else setGuide(true);
     } finally {
       setBusy(false);
@@ -96,19 +104,19 @@ export default function SmsSettingsScreen() {
   }
 
   function confirmTurnOff() {
-    showDialog('Turn off SMS import?', 'SpendTrak stops reading bank messages. Items waiting for review stay until you clear the data.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Turn off', style: 'destructive', onPress: () => void disableSmsImport(db) },
+    showDialog(t('Turn off SMS import?'), t('SpendTrak stops reading bank messages. Items waiting for review stay until you clear the data.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Turn off'), style: 'destructive', onPress: () => void disableSmsImport(db) },
     ]);
   }
 
   function confirmClear() {
     showDialog(
-      'Clear SMS import data?',
-      'Deletes the waiting items, the list of messages SpendTrak looked at, and the accounts and categories it learned. Transactions you added stay.',
+      t('Clear SMS import data?'),
+      t('Deletes the waiting items, the list of messages SpendTrak looked at, and the accounts and categories it learned. Transactions you added stay.'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Clear', style: 'destructive', onPress: () => void clearSmsData(db) },
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Clear'), style: 'destructive', onPress: () => void clearSmsData(db) },
       ]
     );
   }
@@ -123,17 +131,17 @@ export default function SmsSettingsScreen() {
       <View style={styles.row}>
         <Icon name="lock" color={colors.warning} />
         <Text variant="bodyStrong" style={styles.flex}>
-          Allow SMS access in App info
+          {t('Allow SMS access in App info')}
         </Text>
       </View>
       <Text variant="caption" tone="secondary">
-        Android didn&apos;t let SpendTrak ask. On Android 15 and later, apps installed outside the Play Store need one extra step first.
+        {t("Android didn't let SpendTrak ask. On Android 15 and later, apps installed outside the Play Store need one extra step first.")}
       </Text>
       {[
-        'Tap Open App info below.',
-        'Tap ⋮ (top right), then Allow restricted settings, and confirm.',
-        'Tap Permissions → SMS → Allow.',
-        'Come back here. SpendTrak carries on by itself.',
+        t('Tap Open App info below.'),
+        t('Tap ⋮ (top right), then Allow restricted settings, and confirm.'),
+        t('Tap Permissions → SMS → Allow.'),
+        t('Come back here. SpendTrak carries on by itself.'),
       ].map((step, i) => (
         <View key={step} style={styles.row}>
           <View style={[styles.step, { backgroundColor: `${colors.primary}1F` }]}>
@@ -147,13 +155,13 @@ export default function SmsSettingsScreen() {
         </View>
       ))}
       <Text variant="caption" tone="secondary">
-        If you tapped Deny earlier, step 3 is enough. The menus differ slightly between phone makers.
+        {t('If you tapped Deny earlier, step 3 is enough. The menus differ slightly between phone makers.')}
       </Text>
       <View style={styles.row}>
         <View style={styles.flex}>
-          <Button label="Open App info" icon="openInNew" onPress={() => SmsReader?.openSettings('app')} />
+          <Button label={t('Open App info')} icon="openInNew" onPress={() => SmsReader?.openSettings('app')} />
         </View>
-        <Button label="Try again" variant="secondary" onPress={turnOn} />
+        <Button label={t('Try again')} variant="secondary" onPress={turnOn} />
       </View>
     </Card>
   );
@@ -163,29 +171,38 @@ export default function SmsSettingsScreen() {
       <Screen variant="stack">
         <View style={styles.row}>
           <Text variant="title" style={styles.flex}>
-            Add transactions from bank SMS
+            {t('Add transactions from bank SMS')}
           </Text>
           <BetaBadge />
         </View>
         <Text variant="body" tone="secondary">
-          When your bank texts you about a payment, SpendTrak reads the amount, account and merchant and offers it as a transaction.
+          {t('When your bank texts you about a payment, SpendTrak reads the amount, account and merchant and offers it as a transaction.')}
         </Text>
         <Card style={styles.promises}>
           {PROMISES.map(([icon, text]) => (
             <View key={text} style={styles.row}>
               <Icon name={icon} size={20} color={colors.primary} />
               <Text variant="body" style={styles.flex}>
-                {text}
+                {t(text)}
               </Text>
             </View>
           ))}
         </Card>
-        <SectionHeader title="Start with messages from the last" />
-        <SegmentedControl options={HISTORY_OPTIONS} value={days} onChange={setDays} />
-        {guide ? restrictedGuide : <Button label={busy ? 'Setting up…' : 'Turn on SMS import'} icon="sms" disabled={busy} onPress={turnOn} />}
+        <SectionHeader title={t('Start with messages from the last')} />
+        <SegmentedControl options={HISTORY_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={days} onChange={setDays} />
+        {declined && !guide ? (
+          <Card style={styles.guide}>
+            <Text variant="bodyStrong">{t('SMS access not allowed')}</Text>
+            <Text variant="caption" tone="secondary">
+              {t("That's fine. SpendTrak works without it, and you can still add transactions yourself. Tap the button below whenever you want to try again.")}
+            </Text>
+          </Card>
+        ) : null}
+        {guide ? restrictedGuide : <Button label={busy ? t('Setting up…') : t('Turn on SMS import')} icon="sms" disabled={busy} onPress={turnOn} />}
         <Text variant="caption" tone="secondary">
-          Android&apos;s prompt says &quot;send and view SMS messages&quot;, its name for all SMS access. SpendTrak never sends a message. It&apos;s a
-          beta: some banks&apos; messages may be read wrongly, and you can report those from the review list.
+          {t(
+            'Android\'s prompt says "send and view SMS messages", its name for all SMS access. SpendTrak never sends a message. It\'s a beta: some banks\' messages may be read wrongly, and you can report those from the review list.'
+          )}
         </Text>
       </Screen>
     );
@@ -196,9 +213,9 @@ export default function SmsSettingsScreen() {
       {!permission ? (
         <>
           <Card style={[styles.warning, { borderColor: colors.warning }]}>
-            <Text variant="bodyStrong">SMS access is off</Text>
+            <Text variant="bodyStrong">{t('SMS access is off')}</Text>
             <Text variant="caption" tone="secondary">
-              SpendTrak can&apos;t read new bank messages until you allow SMS access again.
+              {t("SpendTrak can't read new bank messages until you allow SMS access again.")}
             </Text>
           </Card>
           {restrictedGuide}
@@ -206,14 +223,17 @@ export default function SmsSettingsScreen() {
       ) : null}
 
       <Card flush>
-        <SwitchRow title="SMS import" subtitle="Read bank messages and offer them as transactions" value onValueChange={confirmTurnOff} leading={<Icon name="sms" color={colors.primary} />} />
-        <SwitchRow divider title="Notify me when a bank SMS arrives" value={settings.smsNotify} onValueChange={setNotify} leading={<Icon name="bell" color={colors.primary} />} />
+        <SwitchRow title={t('SMS import')} subtitle={t('Read bank messages and offer them as transactions')} value onValueChange={confirmTurnOff} leading={<Icon name="sms" color={colors.primary} />} />
+        <SwitchRow divider title={t('Notify me when a bank SMS arrives')} value={settings.smsNotify} onValueChange={setNotify} leading={<Icon name="bell" color={colors.primary} />} />
         <SwitchRow
           divider
-          title="Add confident ones automatically"
-          subtitle="When the account and category are known. They stay in the list for a day, with Undo."
+          title={t('Add confident ones automatically')}
+          subtitle={t('When the account and category are known. They stay in the list for a day, with Undo.')}
           value={settings.smsAutoAdd}
-          onValueChange={(value) => updateSettings(db, { smsAutoAdd: value })}
+          onValueChange={async (value) => {
+            await updateSettings(db, { smsAutoAdd: value });
+            if (value) await autoAddReady(db);
+          }}
           leading={<Icon name="sparkles" color={colors.primary} />}
         />
       </Card>
@@ -221,41 +241,41 @@ export default function SmsSettingsScreen() {
       <Card flush>
         <ListRow
           leading={<Icon name="receipt" color={colors.primary} />}
-          title="Review bank transactions"
-          subtitle={pending ? `${pending} waiting` : 'Nothing waiting'}
+          title={t('Review bank transactions')}
+          subtitle={pending ? t('{count} waiting', { count: pending }) : t('Nothing waiting')}
           onPress={() => router.push('/sms')}
         />
         <ListRow
           divider
           leading={<Icon name="history" color={colors.primary} />}
-          title="Messages SpendTrak looked at"
-          subtitle="What was added, ignored, and why"
+          title={t('Messages SpendTrak looked at')}
+          subtitle={t('What was added, ignored, and why')}
           onPress={() => router.push('/sms/messages')}
         />
         <ListRow
           divider
           leading={<Icon name="battery" color={colors.primary} />}
-          title="Make alerts reliable on this phone"
-          subtitle="Battery and autostart settings some phones need"
+          title={t('Make alerts reliable on this phone')}
+          subtitle={t('Battery and autostart settings some phones need')}
           onPress={() => router.push('/sms/reliable')}
         />
       </Card>
 
       {hints && hints.length > 0 ? (
         <>
-          <SectionHeader title="Accounts SpendTrak learned" />
+          <SectionHeader title={t('Accounts SpendTrak learned')} />
           <Card flush>
             {hints.map((h, i) => (
               <ListRow
                 key={`${h.institution}-${h.digits}`}
                 divider={i > 0}
                 title={`${h.institution} ••${h.digits}`}
-                subtitle={`→ ${h.accountName ?? 'Deleted account'}`}
+                subtitle={`→ ${h.accountName ?? t('Deleted account')}`}
                 showChevron={false}
                 onPress={() =>
-                  showDialog('Forget this account?', `Messages about ${h.institution} ••${h.digits} will ask for the account again.`, [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Forget', style: 'destructive', onPress: () => void deleteAccountHint(db, h.institution, h.digits) },
+                  showDialog(t('Forget this account?'), t('Messages about {account} will ask for the account again.', { account: `${h.institution} ••${h.digits}` }), [
+                    { text: t('Cancel'), style: 'cancel' },
+                    { text: t('Forget'), style: 'destructive', onPress: () => void deleteAccountHint(db, h.institution, h.digits) },
                   ])
                 }
               />
@@ -266,19 +286,19 @@ export default function SmsSettingsScreen() {
 
       {merchants && merchants.length > 0 ? (
         <>
-          <SectionHeader title="Merchant categories" />
+          <SectionHeader title={t('Merchant categories')} />
           <Card flush>
             {merchants.map((m, i) => (
               <ListRow
                 key={m.key}
                 divider={i > 0}
                 title={m.key}
-                subtitle={m.categoryName ? `${m.categoryIcon ?? ''} ${m.categoryName}` : 'Deleted category'}
+                subtitle={m.categoryName ? `${m.categoryIcon ?? ''} ${translateBuiltIn(m.categoryName)}` : t('Deleted category')}
                 showChevron={false}
                 onPress={() =>
-                  showDialog('Forget this merchant?', `SpendTrak will suggest a category for "${m.key}" again.`, [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Forget', style: 'destructive', onPress: () => void deleteMerchantMemory(db, m.key) },
+                  showDialog(t('Forget this merchant?'), t('SpendTrak will suggest a category for "{merchant}" again.', { merchant: m.key }), [
+                    { text: t('Cancel'), style: 'cancel' },
+                    { text: t('Forget'), style: 'destructive', onPress: () => void deleteMerchantMemory(db, m.key) },
                   ])
                 }
               />
@@ -289,14 +309,14 @@ export default function SmsSettingsScreen() {
 
       {settings.smsIgnoredSenders.length > 0 ? (
         <>
-          <SectionHeader title="Ignored senders" />
+          <SectionHeader title={t('Ignored senders')} />
           <Card flush>
             {settings.smsIgnoredSenders.map((code, i) => (
               <ListRow
                 key={code}
                 divider={i > 0}
                 title={code}
-                subtitle="Tap to read its messages again"
+                subtitle={t('Tap to read its messages again')}
                 showChevron={false}
                 onPress={() => updateSettings(db, { smsIgnoredSenders: settings.smsIgnoredSenders.filter((c) => c !== code) })}
               />
@@ -306,12 +326,12 @@ export default function SmsSettingsScreen() {
       ) : null}
 
       <Card flush>
-        <ListRow leading={<Icon name="delete" color={colors.danger} />} title="Clear SMS import data" subtitle="Waiting items, the message list, and what was learned" onPress={confirmClear} />
+        <ListRow leading={<Icon name="delete" color={colors.danger} />} title={t('Clear SMS import data')} subtitle={t('Waiting items, the message list, and what was learned')} onPress={confirmClear} />
       </Card>
 
       <View style={styles.row}>
         <Text variant="caption" tone="secondary" style={styles.flex}>
-          Messages are read on this phone only. Nothing is uploaded.
+          {t('Messages are read on this phone only. Nothing is uploaded.')}
         </Text>
         <BetaBadge />
       </View>

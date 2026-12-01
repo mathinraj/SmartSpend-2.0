@@ -1,5 +1,6 @@
 import { Linking } from 'react-native';
 
+import { t } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { APP_VERSION, RELEASES_PAGE, checkForUpdates, type UpdateInfo } from '@/lib/updates';
 
@@ -10,17 +11,19 @@ export function downloadUpdate(update: UpdateInfo) {
 
 export function showUpdateDialog(update: UpdateInfo) {
   showDialog(
-    `SpendTrak ${update.version} is available`,
+    t('SpendTrak {version} is available', { version: update.version }),
     [
       update.note,
-      `You have version ${APP_VERSION}. The download opens in your browser; tap it when it finishes to install. Your data stays.`,
+      t('You have version {version}. The download opens in your browser; tap it when it finishes to install. Your data stays.', {
+        version: APP_VERSION,
+      }),
     ]
       .filter(Boolean)
       .join('\n\n'),
     [
-      { text: 'Later', style: 'cancel' },
-      { text: update.apk ? `Download (${update.apk.sizeMb} MB)` : 'Download', onPress: () => downloadUpdate(update) },
-      { text: "What's new", onPress: () => void Linking.openURL(update.pageUrl) },
+      { text: t('Later'), style: 'cancel' },
+      { text: update.apk ? t('Download ({size} MB)', { size: update.apk.sizeMb }) : t('Download'), onPress: () => downloadUpdate(update) },
+      { text: t("What's new"), onPress: () => void Linking.openURL(update.pageUrl) },
     ],
     { icon: 'systemUpdate' }
   );
@@ -31,11 +34,11 @@ export async function checkForUpdatesWithDialog() {
   const result = await checkForUpdates({ force: true });
   if (result.phase === 'available') showUpdateDialog(result.update);
   else if (result.phase === 'current') {
-    showDialog("You're up to date", `SpendTrak ${APP_VERSION} is the latest version.`, undefined, { icon: 'check' });
+    showDialog(t("You're up to date"), t('SpendTrak {version} is the latest version.', { version: APP_VERSION }), undefined, { icon: 'check' });
   } else if (result.phase === 'error') {
-    showDialog("Couldn't check for updates", `${result.message} Check your connection and try again.`, [
-      { text: 'Close', style: 'cancel' },
-      { text: 'View releases', onPress: () => void Linking.openURL(RELEASES_PAGE) },
+    showDialog(t("Couldn't check for updates"), `${result.message} ${t('Check your connection and try again.')}`, [
+      { text: t('Close'), style: 'cancel' },
+      { text: t('View releases'), onPress: () => void Linking.openURL(RELEASES_PAGE) },
     ]);
   }
 }

@@ -12,7 +12,9 @@ import { listAccounts } from '@/db/accounts';
 import { listCategories } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { translateBuiltIn, useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { formatDayLabel, parseAmount, parseDateKey, sanitizeAmountInput, toDateKey } from '@/lib/format';
 import { activeFilterCount, setHistoryFilters, useHistoryFilters, type HistoryFilters } from '@/lib/history-filters';
 import { pickDate } from '@/lib/pickers';
@@ -30,6 +32,7 @@ function amountValue(text: string): number | null {
 }
 
 export default function HistoryFiltersScreen() {
+  const t = useT();
   const settings = useSettings();
   const applied = useHistoryFilters();
   const accounts = useDbQuery(listAccounts, ['accounts']);
@@ -56,14 +59,21 @@ export default function HistoryFiltersScreen() {
   };
   const problem =
     from && to && from > to
-      ? 'Start date is after end date'
+      ? t('Start date is after end date')
       : draft.minAmount !== null && draft.maxAmount !== null && draft.minAmount > draft.maxAmount
-        ? 'Minimum is more than maximum'
+        ? t('Minimum is more than maximum')
         : null;
 
   function apply() {
     if (problem) return;
     setHistoryFilters(draft);
+    const kinds = [
+      draft.categoryIds.length > 0 && 'category',
+      draft.accountIds.length > 0 && 'account',
+      (draft.from !== null || draft.to !== null) && 'date',
+      (draft.minAmount !== null || draft.maxAmount !== null) && 'amount',
+    ].filter((k): k is string => !!k);
+    if (kinds.length > 0) track('filter_used', { filter_kinds: kinds.join(',') });
     router.back();
   }
 
@@ -80,18 +90,18 @@ export default function HistoryFiltersScreen() {
     <FormScreen
       footer={
         <Button
-          label={problem ?? 'Show results'}
+          label={problem ?? t('Show results')}
           icon={problem ? undefined : 'check'}
           disabled={!!problem}
           onPress={apply}
         />
       }>
-      <Field label="Expense categories">
+      <Field label={t('Expense categories')}>
         <ChipGroup>
           {expenseCategories.map((c) => (
             <Chip
               key={c.id}
-              label={c.name}
+              label={translateBuiltIn(c.name)}
               emoji={c.icon}
               selected={categoryIds.includes(c.id)}
               onPress={() => setCategoryIds((list) => toggle(list, c.id))}
@@ -100,12 +110,12 @@ export default function HistoryFiltersScreen() {
         </ChipGroup>
       </Field>
 
-      <Field label="Income categories">
+      <Field label={t('Income categories')}>
         <ChipGroup>
           {incomeCategories.map((c) => (
             <Chip
               key={c.id}
-              label={c.name}
+              label={translateBuiltIn(c.name)}
               emoji={c.icon}
               selected={categoryIds.includes(c.id)}
               onPress={() => setCategoryIds((list) => toggle(list, c.id))}
@@ -115,7 +125,7 @@ export default function HistoryFiltersScreen() {
       </Field>
 
       {accounts.length > 0 ? (
-        <Field label="Accounts" hint="Transfers match if either side is selected.">
+        <Field label={t('Accounts')} hint={t('Transfers match if either side is selected.')}>
           <ChipGroup>
             {accounts.map((a) => (
               <Chip
@@ -130,23 +140,23 @@ export default function HistoryFiltersScreen() {
         </Field>
       ) : null}
 
-      <Field label="Date range">
+      <Field label={t('Date range')}>
         <View style={styles.row}>
           <PickerButton
             icon="calendar"
-            label={from ? formatDayLabel(from) : 'Any start'}
+            label={from ? formatDayLabel(from) : t('Any start')}
             onPress={() => pickDate(from ? parseDateKey(from) : new Date(), (d) => setFrom(toDateKey(d)))}
           />
           <PickerButton
             icon="calendar"
-            label={to ? formatDayLabel(to) : 'Any end'}
+            label={to ? formatDayLabel(to) : t('Any end')}
             onPress={() => pickDate(to ? parseDateKey(to) : new Date(), (d) => setTo(toDateKey(d)))}
           />
         </View>
         {from || to ? (
           <View style={styles.inlineAction}>
             <Button
-              label="Clear dates"
+              label={t('Clear dates')}
               size="small"
               variant="secondary"
               onPress={() => {
@@ -158,29 +168,29 @@ export default function HistoryFiltersScreen() {
         ) : null}
       </Field>
 
-      <Field label="Amount range">
+      <Field label={t('Amount range')}>
         <View style={styles.row}>
           <Input
             style={styles.flex}
             value={minAmount}
             onChangeText={(text) => setMinAmount(sanitizeAmountInput(text))}
-            placeholder="Min"
+            placeholder={t('Min')}
             keyboardType="decimal-pad"
-            accessibilityLabel="Minimum amount"
+            accessibilityLabel={t('Minimum amount')}
           />
           <Input
             style={styles.flex}
             value={maxAmount}
             onChangeText={(text) => setMaxAmount(sanitizeAmountInput(text))}
-            placeholder="Max"
+            placeholder={t('Max')}
             keyboardType="decimal-pad"
-            accessibilityLabel="Maximum amount"
+            accessibilityLabel={t('Maximum amount')}
           />
         </View>
       </Field>
 
       {activeFilterCount(draft) > 0 ? (
-        <Button label="Clear all filters" icon="close" variant="destructive" onPress={clearAll} />
+        <Button label={t('Clear all filters')} icon="close" variant="destructive" onPress={clearAll} />
       ) : null}
     </FormScreen>
   );

@@ -9,6 +9,7 @@ export type Table =
   | 'transactions'
   | 'planned_payments'
   | 'split_entries'
+  | 'budgets'
   | 'sync_state'
   | 'sms_messages'
   | 'sms_account_hints'

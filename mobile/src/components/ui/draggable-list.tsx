@@ -4,6 +4,7 @@ import { Animated, StyleSheet, View, type GestureResponderEvent } from 'react-na
 import { Icon } from '@/components/ui/icon';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 /** How long the handle must be held before the row lifts. */
 const LONG_PRESS_MS = 220;
@@ -104,6 +105,7 @@ interface DragRowProps {
 }
 
 function DragRow({ isActive, shift, dy, label, canMove, onHeight, onLift, onMove, onDrop, onMoveBy, children }: DragRowProps) {
+  const t = useT();
   const colors = useTheme();
   // Gesture bookkeeping, only touched inside touch handlers.
   const gesture = useRef({ startY: 0, lifted: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
@@ -144,11 +146,11 @@ function DragRow({ isActive, shift, dy, label, canMove, onHeight, onLift, onMove
       onResponderTerminationRequest={() => !gesture.current.lifted}
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel={`Reorder ${label}`}
-      accessibilityHint="Hold and drag up or down"
+      accessibilityLabel={t('Reorder {name}', { name: label })}
+      accessibilityHint={t('Hold and drag up or down')}
       accessibilityActions={[
-        { name: 'increment', label: 'Move down' },
-        { name: 'decrement', label: 'Move up' },
+        { name: 'increment', label: t('Move down') },
+        { name: 'decrement', label: t('Move up') },
       ]}
       onAccessibilityAction={(e) => onMoveBy(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
       hitSlop={8}

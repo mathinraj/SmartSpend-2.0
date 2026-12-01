@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, contentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const FOOTER_HEIGHT = 48 + Spacing.lg * 2;
@@ -24,7 +24,7 @@ export function FormScreen({ children, footer }: FormScreenProps) {
       <KeyboardAwareScrollView
         bottomOffset={FOOTER_HEIGHT + Spacing.lg}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingBottom: FOOTER_HEIGHT + insets.bottom + Spacing.lg }]}>
+        contentContainerStyle={[styles.content, contentWidth, { paddingBottom: FOOTER_HEIGHT + insets.bottom + Spacing.lg }]}>
         {children}
       </KeyboardAwareScrollView>
       <KeyboardStickyView offset={{ opened: insets.bottom }} style={styles.sticky}>
@@ -33,7 +33,7 @@ export function FormScreen({ children, footer }: FormScreenProps) {
             styles.footer,
             { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: insets.bottom + Spacing.lg },
           ]}>
-          {footer}
+          <View style={[contentWidth, styles.footerContent]}>{footer}</View>
         </View>
       </KeyboardStickyView>
     </View>
@@ -57,7 +57,9 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.lg,
-    gap: Spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  footerContent: {
+    gap: Spacing.sm,
   },
 });

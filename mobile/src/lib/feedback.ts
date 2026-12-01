@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 
+import { tKey } from '@/i18n';
+
 const SERVICE_ID = process.env.EXPO_PUBLIC_EMAILJS_SERVICE_ID ?? '';
 const TEMPLATE_ID = process.env.EXPO_PUBLIC_EMAILJS_TEMPLATE_ID ?? '';
 const PUBLIC_KEY = process.env.EXPO_PUBLIC_EMAILJS_PUBLIC_KEY ?? '';
@@ -10,9 +12,9 @@ export const feedbackAvailable = SERVICE_ID !== '' && TEMPLATE_ID !== '' && PUBL
 export type FeedbackType = 'bug' | 'feature' | 'feedback';
 
 export const FEEDBACK_TYPES: { value: FeedbackType; label: string; emoji: string }[] = [
-  { value: 'bug', label: 'Bug report', emoji: '🐞' },
-  { value: 'feature', label: 'Feature request', emoji: '💡' },
-  { value: 'feedback', label: 'General feedback', emoji: '💬' },
+  { value: 'bug', label: tKey('Bug report'), emoji: '🐞' },
+  { value: 'feature', label: tKey('Feature request'), emoji: '💡' },
+  { value: 'feedback', label: tKey('General feedback'), emoji: '💬' },
 ];
 
 export class FeedbackError extends Error {}

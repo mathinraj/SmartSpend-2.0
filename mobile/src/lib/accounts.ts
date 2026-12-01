@@ -1,3 +1,4 @@
+import { tKey } from '@/i18n';
 import type { Account, AccountType } from '@/types/models';
 
 const CASH_EMOJI: Record<string, string> = {
@@ -22,20 +23,20 @@ const TYPE_COLOR: Record<AccountType, string> = {
 };
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  bank: 'Bank accounts',
-  card: 'Cards',
-  cash: 'Cash',
-  wallet: 'Wallets',
-  custom: 'Other',
+  bank: tKey('Bank accounts'),
+  card: tKey('Cards'),
+  cash: tKey('Cash'),
+  wallet: tKey('Wallets'),
+  custom: tKey('Other'),
 };
 
 /** Options in the account form, in display order. */
 export const ACCOUNT_TYPE_OPTIONS: { type: AccountType; label: string }[] = [
-  { type: 'bank', label: 'Bank' },
-  { type: 'card', label: 'Card' },
-  { type: 'cash', label: 'Cash' },
-  { type: 'wallet', label: 'Wallet / UPI' },
-  { type: 'custom', label: 'Other' },
+  { type: 'bank', label: tKey('Bank') },
+  { type: 'card', label: tKey('Card') },
+  { type: 'cash', label: tKey('Cash') },
+  { type: 'wallet', label: tKey('Wallet / UPI') },
+  { type: 'custom', label: tKey('Other') },
 ];
 
 /** Emoji choices when creating a custom account type. */
@@ -44,15 +45,15 @@ export const CUSTOM_TYPE_ICONS = ['🪙', '💰', '📈', '🏠', '💎', '🏧'
 /** Sub-type IDs match the web app. */
 export const ACCOUNT_SUBTYPES: Partial<Record<AccountType, { id: string; label: string }[]>> = {
   bank: [
-    { id: 'savings', label: 'Savings' },
-    { id: 'current', label: 'Current' },
-    { id: 'salary', label: 'Salary' },
-    { id: 'fixed_deposit', label: 'Fixed Deposit' },
-    { id: 'recurring_deposit', label: 'Recurring Deposit' },
+    { id: 'savings', label: tKey('Savings') },
+    { id: 'current', label: tKey('Current') },
+    { id: 'salary', label: tKey('Salary') },
+    { id: 'fixed_deposit', label: tKey('Fixed Deposit') },
+    { id: 'recurring_deposit', label: tKey('Recurring Deposit') },
   ],
   card: [
-    { id: 'credit', label: 'Credit card' },
-    { id: 'debit', label: 'Debit card' },
+    { id: 'credit', label: tKey('Credit card') },
+    { id: 'debit', label: tKey('Debit card') },
   ],
 };
 

@@ -23,7 +23,10 @@ import { addTransaction, updateTransaction, type NewTransaction } from '@/db/tra
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { tKey, translateBuiltIn, useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
+import { maybeAskForReview } from '@/lib/review-prompt';
 import { showDialog } from '@/lib/dialog';
 import {
   formatCurrency,
@@ -39,14 +42,14 @@ import { pickDate, pickTime } from '@/lib/pickers';
 import type { TransactionListItem, TransactionType } from '@/types/models';
 
 const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
-  { value: 'expense', label: 'Expense' },
-  { value: 'income', label: 'Income' },
-  { value: 'transfer', label: 'Transfer' },
+  { value: 'expense', label: tKey('Expense') },
+  { value: 'income', label: tKey('Income') },
+  { value: 'transfer', label: tKey('Transfer') },
 ];
 
 const SPLIT_MODE_OPTIONS: { value: 'equal' | 'custom'; label: string }[] = [
-  { value: 'equal', label: 'Split equally' },
-  { value: 'custom', label: 'Custom amounts' },
+  { value: 'equal', label: tKey('Split equally') },
+  { value: 'custom', label: tKey('Custom amounts') },
 ];
 
 export interface TransactionFormProps {
@@ -60,6 +63,7 @@ export interface TransactionFormProps {
 }
 
 export function TransactionForm({ initial, defaultType = 'expense', draft, onSaved }: TransactionFormProps) {
+  const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
   const settings = useSettings();
@@ -93,9 +97,9 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
       <Screen variant="stack">
         <EmptyState
           emoji="🏦"
-          title="Add an account first"
-          message="Transactions are recorded against a bank account, card, cash, or wallet."
-          actions={<Button label="Add account" icon="add" onPress={() => router.replace('/account/new')} />}
+          title={t('Add an account first')}
+          message={t('Transactions are recorded against a bank account, card, cash, or wallet.')}
+          actions={<Button label={t('Add account')} icon="add" onPress={() => router.replace('/account/new')} />}
         />
       </Screen>
     );
@@ -129,25 +133,25 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
   function splitProblem(): string | null {
     if (shares.length === 0 || splitMode === 'equal') return null;
     const missing = shares.find((s) => s.amount <= 0);
-    if (missing) return `Enter ${missing.person}'s share`;
-    if (othersTotal > value) return 'Shares are more than the amount';
+    if (missing) return t("Enter {person}'s share", { person: missing.person });
+    if (othersTotal > value) return t('Shares are more than the amount');
     return null;
   }
 
   function validationProblem(): string | null {
-    if (value <= 0) return 'Enter an amount';
+    if (value <= 0) return t('Enter an amount');
     if (initial?.isSplit && value < (initial.splitAmount ?? 0)) {
-      return `Amount can't be less than others' shares`;
+      return t("Amount can't be less than others' shares");
     }
     if (type === 'transfer') {
       if (!accounts?.some((a) => a.id === resolvedFromId) || !accounts?.some((a) => a.id === resolvedToId)) {
-        return 'Choose both accounts';
+        return t('Choose both accounts');
       }
-      if (resolvedFromId === resolvedToId) return 'Choose two different accounts';
+      if (resolvedFromId === resolvedToId) return t('Choose two different accounts');
       return null;
     }
-    if (!accounts?.some((a) => a.id === resolvedAccountId)) return 'Choose an account';
-    if (!category) return 'Choose a category';
+    if (!accounts?.some((a) => a.id === resolvedAccountId)) return t('Choose an account');
+    if (!category) return t('Choose a category');
     return splitProblem();
   }
   const problem = validationProblem();
@@ -207,32 +211,38 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
         await updateTransaction(db, initial.id, input);
       } else {
         const id = shares.length > 0 ? await addSplitExpense(db, { ...input, deductMyShare }, shares) : await addTransaction(db, input);
+        track('transaction_added', { type, source: input.source === 'sms' ? 'sms_edited' : shares.length > 0 ? 'split' : 'manual' });
         await onSaved?.(id);
       }
       router.back();
+      if (!initial) void maybeAskForReview(db);
     } catch (error) {
       setSaving(false);
-      showDialog('Could not save', error instanceof Error ? error.message : String(error));
+      showDialog(t('Could not save'), error instanceof Error ? error.message : String(error));
     }
   }
 
+  const splitAmounts = {
+    owed: formatCurrency(othersTotal, currency),
+    share: formatCurrency(Math.max(value - othersTotal, 0), currency),
+  };
   const amountColor = type === 'income' ? colors.success : type === 'transfer' ? colors.info : colors.text;
 
   return (
     <FormScreen
       footer={
         <Button
-          label={problem ?? (initial ? 'Save changes' : 'Save')}
+          label={problem ?? (initial ? t('Save changes') : t('Save'))}
           icon={problem ? undefined : 'check'}
           disabled={!!problem || saving}
           onPress={save}
         />
       }>
-      <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={changeType} />
+      <SegmentedControl options={TYPE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={type} onChange={changeType} />
 
       <Card style={styles.amountCard}>
         <Text variant="label" tone="secondary">
-          Amount
+          {t('Amount')}
         </Text>
         <View style={styles.amountRow}>
           <Text style={[styles.amountText, { color: amountColor }]}>{currencySymbol}</Text>
@@ -245,14 +255,14 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
             keyboardType="decimal-pad"
             autoFocus={!start}
             style={[styles.amountText, styles.amountInput, { color: amountColor }]}
-            accessibilityLabel="Amount"
+            accessibilityLabel={t('Amount')}
           />
         </View>
       </Card>
 
       {type === 'transfer' ? (
         <>
-          <Field label="From">
+          <Field label={t('From')}>
             <ChipGroup>
               {accounts.map((a) => (
                 <Chip
@@ -265,7 +275,7 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
               ))}
             </ChipGroup>
           </Field>
-          <Field label="To">
+          <Field label={t('To')}>
             <ChipGroup>
               {accounts.map((a) => (
                 <Chip
@@ -281,7 +291,7 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
         </>
       ) : (
         <>
-          <Field label="Account">
+          <Field label={t('Account')}>
             <ChipGroup>
               {accounts.map((a) => (
                 <Chip
@@ -295,17 +305,17 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
             </ChipGroup>
           </Field>
           <Field
-            label="Category"
+            label={t('Category')}
             action={{
               icon: 'edit',
-              accessibilityLabel: 'Manage categories',
+              accessibilityLabel: t('Manage categories'),
               onPress: () => router.push({ pathname: '/categories', params: { kind: type === 'income' ? 'income' : 'expense' } }),
             }}>
             <ChipGroup>
               {categories.map((c) => (
                 <Chip
                   key={c.id}
-                  label={c.name}
+                  label={translateBuiltIn(c.name)}
                   emoji={c.icon}
                   selected={c.id === categoryId}
                   onPress={() => selectCategory(c.id)}
@@ -314,12 +324,12 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
             </ChipGroup>
           </Field>
           {type === 'expense' && category && category.subcategories.length > 0 ? (
-            <Field label="Subcategory" hint="Optional">
+            <Field label={t('Subcategory')} hint={t('Optional')}>
               <ChipGroup>
                 {category.subcategories.map((s) => (
                   <Chip
                     key={s.id}
-                    label={s.name}
+                    label={translateBuiltIn(s.name)}
                     selected={s.id === subcategoryId}
                     onPress={() => setSubcategoryId(s.id === subcategoryId ? null : s.id)}
                   />
@@ -329,23 +339,22 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
           ) : null}
           {canSplit ? (
             <Field
-              label="Split with"
+              label={t('Split with')}
               hint={
                 splitPeople.length > 0 && value > 0
-                  ? `Others owe you ${formatCurrency(othersTotal, currency)} · your share ${formatCurrency(
-                      Math.max(value - othersTotal, 0),
-                      currency
-                    )}. ${deductMyShare ? 'Only your share' : 'The full amount'} leaves your account.`
-                  : 'Optional. Track who owes you their share.'
+                  ? deductMyShare
+                    ? t('Others owe you {owed} · your share {share}. Only your share leaves your account.', splitAmounts)
+                    : t('Others owe you {owed} · your share {share}. The full amount leaves your account.', splitAmounts)
+                  : t('Optional. Track who owes you their share.')
               }>
               <ChipGroup>
                 {people.map((p) => (
                   <Chip key={p} label={p} emoji="👤" selected={splitPeople.includes(p)} onPress={() => toggleSplitPerson(p)} />
                 ))}
-                <Chip label="Add person" emoji="➕" onPress={() => router.push('/splits/add-person')} />
+                <Chip label={t('Add person')} emoji="➕" onPress={() => router.push('/splits/add-person')} />
               </ChipGroup>
               {splitPeople.length > 0 ? (
-                <SegmentedControl options={SPLIT_MODE_OPTIONS} value={splitMode} onChange={setSplitMode} />
+                <SegmentedControl options={SPLIT_MODE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={splitMode} onChange={setSplitMode} />
               ) : null}
               {splitPeople.length > 0 && splitMode === 'custom'
                 ? splitPeople.map((person) => (
@@ -361,7 +370,7 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
                         }
                         placeholder={`${currencySymbol}0`}
                         keyboardType="decimal-pad"
-                        accessibilityLabel={`${person}'s share`}
+                        accessibilityLabel={t("{person}'s share", { person })}
                       />
                     </View>
                   ))
@@ -372,12 +381,12 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
       )}
 
       {trackApp ? (
-        <Field label="Paid with" hint="Optional. Manage this list in Settings → Customize.">
+        <Field label={t('Paid with')} hint={t('Optional. Manage this list in Settings → Customize.')}>
           <ChipGroup>
             {appChoices.map((app) => (
               <Chip key={app} label={app} selected={app === paymentApp} onPress={() => setPaymentApp(app === paymentApp ? null : app)} />
             ))}
-            <Chip label="Add" emoji="➕" selected={addingApp} onPress={() => setAddingApp(!addingApp)} />
+            <Chip label={t('Add')} emoji="➕" selected={addingApp} onPress={() => setAddingApp(!addingApp)} />
           </ChipGroup>
           {addingApp ? (
             <View style={styles.shareRow}>
@@ -385,18 +394,18 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
                 style={styles.shareName}
                 value={newApp}
                 onChangeText={setNewApp}
-                placeholder="e.g. BHIM"
+                placeholder={t('e.g. BHIM')}
                 maxLength={20}
                 autoFocus
-                accessibilityLabel="New payment app"
+                accessibilityLabel={t('New payment app')}
               />
-              <Button label="Add" icon="add" size="small" disabled={!newApp.trim()} onPress={addPaymentApp} />
+              <Button label={t('Add')} icon="add" size="small" disabled={!newApp.trim()} onPress={addPaymentApp} />
             </View>
           ) : null}
         </Field>
       ) : null}
 
-      <Field label="Date & time">
+      <Field label={t('Date & time')}>
         <View style={styles.dateRow}>
           <PickerButton
             icon="calendar"
@@ -405,18 +414,18 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
           />
           <PickerButton
             icon="clock"
-            label={time ? formatTime(time) : 'Add time'}
+            label={time ? formatTime(time) : t('Add time')}
             onPress={() => pickTime(fromDateTimeKeys(date, time), (d) => setTime(toTimeKey(d)))}
           />
         </View>
       </Field>
 
       <TextField
-        label="Note"
-        hint="Optional"
+        label={t('Note')}
+        hint={t('Optional')}
         value={note}
         onChangeText={setNote}
-        placeholder="What was this for?"
+        placeholder={t('What was this for?')}
         returnKeyType="done"
         maxLength={120}
       />

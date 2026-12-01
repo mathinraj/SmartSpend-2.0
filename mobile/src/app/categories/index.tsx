@@ -13,20 +13,22 @@ import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { listCategories, moveCategory } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { tKey, translateBuiltIn, useT } from '@/i18n';
 import type { Category, CategoryKind } from '@/types/models';
 
 const KIND_OPTIONS: { value: CategoryKind; label: string }[] = [
-  { value: 'expense', label: 'Expense' },
-  { value: 'income', label: 'Income' },
+  { value: 'expense', label: tKey('Expense') },
+  { value: 'income', label: tKey('Income') },
 ];
 
 function describeSubcategories(category: Category): string | null {
-  const names = category.subcategories.map((s) => s.name);
+  const names = category.subcategories.map((s) => translateBuiltIn(s.name));
   if (names.length === 0) return null;
   return names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} +${names.length - 3}`;
 }
 
 export default function CategoriesScreen() {
+  const t = useT();
   const db = useSQLiteContext();
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<CategoryKind>(params.kind === 'income' ? 'income' : 'expense');
@@ -39,17 +41,17 @@ export default function CategoriesScreen() {
         options={{
           headerRight: () => (
             <HeaderTextButton
-              label={reordering ? 'Done' : 'Reorder'}
+              label={reordering ? t('Done') : t('Reorder')}
               onPress={() => setReordering((value) => !value)}
             />
           ),
         }}
       />
       <Screen variant="stack" hasFab={!reordering}>
-        <SegmentedControl options={KIND_OPTIONS} value={kind} onChange={setKind} />
+        <SegmentedControl options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={kind} onChange={setKind} />
         {reordering ? (
           <Text variant="caption" tone="secondary">
-            This order is used everywhere you pick a category.
+            {t('This order is used everywhere you pick a category.')}
           </Text>
         ) : null}
         <Card flush>
@@ -58,13 +60,13 @@ export default function CategoriesScreen() {
               key={c.id}
               divider={i > 0}
               leading={<Avatar emoji={c.icon} color={c.color} />}
-              title={c.name}
-              subtitle={kind === 'expense' ? (describeSubcategories(c) ?? 'No subcategories') : null}
+              title={translateBuiltIn(c.name)}
+              subtitle={kind === 'expense' ? (describeSubcategories(c) ?? t('No subcategories')) : null}
               onPress={reordering ? undefined : () => router.push(`/categories/${c.id}`)}
               trailing={
                 reordering ? (
                   <MoveButtons
-                    label={c.name}
+                    label={translateBuiltIn(c.name)}
                     canMoveUp={i > 0}
                     canMoveDown={i < categories.length - 1}
                     onMove={(delta) => moveCategory(db, c.id, delta)}
@@ -77,7 +79,7 @@ export default function CategoriesScreen() {
       </Screen>
       {reordering ? null : (
         <Fab
-          accessibilityLabel={`Add ${kind} category`}
+          accessibilityLabel={kind === 'income' ? t('Add income category') : t('Add expense category')}
           onPress={() => router.push({ pathname: '/categories/new', params: { kind } })}
         />
       )}

@@ -3,6 +3,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { listAccounts } from '@/db/accounts';
 import { getSettings } from '@/db/settings';
 import { listTransactions } from '@/db/transactions';
+// `t` is taken by the transaction loops below.
+import { t as tr, tKey, translateBuiltIn } from '@/i18n';
 import { ACCOUNT_TYPE_OPTIONS, subTypeLabel } from '@/lib/accounts';
 import { monthRange } from '@/lib/format';
 import type { SplitAmountMode, TransactionListItem } from '@/types/models';
@@ -34,7 +36,7 @@ function spent(t: TransactionListItem, record: SplitAmountMode): number {
 }
 
 function categoryLabel(t: TransactionListItem): string | null {
-  return t.type === 'transfer' ? 'Transfer' : t.categoryName;
+  return t.type === 'transfer' ? tr('Transfer') : translateBuiltIn(t.categoryName);
 }
 
 /** Same sections as the web app's PDF/Excel export: monthly summary, transactions, accounts. */
@@ -57,38 +59,38 @@ export async function buildReport(db: SQLiteDatabase): Promise<Report> {
   const expense = thisMonth.filter((t) => t.type === 'expense').reduce((s, t) => s + spent(t, record), 0);
 
   return {
-    title: 'SpendTrak report',
-    subtitle: `${accounts.length} accounts · ${transactions.length} transactions`,
+    title: tKey('SpendTrak report'),
+    subtitle: tr('{accounts} accounts · {transactions} transactions', { accounts: accounts.length, transactions: transactions.length }),
     currency: settings.currency,
     tables: [
       {
-        name: 'This month',
-        headers: ['Metric', 'Value'],
+        name: tKey('This month'),
+        headers: [tKey('Metric'), tKey('Value')],
         rows: [
-          ['Income', income],
-          ['Spent', expense],
-          ['Net', income - expense],
+          [tr('Income'), income],
+          [tr('Spent'), expense],
+          [tr('Net'), income - expense],
         ],
         moneyColumns: [1],
       },
       {
-        name: 'Monthly summary',
-        headers: ['Month', 'Income', 'Spent', 'Net'],
+        name: tKey('Monthly summary'),
+        headers: [tKey('Month'), tKey('Income'), tKey('Spent'), tKey('Net')],
         rows: [...months.entries()]
           .sort(([a], [b]) => b.localeCompare(a))
           .map(([month, m]) => [month, m.income, m.expense, m.income - m.expense]),
         moneyColumns: [1, 2, 3],
       },
       {
-        name: 'Transactions',
-        headers: ['Date', 'Type', 'Amount', 'Category', 'Subcategory', 'Account', 'From account', 'To account', 'Note', 'Payment app'],
+        name: tKey('Transactions'),
+        headers: [tKey('Date'), tKey('Type'), tKey('Amount'), tKey('Category'), tKey('Subcategory'), tKey('Account'), tKey('From account'), tKey('To account'), tKey('Note'), tKey('Payment app')],
         rows: transactions.map((t) => [
           t.date,
           t.type,
           t.amount,
           categoryLabel(t),
-          t.subcategoryName,
-          t.type === 'transfer' ? `${t.fromAccountName ?? 'Deleted account'} → ${t.toAccountName ?? 'Deleted account'}` : t.accountName,
+          translateBuiltIn(t.subcategoryName),
+          t.type === 'transfer' ? `${t.fromAccountName ?? tr('Deleted account')} → ${t.toAccountName ?? tr('Deleted account')}` : t.accountName,
           t.fromAccountName,
           t.toAccountName,
           t.note,
@@ -98,14 +100,13 @@ export async function buildReport(db: SQLiteDatabase): Promise<Report> {
         pdfColumns: [0, 1, 2, 3, 5, 8],
       },
       {
-        name: 'Accounts',
-        headers: ['Name', 'Type', 'Sub-type', 'Balance'],
+        name: tKey('Accounts'),
+        headers: [tKey('Name'), tKey('Type'), tKey('Sub-type'), tKey('Balance')],
         rows: accounts.map((a) => [
           a.name,
           settings.customAccountTypes.find((c) => c.id === a.customTypeId)?.label ??
-            ACCOUNT_TYPE_OPTIONS.find((o) => o.type === a.type)?.label ??
-            a.type,
-          subTypeLabel(a),
+            (translateBuiltIn(ACCOUNT_TYPE_OPTIONS.find((o) => o.type === a.type)?.label) || a.type),
+          translateBuiltIn(subTypeLabel(a)),
           a.balance,
         ]),
         moneyColumns: [3],

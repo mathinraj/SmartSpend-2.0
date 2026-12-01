@@ -18,6 +18,7 @@ import { Spacing } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 import { accountEmoji, isCreditCard } from '@/lib/accounts';
 import {
   PERIOD_PRESETS,
@@ -34,6 +35,7 @@ import { pickDate } from '@/lib/pickers';
 type Section = 'overview' | 'categories' | 'cards' | 'accounts' | 'trends';
 
 export default function AnalyticsScreen() {
+  const t = useT();
   const settings = useSettings();
   const accounts = useDbQuery(listAccounts, ['accounts']);
   const thisMonth = toMonthKey(new Date());
@@ -59,11 +61,11 @@ export default function AnalyticsScreen() {
   const currency = settings?.currency ?? 'INR';
   const cards = accounts?.filter(isCreditCard) ?? [];
   const sections: { value: Section; label: string }[] = [
-    { value: 'overview', label: 'Overview' },
-    { value: 'categories', label: 'Categories' },
-    ...(cards.length > 0 ? [{ value: 'cards' as const, label: 'Cards' }] : []),
-    { value: 'accounts', label: 'Accounts' },
-    { value: 'trends', label: 'Trends' },
+    { value: 'overview', label: t('Overview') },
+    { value: 'categories', label: t('Categories') },
+    ...(cards.length > 0 ? [{ value: 'cards' as const, label: t('Cards') }] : []),
+    { value: 'accounts', label: t('Accounts') },
+    { value: 'trends', label: t('Trends') },
   ];
   const current = sections.some((s) => s.value === section) ? section : 'overview';
 
@@ -74,7 +76,7 @@ export default function AnalyticsScreen() {
   const scope: AnalyticsScope = {
     from,
     to,
-    label: period.kind === 'last_30' || period.kind === 'last_90' ? `the ${label.toLowerCase()}` : label,
+    label: period.kind === 'last_30' ? t('the last 30 days') : period.kind === 'last_90' ? t('the last 90 days') : label,
     record: settings?.splitExpenseRecord ?? 'my_share',
     accountIds,
     currency,
@@ -102,7 +104,7 @@ export default function AnalyticsScreen() {
     (current === 'overview' || current === 'categories' || current === 'trends') && (accounts?.length ?? 0) > 1;
 
   return (
-    <Screen title="Analytics">
+    <Screen title={t('Analytics')}>
       <TabStrip options={sections} value={current} onChange={setSection} />
 
       {showPeriod ? (
@@ -111,7 +113,7 @@ export default function AnalyticsScreen() {
             {PERIOD_PRESETS.map((p) => (
               <Chip
                 key={p.id}
-                label={p.label}
+                label={t(p.label)}
                 selected={preset === p.id}
                 onPress={() => setPeriod(periodForPreset(p.id, period))}
               />
@@ -122,7 +124,7 @@ export default function AnalyticsScreen() {
             <View style={styles.monthSwitcher}>
               <IconButton
                 icon="chevronLeft"
-                accessibilityLabel="Previous month"
+                accessibilityLabel={t('Previous month')}
                 onPress={() => selectMonth(toMonthKey(shiftMonth(parseDateKey(`${period.month}-01`), -1)))}
               />
               <Text variant="heading" style={styles.monthLabel}>
@@ -131,7 +133,7 @@ export default function AnalyticsScreen() {
               {period.month < thisMonth ? (
                 <IconButton
                   icon="chevronRight"
-                  accessibilityLabel="Next month"
+                  accessibilityLabel={t('Next month')}
                   onPress={() => selectMonth(toMonthKey(shiftMonth(parseDateKey(`${period.month}-01`), 1)))}
                 />
               ) : (
@@ -153,7 +155,7 @@ export default function AnalyticsScreen() {
 
       {showAccountFilter ? (
         <ChipRow>
-          <Chip label="All accounts" selected={accountIds.length === 0} onPress={() => setSelectedAccountIds([])} />
+          <Chip label={t('All accounts')} selected={accountIds.length === 0} onPress={() => setSelectedAccountIds([])} />
           {accounts!.map((a) => (
             <Chip
               key={a.id}
@@ -183,7 +185,7 @@ export default function AnalyticsScreen() {
             onSelectMonth={selectMonth}
           />
         ) : (
-          <EmptyState emoji="🏦" title="No accounts yet" message="Add an account to see its analytics." />
+          <EmptyState emoji="🏦" title={t('No accounts yet')} message={t('Add an account to see its analytics.')} />
         )
       ) : (
         <TrendsSection

@@ -11,17 +11,27 @@ import { getDailyTotals, getWeekdayTotals } from '@/db/analytics';
 import { getMonthlyTotals, getPeriodSummary, getTopExpenses } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { localeTag, tKey, useT } from '@/i18n';
 import type { AnalyticsScope } from '@/lib/analytics-period';
 import { addDays, formatCurrency, formatShortDate, parseDateKey, toDateKey } from '@/lib/format';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const WEEKDAY_NAMES = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+const WEEKDAYS = [tKey('Sun'), tKey('Mon'), tKey('Tue'), tKey('Wed'), tKey('Thu'), tKey('Fri'), tKey('Sat')];
+const WEEKDAY_NAMES = [
+  tKey('Sundays'),
+  tKey('Mondays'),
+  tKey('Tuesdays'),
+  tKey('Wednesdays'),
+  tKey('Thursdays'),
+  tKey('Fridays'),
+  tKey('Saturdays'),
+];
 /** Longer ranges chart spending per month instead of per day. */
 const MAX_DAILY_BARS = 92;
 
 export function OverviewSection({ scope }: { scope: AnalyticsScope }) {
   const { from, to, record, accountIds, currency } = scope;
   const colors = useTheme();
+  const t = useT();
   const summary = useDbQuery(getPeriodSummary, ['transactions'], from, to, record, accountIds);
   const days = useDbQuery(getDailyTotals, ['transactions'], from, to, record, accountIds);
   const months = useDbQuery(
@@ -44,7 +54,7 @@ export function OverviewSection({ scope }: { scope: AnalyticsScope }) {
   if (!summary || !days || !months || !weekdays || !top) return null;
 
   if (summary.count === 0) {
-    return <EmptyState emoji="📊" title="No transactions" message={`Nothing recorded for ${scope.label}.`} />;
+    return <EmptyState emoji="📊" title={t('No transactions')} message={t('Nothing recorded for {period}.', { period: scope.label })} />;
   }
 
   const format = (value: number) => formatCurrency(value, currency);
@@ -57,21 +67,21 @@ export function OverviewSection({ scope }: { scope: AnalyticsScope }) {
     <>
       <View style={styles.stats}>
         <StatRow>
-          <StatCard label="Income" value={format(summary.income)} tone="success" />
-          <StatCard label="Spent" value={format(summary.expense)} tone="danger" />
+          <StatCard label={t('Income')} value={format(summary.income)} tone="success" />
+          <StatCard label={t('Spent')} value={format(summary.expense)} tone="danger" />
           <StatCard
-            label="Saved"
+            label={t('Saved')}
             value={savingsRate === null ? '—' : `${savingsRate}%`}
             tone={savingsRate !== null && savingsRate < 0 ? 'danger' : 'primary'}
           />
         </StatRow>
         <StatRow>
-          <StatCard label="Avg spent / day" value={format(summary.expense / elapsedDays)} />
-          <StatCard label="Transactions" value={String(summary.count)} />
+          <StatCard label={t('Avg spent / day')} value={format(summary.expense / elapsedDays)} />
+          <StatCard label={t('Transactions')} value={String(summary.count)} />
         </StatRow>
       </View>
 
-      <SectionHeader title={daily ? 'Daily spending' : 'Monthly spending'} />
+      <SectionHeader title={daily ? t('Daily spending') : t('Monthly spending')} />
       <Card>
         {daily ? (
           <BarChart
@@ -82,7 +92,7 @@ export function OverviewSection({ scope }: { scope: AnalyticsScope }) {
               key: d.date,
               value: d.expense,
               label: formatShortDate(d.date),
-              title: parseDateKey(d.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }),
+              title: parseDateKey(d.date).toLocaleDateString(localeTag(), { weekday: 'short', day: 'numeric', month: 'short' }),
             }))}
           />
         ) : (
@@ -94,8 +104,8 @@ export function OverviewSection({ scope }: { scope: AnalyticsScope }) {
               return {
                 key: m.month,
                 value: m.expense,
-                label: date.toLocaleDateString(undefined, { month: 'narrow' }),
-                title: date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+                label: date.toLocaleDateString(localeTag(), { month: 'narrow' }),
+                title: date.toLocaleDateString(localeTag(), { month: 'long', year: 'numeric' }),
               };
             })}
           />
@@ -104,12 +114,12 @@ export function OverviewSection({ scope }: { scope: AnalyticsScope }) {
 
       {weekdays.some((v) => v > 0) ? (
         <>
-          <SectionHeader title="Spending by weekday" />
+          <SectionHeader title={t('Spending by weekday')} />
           <Card>
             <BarChart
               color={colors.primary}
               formatValue={format}
-              data={weekdays.map((value, i) => ({ key: WEEKDAYS[i], value, label: WEEKDAYS[i], title: WEEKDAY_NAMES[i] }))}
+              data={weekdays.map((value, i) => ({ key: WEEKDAYS[i], value, label: t(WEEKDAYS[i]), title: t(WEEKDAY_NAMES[i]) }))}
             />
           </Card>
         </>
@@ -117,7 +127,7 @@ export function OverviewSection({ scope }: { scope: AnalyticsScope }) {
 
       {top.length > 0 ? (
         <>
-          <SectionHeader title="Top expenses" />
+          <SectionHeader title={t('Top expenses')} />
           <Card flush>
             {top.map((t, i) => (
               <TransactionRow key={t.id} transaction={t} currency={currency} divider={i > 0} />

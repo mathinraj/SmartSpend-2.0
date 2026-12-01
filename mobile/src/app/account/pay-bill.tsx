@@ -14,12 +14,15 @@ import { getAccount, listAccounts } from '@/db/accounts';
 import { addTransaction } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
+import { useT } from '@/i18n';
 import { accountEmoji, isCreditCard } from '@/lib/accounts';
+import { track } from '@/lib/analytics';
 import { formatCurrency, formatDayLabel, parseAmount, parseDateKey, sanitizeAmountInput, toDateKey, toTimeKey } from '@/lib/format';
 import { pickDate } from '@/lib/pickers';
 import type { Account } from '@/types/models';
 
 export default function PayBillScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const card = useDbQuery(getAccount, ['accounts'], id);
   const accounts = useDbQuery(listAccounts, ['accounts']);
@@ -27,7 +30,7 @@ export default function PayBillScreen() {
   if (card === null || !isCreditCard(card)) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="💳" title="Card not found" message="It may have been deleted." />
+        <EmptyState emoji="💳" title={t('Card not found')} message={t('It may have been deleted.')} />
       </Screen>
     );
   }
@@ -36,6 +39,7 @@ export default function PayBillScreen() {
 
 /** Records a credit card bill payment as a transfer, so it isn't counted as spending twice. */
 function PayBillForm({ card, sources }: { card: Account; sources: Account[] }) {
+  const t = useT();
   const db = useSQLiteContext();
   const settings = useSettings();
   const currency = settings?.currency ?? 'INR';
@@ -48,7 +52,7 @@ function PayBillForm({ card, sources }: { card: Account; sources: Account[] }) {
 
   const value = parseAmount(amount);
   const problem =
-    sources.length === 0 ? 'Add a bank account first' : value <= 0 ? 'Enter an amount' : !fromId ? 'Choose where it’s paid from' : null;
+    sources.length === 0 ? t('Add a bank account first') : value <= 0 ? t('Enter an amount') : !fromId ? t('Choose where it’s paid from') : null;
 
   async function save() {
     if (problem || saving) return;
@@ -71,20 +75,21 @@ function PayBillForm({ card, sources }: { card: Account; sources: Account[] }) {
       sourceRef: null,
       paymentApp: null,
     });
+    track('card_bill_paid');
     router.back();
   }
 
   return (
     <FormScreen
       footer={
-        <Button label={problem ?? 'Record payment'} icon={problem ? undefined : 'check'} disabled={!!problem || saving} onPress={save} />
+        <Button label={problem ?? t('Record payment')} icon={problem ? undefined : 'check'} disabled={!!problem || saving} onPress={save} />
       }>
       <TextField
-        label={`Pay ${card.name}`}
+        label={t('Pay {name}', { name: card.name })}
         hint={
           owed > 0
-            ? `${formatCurrency(owed, currency)} is due. The payment is a transfer, so it isn’t counted as spending.`
-            : 'Nothing is due on this card right now.'
+            ? t('{amount} is due. The payment is a transfer, so it isn’t counted as spending.', { amount: formatCurrency(owed, currency) })
+            : t('Nothing is due on this card right now.')
         }
         value={amount}
         onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
@@ -93,7 +98,7 @@ function PayBillForm({ card, sources }: { card: Account; sources: Account[] }) {
         autoFocus={owed === 0}
       />
       {sources.length > 0 ? (
-        <Field label="Paid from">
+        <Field label={t('Paid from')}>
           <ChipGroup>
             {sources.map((a) => (
               <Chip
@@ -107,7 +112,7 @@ function PayBillForm({ card, sources }: { card: Account; sources: Account[] }) {
           </ChipGroup>
         </Field>
       ) : null}
-      <Field label="Date">
+      <Field label={t('Date')}>
         <View style={styles.row}>
           <PickerButton
             icon="calendar"
@@ -116,7 +121,7 @@ function PayBillForm({ card, sources }: { card: Account; sources: Account[] }) {
           />
         </View>
       </Field>
-      <TextField label="Note" hint="Optional" value={note} onChangeText={setNote} maxLength={80} />
+      <TextField label={t('Note')} hint={t('Optional')} value={note} onChangeText={setNote} maxLength={80} />
     </FormScreen>
   );
 }

@@ -20,10 +20,12 @@ import {
 } from '@/db/sms';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { tKey, translateBuiltIn, useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
 import { showDialog } from '@/lib/dialog';
+import { track } from '@/lib/analytics';
 import { formatCurrency, formatShortDate, formatTime } from '@/lib/format';
-import { buildChoice } from '@/lib/sms/ingest';
+import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
 import type { SmsReviewItem } from '@/lib/sms/review';
 import type { Account, Category, Settings } from '@/types/models';
 
@@ -35,9 +37,10 @@ export interface SmsReviewCardProps {
   settings: Settings;
 }
 
-const MODE_LABEL: Record<string, string> = { upi: 'UPI', card: 'Card', atm: 'ATM', neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS', netbanking: 'Net banking', wallet: 'Wallet' };
+const MODE_LABEL: Record<string, string> = { upi: 'UPI', card: tKey('Card'), atm: 'ATM', neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS', netbanking: tKey('Net banking'), wallet: tKey('Wallet') };
 
 export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategories, settings }: SmsReviewCardProps) {
+  const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
   const { message, suggestion, duplicate } = item;
@@ -57,7 +60,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
     try {
       await task();
     } catch (error) {
-      showDialog('Something went wrong', error instanceof Error ? error.message : String(error));
+      showDialog(t('Something went wrong'), error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -67,24 +70,30 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
     router.push({ pathname: '/sms/report', params: { id: message.id } });
   }
 
+  function dismiss() {
+    track('sms_review_action', { action: 'dismissed' });
+    return dismissSms(db, message.id);
+  }
+
   function more() {
     const code = message.senderCode;
-    showDialog('This message', undefined, [
-      { text: 'Ignore it', onPress: () => void run(() => dismissSms(db, message.id)) },
+    showDialog(t('This message'), undefined, [
+      { text: t('Ignore it'), onPress: () => void run(() => dismiss()) },
       ...(code
         ? [
             {
-              text: `Always ignore ${code}`,
+              text: t('Always ignore {sender}', { sender: code }),
               onPress: () =>
                 void run(async () => {
+                  track('sms_review_action', { action: 'ignored_sender' });
                   await updateSettings(db, { smsIgnoredSenders: [...new Set([...settings.smsIgnoredSenders, code])] });
                   await dismissSmsFromSender(db, code);
                 }),
             },
           ]
         : []),
-      { text: 'Report a problem', onPress: report },
-      { text: 'Cancel', style: 'cancel' as const },
+      { text: t('Report a problem'), onPress: report },
+      { text: t('Cancel'), style: 'cancel' as const },
     ]);
   }
 
@@ -92,7 +101,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   if (!txn) {
     return (
       <Card style={styles.card}>
-        <Header icon="warning" iconColor={colors.warning} title="Couldn't read this message" subtitle={`${message.senderCode ?? message.sender} · ${formatShortDate(dateKey(message.receivedAt))}`} />
+        <Header icon="warning" iconColor={colors.warning} title={t("Couldn't read this message")} subtitle={`${message.senderCode ?? message.sender} · ${formatShortDate(dateKey(message.receivedAt))}`} />
         {message.body ? (
           <Text variant="caption" tone="secondary" style={[styles.smsText, { backgroundColor: colors.cardMuted }]}>
             {message.body}
@@ -100,18 +109,18 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
         ) : null}
         <Text variant="caption" tone="secondary">
           {message.reason === 'foreign-currency'
-            ? 'It is in a foreign currency. Enter it yourself in your currency if you want to keep it.'
-            : 'It looks like a bank transaction, but SpendTrak could not tell the amount or direction.'}
+            ? t('It is in a foreign currency. Enter it yourself in your currency if you want to keep it.')
+            : t('It looks like a bank transaction, but SpendTrak could not tell the amount or direction.')}
         </Text>
         <View style={styles.actions}>
           <View style={styles.flex}>
-            <Button label="Enter manually" size="small" onPress={() => run(async () => {
+            <Button label={t('Enter manually')} size="small" onPress={() => run(async () => {
               await dismissSms(db, message.id);
               router.push('/transaction/new');
             })} />
           </View>
-          <Button label="Report" variant="secondary" size="small" onPress={report} />
-          <Button label="Ignore" variant="secondary" size="small" onPress={() => run(() => dismissSms(db, message.id))} />
+          <Button label={t('Report')} variant="secondary" size="small" onPress={report} />
+          <Button label={t('Ignore')} variant="secondary" size="small" onPress={() => run(() => dismiss())} />
         </View>
       </Card>
     );
@@ -131,19 +140,19 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   const amount = txn.amountMinor / 100;
   const sign = kind === 'income' ? '+' : kind === 'expense' ? '−' : '';
   const amountTone = kind === 'income' ? 'success' : 'default';
-  const title = txn.merchant ?? (kind === 'card-payment' ? 'Card bill payment' : kind === 'atm' ? 'ATM withdrawal' : kind === 'income' ? 'Money received' : 'Payment');
+  const title = txn.merchant ?? (kind === 'card-payment' ? t('Card bill payment') : kind === 'atm' ? t('ATM withdrawal') : kind === 'income' ? t('Money received') : t('Payment'));
   const where = [txn.institution ?? message.senderCode, txn.accountHint ? `••${txn.accountHint}` : null].filter(Boolean).join(' ');
   const when = `${formatShortDate(txn.date)}${txn.time ? `, ${formatTime(txn.time)}` : ''}`;
-  const subtitle = [where, when, MODE_LABEL[txn.mode]].filter(Boolean).join(' · ');
+  const subtitle = [where, when, MODE_LABEL[txn.mode] ? t(MODE_LABEL[txn.mode]) : null].filter(Boolean).join(' · ');
   const icon: IconName = kind === 'income' ? 'income' : isTransfer ? 'transfer' : 'expense';
 
   const choice = buildChoice(message, { accountId: resolvedAccount, otherAccountId: resolvedOther, categoryId: resolvedCategory, subcategoryId: resolvedSub });
   const missing = !resolvedAccount
-    ? kind === 'card-payment' ? 'Choose the card' : 'Choose an account'
+    ? kind === 'card-payment' ? t('Choose the card') : t('Choose an account')
     : isTransfer && !resolvedOther
-      ? kind === 'card-payment' ? 'Choose where it was paid from' : 'Choose a cash account'
+      ? kind === 'card-payment' ? t('Choose where it was paid from') : t('Choose a cash account')
       : !isTransfer && !resolvedCategory
-        ? 'Choose a category'
+        ? t('Choose a category')
         : null;
   // Only ask for what's missing; known parts show as a one-line summary with "Change".
   const pickAccount = editing || !resolvedAccount;
@@ -151,7 +160,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   const pickCategory = !isTransfer && (editing || !resolvedCategory);
   const showPickers = pickAccount || pickOther || pickCategory;
 
-  const accountLabel = kind === 'card-payment' ? 'Card' : kind === 'atm' ? 'From' : 'Account';
+  const accountLabel = kind === 'card-payment' ? t('Card') : kind === 'atm' ? t('From') : t('Account');
   const accountChoices = kind === 'card-payment' ? accounts.filter((a) => a.type === 'card') : accounts;
   const otherChoices = kind === 'atm' ? accounts.filter((a) => a.type === 'cash') : accounts.filter((a) => a.id !== resolvedAccount);
 
@@ -160,22 +169,30 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
       ? `${other?.name} → ${account?.name}`
       : kind === 'atm'
         ? `${account?.name} → ${other?.name}`
-        : [account?.name, category ? `${category.icon} ${category.name}` : null].filter(Boolean).join(' · ');
+        : [account?.name, category ? `${category.icon} ${translateBuiltIn(category.name)}` : null].filter(Boolean).join(' · ');
 
   return (
     <Card style={styles.card}>
       <Header icon={icon} iconColor={kind === 'income' ? colors.success : isTransfer ? colors.info : colors.primary} title={title} subtitle={subtitle} amount={`${sign}${formatCurrency(amount, currency)}`} amountTone={amountTone} />
 
       {message.status === 'auto_added' ? (
-        <Banner icon="check" color={colors.success} text="Added automatically" />
+        <Banner icon="check" color={colors.success} text={t('Added automatically')} />
       ) : duplicate ? (
         <Banner
           icon="warning"
           color={colors.warning}
           text={
             duplicate.kind === 'txn'
-              ? `You may have added this already: ${formatCurrency(duplicate.amount, currency)} · ${duplicate.label} · ${formatShortDate(duplicate.date)}`
-              : `Looks like the same payment as ${formatCurrency(duplicate.amount, currency)} · ${duplicate.label} · ${formatShortDate(duplicate.date)}`
+              ? t('You may have added this already: {amount} · {label} · {date}', {
+                  amount: formatCurrency(duplicate.amount, currency),
+                  label: translateBuiltIn(duplicate.label),
+                  date: formatShortDate(duplicate.date),
+                })
+              : t('Looks like the same payment as {amount} · {label} · {date}', {
+                  amount: formatCurrency(duplicate.amount, currency),
+                  label: translateBuiltIn(duplicate.label),
+                  date: formatShortDate(duplicate.date),
+                })
           }
         />
       ) : null}
@@ -187,39 +204,49 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
               {pickAccount ? (
                 <>
                   <Text variant="label" tone="secondary">
-                    {txn.accountHint && !resolvedAccount ? `Which account is ${where}?` : accountLabel}
+                    {txn.accountHint && !resolvedAccount ? t('Which account is {account}?', { account: where }) : accountLabel}
                   </Text>
                   <ChipGroup>
                     {accountChoices.map((a) => (
                       <Chip key={a.id} label={a.name} emoji={accountEmoji(a, currency)} selected={a.id === resolvedAccount} onPress={() => setAccountId(a.id)} />
                     ))}
-                    {accountChoices.length === 0 ? <Chip label="Add account" emoji="➕" onPress={() => router.push('/account/new')} /> : null}
+                    {accountChoices.length === 0 ? <Chip label={t('Add account')} emoji="➕" onPress={() => router.push('/account/new')} /> : null}
                   </ChipGroup>
                 </>
               ) : null}
               {pickOther ? (
                 <>
                   <Text variant="label" tone="secondary">
-                    {kind === 'card-payment' ? 'Paid from' : 'To'}
+                    {kind === 'card-payment' ? t('Paid from') : t('To')}
                   </Text>
                   <ChipGroup>
                     {otherChoices.map((a) => (
                       <Chip key={a.id} label={a.name} emoji={accountEmoji(a, currency)} selected={a.id === resolvedOther} onPress={() => setOtherAccountId(a.id)} />
                     ))}
-                    {otherChoices.length === 0 ? <Chip label="Add cash account" emoji="➕" onPress={() => router.push('/account/new')} /> : null}
+                    {otherChoices.length === 0 ? <Chip label={t('Add cash account')} emoji="➕" onPress={() => router.push('/account/new')} /> : null}
                   </ChipGroup>
                 </>
               ) : null}
               {pickCategory ? (
                 <>
-                  <Text variant="label" tone="secondary">
-                    Category
-                  </Text>
+                  <View style={styles.labelRow}>
+                    <Text variant="label" tone="secondary" style={styles.flex}>
+                      {t('Category')}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('Manage categories')}
+                      hitSlop={8}
+                      onPress={() => router.push({ pathname: '/categories', params: { kind: kind === 'income' ? 'income' : 'expense' } })}
+                      style={({ pressed }) => [styles.edit, { backgroundColor: `${colors.primary}1A` }, pressed && styles.pressed]}>
+                      <Icon name="edit" size={18} color={colors.primary} />
+                    </Pressable>
+                  </View>
                   <ChipGroup>
                     {categories.map((c) => (
                       <Chip
                         key={c.id}
-                        label={c.name}
+                        label={translateBuiltIn(c.name)}
                         emoji={c.icon}
                         selected={c.id === resolvedCategory}
                         onPress={() => {
@@ -234,12 +261,12 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
             </View>
           ) : null}
           {!editing && (isTransfer ? resolvedAccount && resolvedOther : resolvedAccount || resolvedCategory) ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${summary}. Change`} onPress={() => setEditing(true)} style={styles.summary}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('{summary}. Change', { summary })} onPress={() => setEditing(true)} style={styles.summary}>
               <Text variant="caption" tone="secondary" style={styles.flex} numberOfLines={1}>
                 {summary}
               </Text>
               <Text variant="caption" tone="primary">
-                Change
+                {t('Change')}
               </Text>
             </Pressable>
           ) : null}
@@ -249,7 +276,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
       {message.body ? (
         <Pressable accessibilityRole="button" onPress={() => setShowText(!showText)}>
           <Text variant="caption" tone="muted">
-            {showText ? 'Hide message' : 'Show message'}
+            {showText ? t('Hide message') : t('Show message')}
           </Text>
         </Pressable>
       ) : null}
@@ -262,39 +289,51 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
       <View style={styles.actions}>
         {message.status === 'auto_added' ? (
           <View style={styles.flex}>
-            <Button label="Undo" variant="secondary" size="small" icon="history" onPress={() => run(() => undoSmsAdd(db, message.id))} />
+            <Button label={t('Undo')} variant="secondary" size="small" icon="history" onPress={() => run(() => undoSmsAdd(db, message.id))} />
           </View>
         ) : duplicate?.kind === 'sms' ? (
           <>
             <View style={styles.flex}>
-              <Button label="Merge" size="small" onPress={() => run(() => mergeSmsDuplicate(db, message.id, duplicate.id))} />
+              <Button label={t('Merge')} size="small" onPress={() => run(() => mergeSmsDuplicate(db, message.id, duplicate.id))} />
             </View>
-            <Button label="Keep both" variant="secondary" size="small" onPress={() => run(() => keepSmsSeparate(db, message.id))} />
+            <Button label={t('Keep both')} variant="secondary" size="small" onPress={() => run(() => keepSmsSeparate(db, message.id))} />
           </>
         ) : duplicate?.kind === 'txn' ? (
           <>
             <View style={styles.flex}>
-              <Button label="It's the same" size="small" onPress={() => run(() => linkSmsToTransaction(db, message.id, duplicate.id))} />
+              <Button label={t("It's the same")} size="small" onPress={() => run(() => linkSmsToTransaction(db, message.id, duplicate.id))} />
             </View>
-            <Button label="Not the same" variant="secondary" size="small" onPress={() => run(() => keepSmsSeparate(db, message.id))} />
+            <Button label={t('Not the same')} variant="secondary" size="small" onPress={() => run(() => keepSmsSeparate(db, message.id))} />
           </>
         ) : (
           <>
             <View style={styles.flex}>
               <Button
-                label={missing ?? 'Add'}
+                label={missing ?? t('Add')}
                 icon={missing ? undefined : 'check'}
                 size="small"
                 disabled={!choice || busy}
                 onPress={() => run(async () => {
-                  if (choice) await addSmsTransaction(db, message.id, choice);
+                  if (!choice) return;
+                  await addSmsTransaction(db, message.id, choice);
+                  track('sms_review_action', { action: 'added' });
+                  // Others from the same payee or account may now be ready to add by themselves.
+                  await autoAddReady(db);
                 })}
               />
             </View>
-            <Button label="Edit" variant="secondary" size="small" onPress={() => router.push({ pathname: '/transaction/new', params: { sms: message.id } })} />
+            <Button
+              label={t('Edit')}
+              variant="secondary"
+              size="small"
+              onPress={() => {
+                track('sms_review_action', { action: 'edited' });
+                router.push({ pathname: '/transaction/new', params: { sms: message.id } });
+              }}
+            />
           </>
         )}
-        <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={8} onPress={more} style={[styles.more, { backgroundColor: colors.cardMuted }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('More options')} hitSlop={8} onPress={more} style={[styles.more, { backgroundColor: colors.cardMuted }]}>
           <Icon name="more" size={20} color={colors.textSecondary} />
         </Pressable>
       </View>
@@ -362,6 +401,23 @@ const styles = StyleSheet.create({
   },
   pickers: {
     gap: Spacing.sm,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  // Negative margins keep the button from making the label row taller than the label.
+  edit: {
+    width: 36,
+    height: 36,
+    marginVertical: -8,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.6,
   },
   summary: {
     flexDirection: 'row',

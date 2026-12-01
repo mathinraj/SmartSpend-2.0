@@ -14,14 +14,18 @@ import { MoveButtons } from '@/components/ui/move-buttons';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
-import { Spacing } from '@/constants/theme';
+import { Icon } from '@/components/ui/icon';
+import { Radius, Spacing } from '@/constants/theme';
 import { listAccounts, setAccountOrder } from '@/db/accounts';
-import { loadSampleData } from '@/db/sample-data';
+import { loadSample } from '@/lib/analytics';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { t, translateBuiltIn, useT } from '@/i18n';
+import { openAccountAnalytics, openAccountHistory } from '@/lib/account-links';
 import { ACCOUNT_TYPE_LABELS, isCreditCard, subTypeLabel } from '@/lib/accounts';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
+import { showDialog } from '@/lib/dialog';
 import { formatCurrency } from '@/lib/format';
 import type { Account, CustomAccountType } from '@/types/models';
 
@@ -39,7 +43,7 @@ function groupAccounts(accounts: Account[], customTypes: CustomAccountType[]): A
   return [
     ...BUILT_IN_ORDER.map((type) => ({
       key: type,
-      title: ACCOUNT_TYPE_LABELS[type],
+      title: translateBuiltIn(ACCOUNT_TYPE_LABELS[type]),
       accounts: accounts.filter((a) => a.type === type),
     })),
     ...customTypes.map((t) => ({
@@ -49,7 +53,7 @@ function groupAccounts(accounts: Account[], customTypes: CustomAccountType[]): A
     })),
     {
       key: 'custom',
-      title: ACCOUNT_TYPE_LABELS.custom,
+      title: translateBuiltIn(ACCOUNT_TYPE_LABELS.custom),
       accounts: accounts.filter((a) => a.type === 'custom' && !(a.customTypeId && known.has(a.customTypeId))),
     },
   ].filter((g) => g.accounts.length > 0);
@@ -57,14 +61,16 @@ function groupAccounts(accounts: Account[], customTypes: CustomAccountType[]): A
 
 function describe(account: Account, currency: string): string | null {
   if (isCreditCard(account) && account.creditLimit) {
-    return `Limit ${formatCurrency(account.creditLimit, currency)}`;
+    return t('Limit {amount}', { amount: formatCurrency(account.creditLimit, currency) });
   }
-  return subTypeLabel(account);
+  const subType = subTypeLabel(account);
+  return subType ? translateBuiltIn(subType) : null;
 }
 
 export default function AccountsScreen() {
   const db = useSQLiteContext();
   const colors = useTheme();
+  const t = useT();
   const settings = useSettings();
   const accounts = useDbQuery(listAccounts, ['accounts']);
   const privacy = useBalancePrivacy(settings?.hideBalances);
@@ -75,6 +81,15 @@ export default function AccountsScreen() {
   const liabilities = accounts?.filter((a) => a.balance < 0).reduce((sum, a) => sum + a.balance, 0) ?? 0;
   const groups = groupAccounts(accounts ?? [], settings?.customAccountTypes ?? []);
 
+  function showAccountMenu(account: Account) {
+    showDialog(account.name, undefined, [
+      { text: t('View transactions'), onPress: () => openAccountHistory(account.id) },
+      { text: t('View analytics'), onPress: () => openAccountAnalytics(account.id) },
+      { text: t('Edit account'), onPress: () => router.push(`/account/${account.id}`) },
+      { text: t('Cancel'), style: 'cancel' },
+    ]);
+  }
+
   function move(group: AccountGroup, index: number, delta: -1 | 1) {
     const ids = group.accounts.map((a) => a.id);
     [ids[index], ids[index + delta]] = [ids[index + delta], ids[index]];
@@ -84,24 +99,24 @@ export default function AccountsScreen() {
   return (
     <View style={styles.root} collapsable={false}>
       <Screen
-        title="Accounts"
+        title={t('Accounts')}
         hasFab={!reordering}
         headerRight={
           (accounts?.length ?? 0) > 1 ? (
             <IconButton
               icon={reordering ? 'check' : 'reorder'}
-              accessibilityLabel={reordering ? 'Done reordering' : 'Reorder accounts'}
+              accessibilityLabel={reordering ? t('Done reordering') : t('Reorder accounts')}
               onPress={() => setReordering(!reordering)}
             />
           ) : undefined
         }>
         {reordering ? (
-          <Text tone="secondary">Use the arrows to change the order within each group. Tap ✓ when you’re done.</Text>
+          <Text tone="secondary">{t('Use the arrows to change the order within each group. Tap ✓ when you’re done.')}</Text>
         ) : (
           <Card style={styles.summary}>
             <View style={styles.summaryItem}>
               <Text variant="label" tone="secondary">
-                Assets
+                {t('Assets')}
               </Text>
               <Text variant="heading" tone="success" numeric numberOfLines={1} adjustsFontSizeToFit>
                 {privacy.formatBalance(assets, currency)}
@@ -109,7 +124,7 @@ export default function AccountsScreen() {
             </View>
             <View style={styles.summaryItem}>
               <Text variant="label" tone="secondary">
-                Liabilities
+                {t('Liabilities')}
               </Text>
               <Text variant="heading" tone="danger" numeric numberOfLines={1} adjustsFontSizeToFit>
                 {privacy.formatBalance(Math.abs(liabilities), currency)}
@@ -124,16 +139,16 @@ export default function AccountsScreen() {
         {accounts?.length === 0 ? (
           <EmptyState
             emoji="🏦"
-            title="No accounts yet"
-            message="Add the bank accounts, cards, cash, and wallets you want to track."
+            title={t('No accounts yet')}
+            message={t('Add the bank accounts, cards, cash, and wallets you want to track.')}
             actions={
               <>
-                <Button label="Add account" icon="add" onPress={() => router.push('/account/new')} />
+                <Button label={t('Add account')} icon="add" onPress={() => router.push('/account/new')} />
                 <Button
-                  label="Load sample data"
+                  label={t('Load sample data')}
                   icon="sparkles"
                   variant="secondary"
-                  onPress={() => loadSampleData(db)}
+                  onPress={() => loadSample(db, 'accounts')}
                 />
               </>
             }
@@ -161,20 +176,30 @@ export default function AccountsScreen() {
                         onMove={(delta) => move(group, i, delta)}
                       />
                     ) : (
-                      <View style={styles.trailing}>
-                        <Text variant="bodyStrong" tone={account.balance < 0 ? 'danger' : 'default'} numeric>
-                          {privacy.formatBalance(account.balance, currency)}
-                        </Text>
-                        {isCreditCard(account) && account.balance < 0 ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            hitSlop={8}
-                            onPress={() => router.push({ pathname: '/account/pay-bill', params: { id: account.id } })}>
-                            <Text variant="caption" tone="primary" style={styles.link}>
-                              Pay bill
-                            </Text>
-                          </Pressable>
-                        ) : null}
+                      <View style={styles.trailingRow}>
+                        <View style={styles.trailing}>
+                          <Text variant="bodyStrong" tone={account.balance < 0 ? 'danger' : 'default'} numeric>
+                            {privacy.formatBalance(account.balance, currency)}
+                          </Text>
+                          {isCreditCard(account) && account.balance < 0 ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              hitSlop={8}
+                              onPress={() => router.push({ pathname: '/account/pay-bill', params: { id: account.id } })}>
+                              <Text variant="caption" tone="primary" style={styles.link}>
+                                {t('Pay bill')}
+                              </Text>
+                            </Pressable>
+                          ) : null}
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={t('{name} options', { name: account.name })}
+                          hitSlop={{ top: 12, bottom: 12, left: 6, right: 10 }}
+                          onPress={() => showAccountMenu(account)}
+                          style={({ pressed }) => [styles.more, pressed && { backgroundColor: colors.border }]}>
+                          <Icon name="more" size={20} color={colors.textSecondary} />
+                        </Pressable>
                       </View>
                     )
                   }
@@ -184,7 +209,7 @@ export default function AccountsScreen() {
           </View>
         ))}
       </Screen>
-      {reordering ? null : <Fab accessibilityLabel="Add account" onPress={() => router.push('/account/new')} />}
+      {reordering ? null : <Fab accessibilityLabel={t('Add account')} onPress={() => router.push('/account/new')} />}
     </View>
   );
 }
@@ -205,9 +230,22 @@ const styles = StyleSheet.create({
   group: {
     gap: Spacing.lg,
   },
+  trailingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
   trailing: {
     alignItems: 'flex-end',
     gap: 2,
+  },
+  more: {
+    width: 32,
+    height: 32,
+    marginRight: -Spacing.sm,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   link: {
     fontWeight: '700',

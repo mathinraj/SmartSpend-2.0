@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { parseSyncFile, snapshotToFile as androidFile } from '../../mobile/src/lib/sync-format.ts';
+import { parseSyncFile, snapshotToFile as androidFile, syncClients as androidClients } from '../../mobile/src/lib/sync-format.ts';
 import { mergeSnapshots as androidMerge } from '../../mobile/src/lib/sync-merge.ts';
 import {
   EPOCH,
@@ -11,8 +11,42 @@ import {
   mergeSnapshots,
   snapshotToFile,
   stateToSnapshot,
+  syncClients,
   trackChanges,
 } from './syncFormat.js';
+import { budgetProgress } from './budgets.js';
+import { AVATARS as ANDROID_AVATARS } from '../../mobile/src/constants/avatars.ts';
+import { defaultCurrency as androidDefaultCurrency } from '../../mobile/src/constants/currencies.ts';
+import { AVATAR_IDS } from './avatars.js';
+import { defaultCurrency } from './currencies.js';
+
+describe('apps that use the sync file', () => {
+  test('both apps keep the list, so the web knows about the phone even after it writes last', () => {
+    const snapshot = stateToSnapshot(webState());
+    // Android 2.0.0 files only say who wrote them last.
+    const fromOldPhone = { ...androidFile(parseSyncFile(snapshotToFile(snapshot, { appVersion: 't', exportedAt: '' })), { appVersion: '2.0.0', exportedAt: '' }) };
+    delete fromOldPhone._clients;
+    assert.deepEqual(syncClients(fromOldPhone), ['android']);
+
+    const fromWeb = snapshotToFile(snapshot, { appVersion: 't', exportedAt: '', clients: syncClients(fromOldPhone) });
+    assert.deepEqual(fromWeb._clients, ['android', 'web']);
+    assert.equal(fromWeb._source, 'web');
+
+    const fromPhone = androidFile(parseSyncFile(fromWeb), { appVersion: 't', exportedAt: '', clients: androidClients(fromWeb) });
+    assert.deepEqual(fromPhone._clients, ['android', 'web']);
+    assert.deepEqual(syncClients({ _clients: ['web'] }), ['web']);
+    assert.deepEqual(syncClients(null), []);
+  });
+
+  test('the shared analytics ID travels through both apps', () => {
+    const analyticsId = { id: '019a0000-0000-7000-8000-000000000001', since: '2026-11-01T00:00:00.000Z' };
+    const fromWeb = snapshotToFile(stateToSnapshot(webState()), { appVersion: 't', exportedAt: '', analyticsId });
+    assert.deepEqual(fromWeb._analyticsId, analyticsId);
+    const fromPhone = androidFile(parseSyncFile(fromWeb), { appVersion: 't', exportedAt: '', analyticsId: fromWeb._analyticsId });
+    assert.deepEqual(fromPhone._analyticsId, analyticsId);
+    assert.equal('_analyticsId' in snapshotToFile(stateToSnapshot(webState()), { appVersion: 't', exportedAt: '' }), false);
+  });
+});
 
 const T1 = '2026-11-01T10:00:00.000Z';
 const T2 = '2026-11-02T10:00:00.000Z';
@@ -67,6 +101,31 @@ describe('change tracking', () => {
   });
 });
 
+describe('profile avatar', () => {
+  test('both apps ship the same avatar IDs', () => {
+    assert.deepEqual(AVATAR_IDS, ANDROID_AVATARS.map((a) => a.id));
+  });
+
+  test('the avatar choice travels web → phone → web, and unknown IDs are ignored', () => {
+    const web = webState({ settings: { ...webState().settings, avatarId: 'smile-3' } });
+    const fromWeb = JSON.parse(JSON.stringify(snapshotToFile(stateToSnapshot(web), { appVersion: 't', exportedAt: T1 })));
+    const onPhone = parseSyncFile(fromWeb);
+    assert.equal(onPhone.settings.avatarId, 'smile-3');
+    const back = fileToSnapshot(JSON.parse(JSON.stringify(androidFile(onPhone, { appVersion: 't', exportedAt: T2 }))));
+    assert.equal(back.settings.avatarId, 'smile-3');
+    assert.equal(parseSyncFile({ ...fromWeb, settings: { ...fromWeb.settings, avatarId: '../../etc' } }).settings.avatarId, undefined);
+  });
+
+  test('setup picks the currency from the time zone first, then the language region', () => {
+    assert.equal(defaultCurrency({ locale: 'en-US', timeZone: 'Asia/Kolkata' }), 'INR');
+    assert.equal(defaultCurrency({ locale: 'en-US', timeZone: 'America/New_York' }), 'USD');
+    assert.equal(defaultCurrency({ locale: 'de-DE', timeZone: 'Europe/Berlin' }), 'EUR');
+    assert.equal(defaultCurrency({ locale: 'en', timeZone: 'UTC' }), 'INR');
+    assert.equal(androidDefaultCurrency({ locale: 'ta-IN', timeZone: 'UTC' }), 'INR');
+    assert.equal(androidDefaultCurrency({ locale: 'en-GB', timeZone: 'Europe/London' }), 'GBP');
+  });
+});
+
 describe('web and Android sync through one file', () => {
   test('changes from both apps merge to the same data and balances', () => {
     // Started at 1100. The web spent 100, the phone spent 50 and renamed the account later.
@@ -88,6 +147,7 @@ describe('web and Android sync through one file', () => {
         }],
         planned_payments: [],
         split_entries: [],
+        budgets: [],
       },
       deleted: [],
     };
@@ -132,5 +192,47 @@ describe('web and Android sync through one file', () => {
     const after = applySnapshot(web, mergeSnapshots(snapshot, fileToSnapshot({ _app: 'SpendTrak', accounts: [], transactions: [] })));
     assert.equal(after.accounts.length, 1);
     assert.equal(after.transactions.length, 1);
+  });
+});
+
+describe('budgets', () => {
+  test('travel to the phone and back, and a deletion on the phone removes them here', () => {
+    const now = '2026-11-05T00:00:00.000Z';
+    const before = webState();
+    const web = trackChanges(before, { ...before, budgets: [{ id: 'budget_food', categoryId: 'food', amount: 1500, createdAt: now }] }, now);
+    assert.equal(web.budgets[0].updatedAt, now);
+
+    const phone = parseSyncFile(JSON.parse(JSON.stringify(snapshotToFile(stateToSnapshot(web), { appVersion: 't', exportedAt: '' }))));
+    assert.deepEqual(
+      phone.tables.budgets.map((b) => [b.id, b.category_id, b.amount]),
+      [['budget_food', 'food', 1500]]
+    );
+
+    const deletedOnPhone = {
+      ...phone,
+      tables: { ...phone.tables, budgets: [] },
+      deleted: [{ table: 'budgets', id: 'budget_food', deletedAt: '2026-11-06T00:00:00.000Z' }],
+    };
+    const back = fileToSnapshot(JSON.parse(JSON.stringify(androidFile(deletedOnPhone, { appVersion: 't', exportedAt: '' }))));
+    const after = applySnapshot(web, mergeSnapshots(stateToSnapshot(web), back));
+    assert.deepEqual(after.budgets, []);
+  });
+
+  test("count this month's expenses like the phone does", () => {
+    const state = webState({
+      settings: { currency: 'INR', splitExpenseRecord: 'my_share' },
+      transactions: [
+        expense('a', 300, T1, { date: '2026-11-03' }),
+        expense('b', 900, T1, { date: '2026-11-04', isSplit: true, splitAmount: 600 }),
+        expense('c', 999, T1, { date: '2026-10-30' }),
+      ],
+      budgets: [
+        { id: 'budget_food', categoryId: 'food', amount: 1000 },
+        { id: 'budget_overall', categoryId: null, amount: 5000 },
+        { id: 'budget_gone', categoryId: 'deleted-category', amount: 100 },
+      ],
+    });
+    const progress = budgetProgress(state, new Date(2026, 10, 17));
+    assert.deepEqual(progress.map((b) => [b.id, b.spent]), [['budget_overall', 600], ['budget_food', 600]]);
   });
 });

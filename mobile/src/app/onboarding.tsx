@@ -1,26 +1,36 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CurrencyList } from '@/components/currency-list';
+import { AvatarPicker } from '@/components/avatar-picker';
+import { Chip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { defaultCurrency } from '@/constants/currencies';
+import { Radius, Spacing, contentWidth } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { LANGUAGES, currentLanguage, tKey, useT } from '@/i18n';
+import { AnalyticsChoice } from '@/components/analytics-choice';
+import { analyticsAvailable, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
+import { showDialog } from '@/lib/dialog';
+import { deleteProfilePhoto, pickProfilePhoto } from '@/lib/profile-photo';
 
-type Step = 'welcome' | 'name' | 'currency';
+type Step = 'welcome' | 'name' | 'avatar';
 
-const PREVIOUS: Record<Step, Step | null> = { welcome: null, name: 'welcome', currency: 'name' };
+/** The Ribbon S on its own (transparent), the same image the launch animation ends on. */
+const MARK = require('@/assets/images/splash-icon.png');
+
+const PREVIOUS: Record<Step, Step | null> = { welcome: null, name: 'welcome', avatar: 'name' };
 
 const FEATURES = [
-  { emoji: '💸', title: 'Track every expense', text: 'Expenses, income, and transfers across all your accounts.' },
-  { emoji: '📊', title: 'See where it goes', text: 'Category breakdowns and monthly summaries.' },
-  { emoji: '🔒', title: 'Private by design', text: 'No sign-up. Everything stays on this phone.' },
+  { emoji: '💸', title: tKey('Track every expense'), text: tKey('Expenses, income, and transfers across all your accounts.') },
+  { emoji: '📊', title: tKey('See where it goes'), text: tKey('Category breakdowns and monthly summaries.') },
+  { emoji: '🔒', title: tKey('Private by design'), text: tKey('No sign-up. Your money data stays on this phone.') },
 ];
 
 export default function OnboardingScreen() {
@@ -29,7 +39,10 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('welcome');
   const [name, setName] = useState('');
-  const [currency, setCurrency] = useState('INR');
+  const [avatarId, setAvatarId] = useState<string | null>(null);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoSelected, setPhotoSelected] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   useEffect(() => {
     const previous = PREVIOUS[step];
@@ -42,9 +55,46 @@ export default function OnboardingScreen() {
   }, [step]);
 
   // Finishing flips the `onboarded` guard in the root layout, which swaps this screen for the tabs.
-  function finish() {
-    updateSettings(db, { profileName: name.trim() || null, currency, onboarded: true });
+  // The currency comes from the phone's region and can be changed in Settings.
+  function finish(choice: 'avatar' | 'photo' | null) {
+    const currency = defaultCurrency();
+    const keepPhoto = choice === 'photo' && photoUri ? photoUri : null;
+    if (photoUri && !keepPhoto) deleteProfilePhoto(photoUri);
+    track('onboarding_step', { step: choice ? (choice === 'photo' ? 'own_photo' : 'avatar') : 'avatar_skipped' });
+    track('onboarding_done', { currency });
+    updateSettings(db, {
+      profileName: name.trim() || null,
+      avatarId: choice === 'avatar' ? avatarId : null,
+      profilePhotoUri: keepPhoto,
+      currency,
+      onboarded: true,
+    });
   }
+
+  async function addPhoto() {
+    setPhotoBusy(true);
+    try {
+      const uri = await pickProfilePhoto();
+      if (uri) {
+        deleteProfilePhoto(photoUri);
+        setPhotoUri(uri);
+        setPhotoSelected(true);
+      }
+    } catch (error) {
+      showDialog(t('Could not use that photo'), error instanceof Error ? error.message : String(error));
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  function toAvatar() {
+    track('onboarding_step', { step: name.trim() ? 'name' : 'name_skipped' });
+    setStep('avatar');
+  }
+
+  const analytics = useAnalyticsChoice();
+  const t = useT();
+  const language = currentLanguage();
 
   if (step === 'welcome') {
     return (
@@ -52,31 +102,58 @@ export default function OnboardingScreen() {
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={[
           styles.welcome,
+          styles.narrow,
           { paddingTop: insets.top + Spacing.xxl, paddingBottom: insets.bottom + Spacing.xl },
         ]}>
-        <View style={styles.brand}>
-          <View style={[styles.logo, { backgroundColor: colors.primary }]}>
-            <Text style={styles.logoEmoji}>🪙</Text>
-          </View>
-          <Text variant="display">SpendTrak</Text>
-          <Text tone="secondary" style={styles.center}>
-            The simple way to track spending and take control of your money.
-          </Text>
-        </View>
-        <Card style={styles.features}>
-          {FEATURES.map((f) => (
-            <View key={f.title} style={styles.feature}>
-              <Text style={styles.featureEmoji}>{f.emoji}</Text>
-              <View style={styles.flex}>
-                <Text variant="bodyStrong">{f.title}</Text>
-                <Text variant="caption" tone="secondary">
-                  {f.text}
-                </Text>
-              </View>
-            </View>
+        <View style={styles.languages} accessibilityRole="radiogroup">
+          {LANGUAGES.map((l) => (
+            <Chip
+              key={l.code}
+              label={l.native}
+              selected={language === l.code}
+              onPress={() => updateSettings(db, { language: l.code })}
+            />
           ))}
-        </Card>
-        <Button label="Get started" onPress={() => setStep('name')} />
+        </View>
+        <View style={styles.hero}>
+          <View style={styles.brand}>
+            <Image source={MARK} style={styles.logo} accessibilityIgnoresInvertColors />
+            <Text variant="display">SpendTrak</Text>
+            <Text tone="secondary" style={styles.center}>
+              {t('The simple way to track spending and take control of your money.')}
+            </Text>
+          </View>
+          <Card style={styles.features}>
+            {FEATURES.map((f) => (
+              <View key={f.title} style={styles.feature}>
+                <Text style={styles.featureEmoji}>{f.emoji}</Text>
+                <View style={styles.flex}>
+                  <Text variant="bodyStrong">{t(f.title)}</Text>
+                  <Text variant="caption" tone="secondary">
+                    {t(f.text)}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </Card>
+        </View>
+        <View style={styles.start}>
+          {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice from="onboarding" /> : null}
+          <Button
+            label={t('Get started')}
+            onPress={() => {
+              // Continuing past the notice is the go-ahead to share.
+              if (analyticsAvailable && analytics === 'undecided') setAnalyticsConsent(true, 'onboarding');
+              track('onboarding_step', { step: 'started' });
+              setStep('name');
+            }}
+          />
+          {analyticsAvailable && analytics === 'denied' ? (
+            <Text variant="caption" tone="secondary" style={styles.center}>
+              {t('Usage sharing is off. You can change this in Settings.')}
+            </Text>
+          ) : null}
+        </View>
       </ScrollView>
     );
   }
@@ -84,17 +161,33 @@ export default function OnboardingScreen() {
   if (step === 'name') {
     return (
       <View style={[styles.flex, { paddingTop: insets.top }]}>
-        <FormScreen footer={<Button label={name.trim() ? 'Continue' : 'Skip'} onPress={() => setStep('currency')} />}>
-          <StepHeader step={1} title="What should we call you?" subtitle="Used for your greeting on the Home screen." />
+        <FormScreen
+          footer={
+            <>
+              <Button label={t('Continue')} disabled={!name.trim()} onPress={toAvatar} />
+              <Pressable accessibilityRole="button" onPress={toAvatar} hitSlop={8} style={styles.skip}>
+                <Text variant="bodyStrong" tone="secondary">
+                  {t('Skip for now')}
+                </Text>
+              </Pressable>
+            </>
+          }>
+          <StepHeader
+            step={1}
+            emoji="👋"
+            title={t('What should we call you?')}
+            subtitle={t('Used for your greeting on the Home screen.')}
+          />
           <TextField
-            label="Your name"
+            label={t('Your name')}
+            hint={t('You can change it later in Settings.')}
             value={name}
             onChangeText={setName}
-            placeholder="Enter your name"
+            placeholder={t('Enter your name')}
             autoFocus
             maxLength={40}
             returnKeyType="next"
-            onSubmitEditing={() => setStep('currency')}
+            onSubmitEditing={() => name.trim() && toAvatar()}
           />
         </FormScreen>
       </View>
@@ -102,28 +195,60 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      <View style={styles.currencyHeader}>
-        <StepHeader step={2} title="Choose your currency" subtitle="You can change this later in Settings." />
-      </View>
-      <CurrencyList style={styles.flex} selected={currency} onSelect={setCurrency} />
-      <View
-        style={[
-          styles.currencyFooter,
-          { borderTopColor: colors.border, paddingBottom: insets.bottom + Spacing.lg },
-        ]}>
-        <Button label="Finish" icon="check" onPress={finish} />
-      </View>
+    <View style={[styles.flex, { paddingTop: insets.top }]}>
+      <FormScreen
+        footer={
+          <>
+            <Button
+              label={t('Start tracking')}
+              icon="check"
+              disabled={!avatarId && !photoSelected}
+              onPress={() => finish(photoSelected ? 'photo' : 'avatar')}
+            />
+            <Pressable accessibilityRole="button" onPress={() => finish(null)} hitSlop={8} style={styles.skip}>
+              <Text variant="bodyStrong" tone="secondary">
+                {t('Skip for now')}
+              </Text>
+            </Pressable>
+          </>
+        }>
+        <StepHeader
+          step={2}
+          emoji="🙂"
+          title={t('Pick an avatar')}
+          subtitle={t('It’s your profile picture. You can change it, or use a photo, later in Settings.')}
+        />
+        <AvatarPicker
+          selected={avatarId}
+          onSelect={(id) => {
+            setAvatarId(id);
+            setPhotoSelected(false);
+          }}
+          onAddPhoto={photoUri && !photoSelected ? () => setPhotoSelected(true) : addPhoto}
+          photoUri={photoUri}
+          photoSelected={photoSelected}
+          photoBusy={photoBusy}
+        />
+      </FormScreen>
     </View>
   );
 }
 
-function StepHeader({ step, title, subtitle }: { step: number; title: string; subtitle: string }) {
+const STEPS = 2;
+
+function StepHeader({ step, emoji, title, subtitle }: { step: number; emoji: string; title: string; subtitle: string }) {
+  const colors = useTheme();
+  const t = useT();
   return (
     <View style={styles.stepHeader}>
-      <Text variant="label" tone="primary">
-        Step {step} of 2
-      </Text>
+      <View style={styles.progress} accessible accessibilityLabel={t('Step {step} of {total}', { step, total: STEPS })}>
+        {Array.from({ length: STEPS }, (_, i) => (
+          <View key={i} style={[styles.progressStep, { backgroundColor: i < step ? colors.primary : colors.border }]} />
+        ))}
+      </View>
+      <View style={[styles.stepEmoji, { backgroundColor: `${colors.primary}1A` }]}>
+        <Text style={styles.stepEmojiText}>{emoji}</Text>
+      </View>
       <Text variant="title">{title}</Text>
       <Text tone="secondary">{subtitle}</Text>
     </View>
@@ -137,28 +262,37 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
   },
+  start: {
+    gap: Spacing.md,
+  },
   welcome: {
     flexGrow: 1,
-    justifyContent: 'space-between',
     paddingHorizontal: Spacing.lg,
     gap: Spacing.xl,
   },
+  narrow: {
+    ...contentWidth,
+    maxWidth: 520,
+  },
+  // Logo, name and features stay together, centred in the space above the button.
+  languages: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+  },
+  hero: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: Spacing.xxl,
+  },
   brand: {
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Spacing.sm,
   },
   logo: {
-    width: 96,
-    height: 96,
-    borderRadius: Radius.xl,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 8px 24px rgba(108, 92, 231, 0.35)',
-  },
-  logoEmoji: {
-    fontSize: 48,
-    lineHeight: 58,
+    width: 56,
+    height: (56 * 616) / 488,
+    marginBottom: Spacing.sm,
   },
   features: {
     gap: Spacing.lg,
@@ -175,12 +309,30 @@ const styles = StyleSheet.create({
   stepHeader: {
     gap: Spacing.xs,
   },
-  currencyHeader: {
-    padding: Spacing.lg,
+  progress: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+    marginBottom: Spacing.xl,
   },
-  currencyFooter: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
+  progressStep: {
+    flex: 1,
+    height: 4,
+    borderRadius: Radius.pill,
+  },
+  stepEmoji: {
+    width: 56,
+    height: 56,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.md,
+  },
+  stepEmojiText: {
+    fontSize: 28,
+    lineHeight: 34,
+  },
+  skip: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.xs,
   },
 });

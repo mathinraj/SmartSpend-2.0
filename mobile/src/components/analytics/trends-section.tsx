@@ -9,6 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { getMonthlyTotals } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { formatCurrency, formatMonth, parseDateKey, shiftMonth, toMonthKey } from '@/lib/format';
 import type { SplitAmountMode } from '@/types/models';
 
@@ -22,6 +23,7 @@ export interface TrendsSectionProps {
 /** The last 12 months, independent of the selected period. */
 export function TrendsSection({ record, accountIds, currency, onSelectMonth }: TrendsSectionProps) {
   const colors = useTheme();
+  const t = useT();
   const thisMonth = toMonthKey(new Date());
   const months = useDbQuery(
     getMonthlyTotals,
@@ -40,27 +42,27 @@ export function TrendsSection({ record, accountIds, currency, onSelectMonth }: T
 
   return (
     <>
-      <SectionHeader title="Last 12 months" />
+      <SectionHeader title={t('Last 12 months')} />
       <Card style={styles.chart}>
         <MonthBars data={months} selected="" onSelect={onSelectMonth} />
         <ChartLegend
           items={[
-            { label: 'Income', color: colors.success },
-            { label: 'Expenses', color: colors.danger },
+            { label: t('Income'), color: colors.success },
+            { label: t('Expenses'), color: colors.danger },
           ]}
         />
         <Text variant="caption" tone="muted">
-          Tap a month to open it in Overview.
+          {t('Tap a month to open it in Overview.')}
         </Text>
       </Card>
 
       <StatRow>
-        <StatCard label="Avg income / month" value={format(avgIncome)} tone="success" />
-        <StatCard label="Avg spent / month" value={format(avgExpense)} tone="danger" />
+        <StatCard label={t('Avg income / month')} value={format(avgIncome)} tone="success" />
+        <StatCard label={t('Avg spent / month')} value={format(avgExpense)} tone="danger" />
       </StatRow>
 
-      <SectionHeader title="Month by month" />
-      {active.length === 0 ? <Text tone="secondary">No income or spending in the last 12 months.</Text> : null}
+      <SectionHeader title={t('Month by month')} />
+      {active.length === 0 ? <Text tone="secondary">{t('No income or spending in the last 12 months.')}</Text> : null}
       <Card flush>
         {[...active].reverse().map((m, i) => {
           const net = m.income - m.expense;

@@ -2,8 +2,8 @@
   "expo": {
     "name": "SpendTrak",
     "slug": "spendtrak",
-    "version": "2.0.0",
-    "orientation": "portrait",
+    "version": "2.2.0",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "spendtrak",
     "userInterfaceStyle": "automatic",
@@ -13,14 +13,19 @@
     },
     "android": {
       "package": "com.mathinraj.spendtrak",
-      "versionCode": 10,
+      "versionCode": 12,
       "adaptiveIcon": {
         "backgroundColor": "#1C1245",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "output": "server",
@@ -71,7 +76,37 @@
           }
         }
       ],
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "./plugins/with-version-guard",
+      "@sentry/react-native",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "QuickAdd",
+              "label": "Quick add",
+              "description": "Add an expense in one tap",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "ThisMonth",
+              "label": "This month",
+              "description": "This month's spending and your budget",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 10800000
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -17,6 +17,7 @@ const baseNavItems = [
   { path: '/', icon: 'fa-solid fa-house', label: 'Dashboard' },
   { path: '/add', icon: 'fa-solid fa-plus-circle', label: 'Add Transaction' },
   { path: '/transactions', icon: 'fa-solid fa-clock-rotate-left', label: 'History' },
+  { path: '/budgets', icon: 'fa-solid fa-bullseye', label: 'Budgets' },
   { path: '/planned', icon: 'fa-solid fa-calendar-check', label: 'Planned Payments', requiresPlanned: true },
   { path: '/splits', icon: 'fa-solid fa-people-arrows', label: 'Split Tracker', requiresSplit: true },
   { path: '/accounts', icon: 'fa-solid fa-wallet', label: 'Accounts' },

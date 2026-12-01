@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '../context/AppContext';
+import { track } from '../utils/analytics';
 import { useIsDesktop } from '../hooks/useMediaQuery';
 import { formatCurrency } from '../utils/currencies';
 import { formatDate, getAccountIcon, toDateInputValue } from '../utils/helpers';
@@ -58,7 +59,16 @@ export default function Transactions() {
 
   // Advanced filters
   const [filterCategoryIds, setFilterCategoryIds] = useState(savedFilters.current?.filterCategoryIds || []);
-  const [filterAccountIds, setFilterAccountIds] = useState(savedFilters.current?.filterAccountIds || []);
+  // Opened from an account ("?account=<id>"): show that account's transactions.
+  const searchParams = useSearchParams();
+  const accountParam = searchParams.get('account');
+  const [filterAccountIds, setFilterAccountIds] = useState(
+    accountParam ? [accountParam] : savedFilters.current?.filterAccountIds || []
+  );
+  useEffect(() => {
+    // Drop the parameter so the filter doesn't come back after the user clears it.
+    if (accountParam) router.replace('/transactions', { scroll: false });
+  }, [accountParam, router]);
   const [filterDateFrom, setFilterDateFrom] = useState(savedFilters.current?.filterDateFrom || '');
   const [filterDateTo, setFilterDateTo] = useState(savedFilters.current?.filterDateTo || '');
   const [filterAmountMin, setFilterAmountMin] = useState(savedFilters.current?.filterAmountMin || '');
@@ -78,6 +88,24 @@ export default function Transactions() {
     if (filterAmountMin || filterAmountMax) n++;
     return n;
   }, [filterCategoryIds, filterAccountIds, filterDateFrom, filterDateTo, filterAmountMin, filterAmountMax]);
+
+  // Usage events: which kinds of filter are on (never their values), and that search was used at all.
+  const filterKinds = [
+    filterCategoryIds.length > 0 && 'category',
+    filterAccountIds.length > 0 && 'account',
+    (filterDateFrom || filterDateTo) && 'date',
+    (filterAmountMin || filterAmountMax) && 'amount',
+    typeFilter !== 'all' && 'type',
+  ].filter(Boolean).join(',');
+  useEffect(() => {
+    if (filterKinds) track('filter_used', { filter_kinds: filterKinds });
+  }, [filterKinds]);
+  const searchTracked = useRef(false);
+  useEffect(() => {
+    if (!search || searchTracked.current) return;
+    searchTracked.current = true;
+    track('search_used', { field: searchField });
+  }, [search, searchField]);
 
   function toggleFilterCategory(id) {
     setFilterCategoryIds((prev) => prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]);

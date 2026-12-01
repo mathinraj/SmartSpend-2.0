@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { getSmsMessage } from '@/db/sms';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { feedbackAvailable, sendFeedback } from '@/lib/feedback';
 import { SmsReader } from '@/lib/sms/native';
@@ -18,6 +19,7 @@ import { redactSms } from '@/lib/sms/redact';
 
 /** "Report a message we got wrong": a redacted copy, shown and editable before anything is sent. */
 export default function SmsReportScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const message = useDbQuery(getSmsMessage, [], id);
   const [text, setText] = useState<string | null>(null);
@@ -44,14 +46,14 @@ export default function SmsReportScreen() {
   if (!feedbackAvailable) {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="✉️" title="Reporting isn't set up" message="This build doesn't include the keys needed to send reports." />
+        <EmptyState emoji="✉️" title={t("Reporting isn't set up")} message={t("This build doesn't include the keys needed to send reports.")} />
       </Screen>
     );
   }
   if (!message || text === '') {
     return (
       <Screen variant="stack">
-        <EmptyState emoji="📭" title="Message not available" message="The message is no longer on this phone, so it can't be reported." />
+        <EmptyState emoji="📭" title={t('Message not available')} message={t("The message is no longer on this phone, so it can't be reported.")} />
       </Screen>
     );
   }
@@ -59,7 +61,7 @@ export default function SmsReportScreen() {
   const outcome = message.parsed
     ? `Read as: ${message.parsed.kind}, ${(message.parsed.amountMinor / 100).toFixed(2)}, merchant ${message.parsed.merchant ?? '-'}, account ${message.parsed.accountHint ? 'yes' : 'no'}`
     : `Result: ${message.result}${message.reason ? ` (${message.reason})` : ''}`;
-  const problem = !text.trim() ? 'The message is empty' : !note.trim() ? 'Say what went wrong' : null;
+  const problem = !text.trim() ? t('The message is empty') : !note.trim() ? t('Say what went wrong') : null;
 
   async function send() {
     if (problem || sending) return;
@@ -75,29 +77,31 @@ export default function SmsReportScreen() {
         text!.trim(),
       ].join('\n');
       await sendFeedback('bug', report, '');
-      showDialog('Thank you!', 'The report was sent. Fixes come with app updates.');
+      showDialog(t('Thank you!'), t('The report was sent. Fixes come with app updates.'));
       router.back();
     } catch (error) {
       setSending(false);
-      showDialog('Could not send', error instanceof Error ? error.message : String(error));
+      showDialog(t('Could not send'), error instanceof Error ? error.message : String(error));
     }
   }
 
   return (
     <FormScreen
-      footer={<Button label={problem ?? (sending ? 'Sending…' : 'Send report')} icon={problem ? undefined : 'flag'} disabled={!!problem || sending} onPress={send} />}>
+      footer={<Button label={problem ?? (sending ? t('Sending…') : t('Send report'))} icon={problem ? undefined : 'flag'} disabled={!!problem || sending} onPress={send} />}>
       <Card>
         <Text variant="caption" tone="secondary">
-          Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {'{amount}'}. Check the text below
-          and remove anything else personal before sending. Only this text, the sender code ({message.senderCode ?? 'unknown'}) and your note are sent.
+          {t(
+            'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the text below and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.',
+            { sender: message.senderCode ?? t('unknown') }
+          )}
         </Text>
       </Card>
-      <TextField label="Message (redacted)" value={text} onChangeText={setText} multiline style={{ minHeight: 140, textAlignVertical: 'top' }} maxLength={1000} />
+      <TextField label={t('Message (redacted)')} value={text} onChangeText={setText} multiline style={{ minHeight: 140, textAlignVertical: 'top' }} maxLength={1000} />
       <TextField
-        label="What went wrong?"
+        label={t('What went wrong?')}
         value={note}
         onChangeText={setNote}
-        placeholder="e.g. It was a refund, not a payment · wrong amount · it's not a transaction"
+        placeholder={t("e.g. It was a refund, not a payment · wrong amount · it's not a transaction")}
         multiline
         style={{ minHeight: 80, textAlignVertical: 'top' }}
         maxLength={500}

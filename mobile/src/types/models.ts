@@ -115,6 +115,22 @@ export interface PlannedPaymentListItem extends PlannedPayment {
   accountName: string | null;
 }
 
+/** A monthly spending limit for all expenses (`categoryId` null) or one expense category. */
+export interface Budget {
+  id: string;
+  categoryId: string | null;
+  amount: number;
+}
+
+/** A budget with this month's spending against it. */
+export interface BudgetProgress extends Budget {
+  /** Category name, or null for the overall budget. */
+  name: string | null;
+  icon: string | null;
+  color: string | null;
+  spent: number;
+}
+
 /**
  * - `split_paid`: you paid, they owe you their share.
  * - `split_owed`: they paid, you owe them your share.
@@ -172,8 +188,10 @@ export interface Settings {
   profileName: string | null;
   /** `file://` URI of the resized profile photo in the app's documents folder; never included in backups. */
   profilePhotoUri: string | null;
+  /** Built-in avatar (`@/constants/avatars`), shown when there's no profile photo. Synced with the web app. */
+  avatarId: string | null;
   currency: string;
-  /** False until the first-run name and currency setup is finished. */
+  /** False until the first-run name and avatar setup is finished (the currency is set from the phone). */
   onboarded: boolean;
   theme: ThemePreference;
   homeView: HomeView;
@@ -211,6 +229,12 @@ export interface Settings {
   dueReminders: boolean;
   /** Weekly notification to export a backup, until one is made. */
   backupReminder: boolean;
+  /** Notify when a budget reaches 80% and when it runs out (per phone, not synced). */
+  budgetAlerts: boolean;
+  /** A recap of the month's spending on the 1st of the next month (per phone, not synced). */
+  monthlySummary: boolean;
+  /** App language; `system` follows the phone (per phone, not synced). */
+  language: 'system' | 'en' | 'hi' | 'ta';
   /** `YYYY-MM-DD` of the last JSON backup exported on this phone. */
   lastBackupAt: string | null;
   /** `YYYY-MM-DD` the backup reminder started counting from, used until the first backup. */

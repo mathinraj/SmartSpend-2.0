@@ -7,6 +7,8 @@ import { Avatar, ListRow } from '@/components/ui/list-row';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { markPlannedPaid } from '@/db/planned';
+import { t, useT } from '@/i18n';
+import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency } from '@/lib/format';
 import { daysUntil, dueLabel, frequencyLabel } from '@/lib/planned';
@@ -15,11 +17,17 @@ import type { PlannedPaymentListItem } from '@/types/models';
 export function confirmMarkPaid(db: SQLiteDatabase, payment: PlannedPaymentListItem, currency: string) {
   const amount = formatCurrency(payment.amount, currency);
   const message = payment.accountName
-    ? `${amount} will be logged as an expense from ${payment.accountName}.`
-    : `No account is linked, so no expense will be logged.`;
-  showDialog(`Mark ${payment.name} as paid?`, message, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Mark paid', onPress: () => markPlannedPaid(db, payment.id) },
+    ? t('{amount} will be logged as an expense from {account}.', { amount, account: payment.accountName })
+    : t('No account is linked, so no expense will be logged.');
+  showDialog(t('Mark {name} as paid?', { name: payment.name }), message, [
+    { text: t('Cancel'), style: 'cancel' },
+    {
+      text: t('Mark paid'),
+      onPress: () => {
+        track('planned_payment_paid');
+        void markPlannedPaid(db, payment.id);
+      },
+    },
   ]);
 }
 
@@ -31,9 +39,10 @@ export interface PlannedRowProps {
 }
 
 export function PlannedRow({ payment: p, currency, db, divider }: PlannedRowProps) {
+  const t = useT();
   const days = daysUntil(p.nextDate);
   const tone = !p.enabled ? 'muted' : days < 0 ? 'danger' : days === 0 ? 'primary' : 'secondary';
-  const status = p.enabled ? dueLabel(p.nextDate) : 'Paused';
+  const status = p.enabled ? dueLabel(p.nextDate) : t('Paused');
 
   return (
     <ListRow
@@ -51,7 +60,7 @@ export function PlannedRow({ payment: p, currency, db, divider }: PlannedRowProp
             {status}
           </Text>
           {p.enabled && days <= 3 ? (
-            <Button label="Pay" size="small" variant="secondary" onPress={() => confirmMarkPaid(db, p, currency)} />
+            <Button label={t('Pay')} size="small" variant="secondary" onPress={() => confirmMarkPaid(db, p, currency)} />
           ) : null}
         </View>
       }

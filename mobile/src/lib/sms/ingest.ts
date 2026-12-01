@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { listAccounts } from '@/db/accounts';
 import { listCategories } from '@/db/categories';
+import { getSettings } from '@/db/settings';
 import {
   addSmsTransaction,
   findManualMatch,
@@ -13,6 +14,7 @@ import {
   knownSmsIds,
   listDedupCandidates,
   listReparseCandidates,
+  listSmsReview,
   updateSmsParse,
   type SmsChoice,
   type SmsMessage,
@@ -36,15 +38,17 @@ export interface IngestResult {
   /** New items waiting in the review list. */
   pending: number;
   autoAdded: number;
+  /** Newly read bank messages per sender code (DLT header such as `HDFCBK`), for the parse-rate analytics. */
+  senders: Record<string, { parsed: number; unparsed: number }>;
 }
 
 /** Stores and parses inbox messages (oldest first), skipping ones already seen. */
 export async function ingestMessages(db: SQLiteDatabase, messages: InboxSms[], options: IngestOptions): Promise<IngestResult> {
-  const result: IngestResult = { pending: 0, autoAdded: 0 };
+  const result: IngestResult = { pending: 0, autoAdded: 0, senders: {} };
   const known = await knownSmsIds(db, messages.map((m) => m.id));
   for (const sms of messages) {
     if (known.has(sms.id)) continue;
-    const id = await ingestOne(db, sms, options);
+    const id = await ingestOne(db, sms, options, result.senders);
     if (!id) continue;
     const stored = await getSmsMessage(db, id);
     if (stored?.status !== 'pending') continue;
@@ -54,14 +58,25 @@ export async function ingestMessages(db: SQLiteDatabase, messages: InboxSms[], o
   return result;
 }
 
-async function ingestOne(db: SQLiteDatabase, sms: InboxSms, options: IngestOptions): Promise<string | null> {
+async function ingestOne(
+  db: SQLiteDatabase,
+  sms: InboxSms,
+  options: IngestOptions,
+  senders: IngestResult['senders']
+): Promise<string | null> {
   const senderCode = parseSender(sms.address)?.code ?? null;
+  const count = (kind: 'parsed' | 'unparsed') => {
+    if (!senderCode) return;
+    senders[senderCode] ??= { parsed: 0, unparsed: 0 };
+    senders[senderCode][kind] += 1;
+  };
   const base = { smsId: sms.id, sender: sms.address, senderCode, receivedAt: sms.date, parserVersion: SMS_PARSER_VERSION, dupScore: null, duplicateOf: null };
 
   if (senderCode && options.ignoredSenders.includes(senderCode)) {
     return insertSmsMessage(db, { ...base, key: `sms:${sms.id}`, body: null, result: 'ignored', reason: 'ignored-sender', parsed: null, confidence: null, status: 'ignored' });
   }
   const parse = parseSms({ sender: sms.address, body: sms.body, receivedAt: sms.date });
+  if (parse.kind !== 'ignored') count(parse.kind);
   if (parse.kind === 'ignored') {
     return insertSmsMessage(db, { ...base, key: `sms:${sms.id}`, body: null, result: 'ignored', reason: parse.reason, parsed: null, confidence: null, status: 'ignored' });
   }
@@ -153,11 +168,11 @@ export async function suggestFor(db: SQLiteDatabase, m: SmsMessage, accounts?: A
   const list = accounts ?? (await listAccounts(db));
 
   let accountId: string | null = null;
-  if (txn.accountHint) {
-    const institution = txn.institution ?? m.senderCode ?? '';
-    accountId = await getAccountHint(db, institution, txn.accountHint);
+  const institution = txn.institution ?? m.senderCode ?? '';
+  if (institution) accountId = await getAccountHint(db, institution, txn.accountHint ?? '');
+  if (!accountId && txn.accountHint) {
     // An account named "Axis 4821" or "HDFC card ••1234" is clearly the one.
-    accountId ??= list.find((a) => a.name.replace(/\D/g, '').endsWith(txn.accountHint!.slice(-4)))?.id ?? null;
+    accountId = list.find((a) => a.name.replace(/\D/g, '').endsWith(txn.accountHint!.slice(-4)))?.id ?? null;
   }
   if (accountId && !list.some((a) => a.id === accountId)) accountId = null;
 
@@ -240,9 +255,23 @@ export function buildChoice(m: SmsMessage, draft: SmsDraft): SmsChoice | null {
   const institution = txn.institution ?? m.senderCode;
   return {
     transaction,
-    hint: txn.accountHint && institution ? { institution, digits: txn.accountHint, accountId: draft.accountId } : null,
+    // No digits in the message: remember the account for that bank's digit-less messages.
+    hint: institution ? { institution, digits: txn.accountHint ?? '', accountId: draft.accountId } : null,
     merchant: txn.merchant && draft.categoryId ? { key: merchantKey(txn.merchant), categoryId: draft.categoryId, subcategoryId: draft.subcategoryId } : null,
   };
+}
+
+/**
+ * With automatic adding on, adds every waiting item that has become ready: for example other messages
+ * about the same payee or account, right after the user confirmed one. Returns how many were added.
+ */
+export async function autoAddReady(db: SQLiteDatabase): Promise<number> {
+  if (!(await getSettings(db)).smsAutoAdd) return 0;
+  let added = 0;
+  for (const m of await listSmsReview(db)) {
+    if (m.status === 'pending' && (await tryAutoAdd(db, m))) added += 1;
+  }
+  return added;
 }
 
 async function tryAutoAdd(db: SQLiteDatabase, m: SmsMessage): Promise<boolean> {

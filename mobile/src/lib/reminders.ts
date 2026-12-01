@@ -1,7 +1,18 @@
+import { t, tKey } from '@/i18n';
 import { formatTime } from '@/lib/format';
 import type { CustomReminder, Settings } from '@/types/models';
 
 export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const WEEKDAY_SHORT = [tKey('Sun'), tKey('Mon'), tKey('Tue'), tKey('Wed'), tKey('Thu'), tKey('Fri'), tKey('Sat')];
+const WEEKLY_AT = [
+  tKey('Sundays at {time}'),
+  tKey('Mondays at {time}'),
+  tKey('Tuesdays at {time}'),
+  tKey('Wednesdays at {time}'),
+  tKey('Thursdays at {time}'),
+  tKey('Fridays at {time}'),
+  tKey('Saturdays at {time}'),
+];
 export const INTERVAL_OPTIONS = [15, 30, 60, 120, 180, 240];
 /** Interval reminders are scheduled ahead for this long; the next app launch schedules more. */
 export const INTERVAL_WINDOW_HOURS = 24;
@@ -23,17 +34,18 @@ export function inQuietHours(time: string, settings: Pick<Settings, 'dndEnabled'
 }
 
 export function intervalLabel(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60} hour${minutes === 60 ? '' : 's'}` : `${minutes} min`;
+  if (minutes % 60 !== 0) return t('{count} min', { count: minutes });
+  return minutes === 60 ? t('1 hour') : t('{count} hours', { count: minutes / 60 });
 }
 
 export function describeReminder(r: CustomReminder): string {
   switch (r.frequency) {
     case 'daily':
-      return `Daily at ${formatTime(r.time)}`;
+      return t('Daily at {time}', { time: formatTime(r.time) });
     case 'weekly':
-      return `${WEEKDAY_NAMES[r.day] ?? 'Sunday'}s at ${formatTime(r.time)}`;
+      return t(WEEKLY_AT[r.day] ?? WEEKLY_AT[0], { time: formatTime(r.time) });
     case 'interval':
-      return `Every ${intervalLabel(r.intervalMinutes)}`;
+      return t('Every {interval}', { interval: intervalLabel(r.intervalMinutes) });
   }
 }
 

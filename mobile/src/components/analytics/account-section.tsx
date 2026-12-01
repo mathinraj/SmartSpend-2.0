@@ -12,6 +12,7 @@ import { getAccountActivity } from '@/db/analytics';
 import { getCategoryTotals, getMonthlyTotals, getPeriodSummary } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
 import type { AnalyticsScope } from '@/lib/analytics-period';
 import { formatCurrency, shiftMonth, toMonthKey } from '@/lib/format';
@@ -39,6 +40,7 @@ export function AccountSection({
 }: AccountSectionProps) {
   const { from, to, record, currency } = scope;
   const colors = useTheme();
+  const t = useT();
   const account = accounts.find((a) => a.id === accountId) ?? accounts[0];
   const ids = [account.id];
   const summary = useDbQuery(getPeriodSummary, ['transactions'], from, to, record, ids);
@@ -72,35 +74,35 @@ export function AccountSection({
       {summary && activity ? (
         <View style={styles.stats}>
           <StatRow>
-            <StatCard label="Income" value={format(summary.income)} tone="success" />
-            <StatCard label="Spent" value={format(summary.expense)} tone="danger" />
-            <StatCard label="Transactions" value={String(activity.count)} />
+            <StatCard label={t('Income')} value={format(summary.income)} tone="success" />
+            <StatCard label={t('Spent')} value={format(summary.expense)} tone="danger" />
+            <StatCard label={t('Transactions')} value={String(activity.count)} />
           </StatRow>
           <StatRow>
-            <StatCard label="Transfers in" value={format(activity.transfersIn)} />
-            <StatCard label="Transfers out" value={format(activity.transfersOut)} />
+            <StatCard label={t('Transfers in')} value={format(activity.transfersIn)} />
+            <StatCard label={t('Transfers out')} value={format(activity.transfersOut)} />
           </StatRow>
         </View>
       ) : null}
 
       {categories && categories.length > 0 ? (
         <>
-          <SectionHeader title="Where it went" />
-          <CategoryBreakdown categories={categories} currency={currency} centerLabel="Spent" />
+          <SectionHeader title={t('Where it went')} />
+          <CategoryBreakdown categories={categories} currency={currency} centerLabel={t('Spent')} />
         </>
       ) : (
-        <Text tone="secondary">No spending from this account for {scope.label}.</Text>
+        <Text tone="secondary">{t('No spending from this account for {period}.', { period: scope.label })}</Text>
       )}
 
-      <SectionHeader title="Last 12 months" />
+      <SectionHeader title={t('Last 12 months')} />
       <Card style={styles.trend}>
         {monthly ? (
           <MonthBars data={monthly} selected={selectedMonth} onSelect={onSelectMonth} />
         ) : null}
         <ChartLegend
           items={[
-            { label: 'Income', color: colors.success },
-            { label: 'Expenses', color: colors.danger },
+            { label: t('Income'), color: colors.success },
+            { label: t('Expenses'), color: colors.danger },
           ]}
         />
       </Card>
