@@ -37,7 +37,7 @@ const HISTORY_OPTIONS: { value: HistoryDays; label: string }[] = [
 
 const PROMISES: [IconName, string][] = [
   ['sms', tKey('Reads only messages from banks and other business senders. Messages from people are never read.')],
-  ['verified', tKey('Everything is read on this phone. No message is uploaded or shared, and SpendTrak has no server.')],
+  ['verified', tKey('Everything is read on this phone. Messages are never uploaded or shared, unless you choose to report one (with personal details removed).')],
   ['check', tKey('Nothing is added without you: each transaction waits for your OK (unless you turn on automatic adding).')],
   ['delete', tKey('Message text is deleted once you act on it. Turn this off and clear the data any time.')],
 ];
@@ -52,11 +52,13 @@ export default function SmsSettingsScreen() {
   const merchants = useDbQuery(listMerchantMemory, ['merchant_categories', 'categories']);
   const [days, setDays] = useState<HistoryDays>('30');
   const [guide, setGuide] = useState(false);
+  const [declined, setDeclined] = useState(false);
   const [permission, setPermission] = useState(hasSmsPermission);
   const [busy, setBusy] = useState(false);
 
   async function finishEnable() {
     setGuide(false);
+    setDeclined(false);
     setPermission(true);
     await enableSmsImport(db, Number(days));
     if (settings?.smsNotify) await ensureNotificationPermission();
@@ -91,7 +93,10 @@ export default function SmsSettingsScreen() {
     if (busy) return;
     setBusy(true);
     try {
-      if (hasSmsPermission() || (await requestSmsPermission()) === 'granted') await finishEnable();
+      const outcome = hasSmsPermission() ? 'granted' : await requestSmsPermission();
+      if (outcome === 'granted') await finishEnable();
+      // "Don't allow" in the prompt: the user can simply ask again. Only a blocked prompt needs App info.
+      else if (outcome === 'denied') setDeclined(true);
       else setGuide(true);
     } finally {
       setBusy(false);
@@ -185,6 +190,14 @@ export default function SmsSettingsScreen() {
         </Card>
         <SectionHeader title={t('Start with messages from the last')} />
         <SegmentedControl options={HISTORY_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={days} onChange={setDays} />
+        {declined && !guide ? (
+          <Card style={styles.guide}>
+            <Text variant="bodyStrong">{t('SMS access not allowed')}</Text>
+            <Text variant="caption" tone="secondary">
+              {t("That's fine. SpendTrak works without it, and you can still add transactions yourself. Tap the button below whenever you want to try again.")}
+            </Text>
+          </Card>
+        ) : null}
         {guide ? restrictedGuide : <Button label={busy ? t('Setting up…') : t('Turn on SMS import')} icon="sms" disabled={busy} onPress={turnOn} />}
         <Text variant="caption" tone="secondary">
           {t(

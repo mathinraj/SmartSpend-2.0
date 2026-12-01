@@ -59,8 +59,8 @@ const sms: StringTable = {
       'इंतज़ार वाले आइटम, SpendTrak के देखे गए मैसेज की सूची, और उसके सीखे हुए खाते व श्रेणियाँ मिट जाएँगी। आपके जोड़े गए लेन-देन बने रहेंगे।',
     Dismissed: 'हटा दिया गया',
     'Enter manually': 'ख़ुद दर्ज करें',
-    'Everything is read on this phone. No message is uploaded or shared, and SpendTrak has no server.':
-      'सब कुछ इसी फ़ोन पर पढ़ा जाता है। कोई मैसेज अपलोड या शेयर नहीं होता, और SpendTrak का कोई सर्वर नहीं है।',
+    'Everything is read on this phone. Messages are never uploaded or shared, unless you choose to report one (with personal details removed).':
+      'सब कुछ इसी फ़ोन पर पढ़ा जाता है। मैसेज कभी अपलोड या शेयर नहीं होते, जब तक आप ख़ुद किसी मैसेज की रिपोर्ट न करें (निजी जानकारी हटाकर)।',
     Forget: 'भूल जाएँ',
     'Forget this account?': 'यह खाता भूल जाएँ?',
     'Forget this merchant?': 'यह व्यापारी भूल जाएँ?',
@@ -130,6 +130,7 @@ const sms: StringTable = {
     "Reporting isn't set up": 'रिपोर्ट करना सेट नहीं है',
     'Review bank transactions': 'बैंक लेन-देन देखें',
     'SMS access is off': 'SMS अनुमति बंद है',
+    'SMS access not allowed': 'SMS की अनुमति नहीं दी गई',
     'SMS import is off': 'SMS इंपोर्ट बंद है',
     "SMS import needs the SpendTrak Android app (iPhones don't let apps read messages).":
       'SMS इंपोर्ट के लिए SpendTrak का Android ऐप चाहिए (iPhone ऐप्स को मैसेज पढ़ने नहीं देता)।',
@@ -155,6 +156,8 @@ const sms: StringTable = {
     'Tap to read its messages again': 'इसके मैसेज फिर से पढ़ने के लिए टैप करें',
     'Tap ⋮ (top right), then Allow restricted settings, and confirm.': '⋮ (ऊपर दाएँ) पर टैप करें, फिर Allow restricted settings चुनें और पुष्टि करें।',
     'Thank you!': 'धन्यवाद!',
+    "That's fine. SpendTrak works without it, and you can still add transactions yourself. Tap the button below whenever you want to try again.":
+      'कोई बात नहीं। SpendTrak इसके बिना भी काम करता है, और आप लेन-देन ख़ुद जोड़ सकते हैं। जब भी दोबारा कोशिश करना चाहें, नीचे वाले बटन पर टैप करें।',
     'The last {count} bank messages. Tap one if SpendTrak got it wrong.': 'पिछले {count} बैंक मैसेज। अगर SpendTrak ने कोई मैसेज ग़लत समझा हो, तो उस पर टैप करें।',
     'The message is empty': 'मैसेज ख़ाली है',
     "The message is no longer on this phone, so it can't be reported.": 'यह मैसेज अब इस फ़ोन पर नहीं है, इसलिए इसकी रिपोर्ट नहीं हो सकती।',
@@ -257,8 +260,8 @@ const sms: StringTable = {
       'காத்திருக்கும் உருப்படிகள், SpendTrak பார்த்த செய்திகளின் பட்டியல், அது கற்றுக்கொண்ட கணக்குகள், வகைகள் நீக்கப்படும். நீங்கள் சேர்த்த பரிவர்த்தனைகள் அப்படியே இருக்கும்.',
     Dismissed: 'நிராகரிக்கப்பட்டது',
     'Enter manually': 'நீங்களே உள்ளிடு',
-    'Everything is read on this phone. No message is uploaded or shared, and SpendTrak has no server.':
-      'எல்லாமே இந்த போனிலேயே படிக்கப்படுகிறது. எந்தச் செய்தியும் பதிவேற்றப்படுவதோ பகிரப்படுவதோ இல்லை, SpendTrak-க்கு சர்வரும் இல்லை.',
+    'Everything is read on this phone. Messages are never uploaded or shared, unless you choose to report one (with personal details removed).':
+      'எல்லாமே இந்த போனிலேயே படிக்கப்படுகிறது. நீங்களே ஒரு செய்தியைப் புகாரளித்தால் தவிர (தனிப்பட்ட விவரங்கள் நீக்கப்பட்டு), செய்திகள் ஒருபோதும் பதிவேற்றப்படுவதோ பகிரப்படுவதோ இல்லை.',
     Forget: 'மறந்துவிடு',
     'Forget this account?': 'இந்தக் கணக்கை மறக்கவா?',
     'Forget this merchant?': 'இந்த வணிகரை மறக்கவா?',
@@ -328,6 +331,7 @@ const sms: StringTable = {
     "Reporting isn't set up": 'புகாரளித்தல் அமைக்கப்படவில்லை',
     'Review bank transactions': 'வங்கிப் பரிவர்த்தனைகளைச் சரிபார்',
     'SMS access is off': 'SMS அணுகல் முடக்கப்பட்டுள்ளது',
+    'SMS access not allowed': 'SMS அணுகல் அனுமதிக்கப்படவில்லை',
     'SMS import is off': 'SMS இறக்குமதி முடக்கப்பட்டுள்ளது',
     "SMS import needs the SpendTrak Android app (iPhones don't let apps read messages).":
       'SMS இறக்குமதிக்கு SpendTrak Android ஆப் தேவை (iPhone-கள் ஆப்களைச் செய்திகளைப் படிக்க விடாது).',
@@ -353,6 +357,8 @@ const sms: StringTable = {
     'Tap to read its messages again': 'இதன் செய்திகளை மீண்டும் படிக்கத் தட்டவும்',
     'Tap ⋮ (top right), then Allow restricted settings, and confirm.': '⋮ (மேல் வலது) என்பதைத் தட்டி, Allow restricted settings என்பதைத் தேர்ந்தெடுத்து உறுதிப்படுத்தவும்.',
     'Thank you!': 'நன்றி!',
+    "That's fine. SpendTrak works without it, and you can still add transactions yourself. Tap the button below whenever you want to try again.":
+      'பரவாயில்லை. SpendTrak இது இல்லாமலும் வேலை செய்யும், பரிவர்த்தனைகளை நீங்களே சேர்க்கலாம். மீண்டும் முயல விரும்பும்போது கீழே உள்ள பொத்தானைத் தட்டவும்.',
     'The last {count} bank messages. Tap one if SpendTrak got it wrong.': 'கடைசி {count} வங்கிச் செய்திகள். SpendTrak தவறாகப் புரிந்துகொண்ட செய்தியைத் தட்டவும்.',
     'The message is empty': 'செய்தி காலியாக உள்ளது',
     "The message is no longer on this phone, so it can't be reported.": 'இந்தச் செய்தி இப்போது இந்த போனில் இல்லை, அதனால் புகாரளிக்க முடியாது.',

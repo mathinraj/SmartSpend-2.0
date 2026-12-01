@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { announceCommit } from '@/db/commits';
 import { seedDefaultCategories } from '@/db/migrations';
 
 /**
@@ -7,10 +8,11 @@ import { seedDefaultCategories } from '@/db/migrations';
  * launch (onboarding shows again because `settings.onboarded` is gone).
  */
 export async function resetAllData(db: SQLiteDatabase) {
-  await db.withTransactionAsync(async () => {
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    await txn.execAsync('PRAGMA busy_timeout = 5000');
     // `WHERE 1` keeps SQLite from truncating the table in one step, which would skip the change events
     // that `useDbQuery` listens to.
-    await db.execAsync(`
+    await txn.execAsync(`
       DELETE FROM budgets WHERE 1;
       DELETE FROM split_entries WHERE 1;
       DELETE FROM planned_payments WHERE 1;
@@ -26,6 +28,7 @@ export async function resetAllData(db: SQLiteDatabase) {
       DELETE FROM merchant_categories WHERE 1;
       DELETE FROM sms_state WHERE 1;
     `);
-    await seedDefaultCategories(db);
+    await seedDefaultCategories(txn);
   });
+  announceCommit();
 }

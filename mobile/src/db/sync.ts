@@ -1,5 +1,6 @@
 import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite';
 
+import { announceCommit } from '@/db/commits';
 import { SAMPLE_PEOPLE } from '@/db/sample-data';
 import { getSettings } from '@/db/settings';
 import {
@@ -138,6 +139,7 @@ export async function mergeIntoDb(db: SQLiteDatabase, remote: Snapshot, firstSyn
     const merged = mergeSnapshots(local, remote, { preferRemote: firstSync && empty });
     await applySnapshot(txn, merged, local);
   });
+  announceCommit();
 }
 
 // ---- Sync state (device-only; never synced or backed up) -------------------------------------------

@@ -6,6 +6,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { CURRENCIES } from '@/constants/currencies';
 import { createAccount } from '@/db/accounts';
+import { announceCommit } from '@/db/commits';
 import { getSettings, writeSettings } from '@/db/settings';
 import { readSnapshot } from '@/db/sync';
 import { applyBalance, insertTransaction, listTransactions, type NewTransaction } from '@/db/transactions';
@@ -84,17 +85,20 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
   const incomeCats = list(categories?.income);
   const settingsData = isObject(data.settings) ? data.settings : {};
 
-  await db.withTransactionAsync(async () => {
+  // Exclusive for the same reason as `loadSampleData`: a restore onto an empty phone makes screens write
+  // settings while it runs, which would roll a shared-connection transaction back half-way.
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    await txn.execAsync('PRAGMA busy_timeout = 5000');
     const existing = async (table: string) =>
-      new Set((await db.getAllAsync<{ id: string }>(`SELECT id FROM ${table}`)).map((r) => r.id));
+      new Set((await txn.getAllAsync<{ id: string }>(`SELECT id FROM ${table}`)).map((r) => r.id));
 
     if (mode === 'replace') {
       // `WHERE 1` avoids SQLite's truncate shortcut, which skips the change events screens refresh on.
-      await db.execAsync(
+      await txn.execAsync(
         'DELETE FROM transactions WHERE 1; DELETE FROM accounts WHERE 1; DELETE FROM planned_payments WHERE 1; DELETE FROM split_entries WHERE 1; DELETE FROM budgets WHERE 1;'
       );
       if (expenseCats.length > 0 && incomeCats.length > 0) {
-        await db.execAsync('DELETE FROM subcategories WHERE 1; DELETE FROM categories WHERE 1;');
+        await txn.execAsync('DELETE FROM subcategories WHERE 1; DELETE FROM categories WHERE 1;');
       }
     }
 
@@ -107,7 +111,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
         const name = text(c.name);
         if (!id || !name) continue;
         if (!catIds.has(id)) {
-          await db.runAsync(
+          await txn.runAsync(
             'INSERT INTO categories (id, kind, name, icon, color, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
             id,
             kind,
@@ -122,7 +126,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
           const subId = text(s.id);
           const subName = text(s.name);
           if (!subId || !subName || subIds.has(subId)) continue;
-          await db.runAsync(
+          await txn.runAsync(
             'INSERT INTO subcategories (id, category_id, name, sort_order) VALUES (?, ?, ?, ?)',
             subId,
             id,
@@ -135,7 +139,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
     }
 
     // Custom account types are needed by the accounts below, so they merge in either mode.
-    const current = await getSettings(db);
+    const current = await getSettings(txn);
     const customTypes = [...current.customAccountTypes];
     for (const t of list(settingsData.customAccountTypes)) {
       const id = text(t.id);
@@ -153,7 +157,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
       const type = oneOf(a.type, ACCOUNT_TYPES) ?? 'custom';
       const isCredit = type === 'card' && a.subType === 'credit';
       const customType = type === 'custom' ? customTypes.find((t) => t.id === a.customTypeId) : undefined;
-      await createAccount(db, {
+      await createAccount(txn, {
         id,
         name,
         type,
@@ -198,7 +202,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
         sourceRef: text(t.sourceRef),
         paymentApp: text(t.paymentApp),
       };
-      await insertTransaction(db, input);
+      await insertTransaction(txn, input);
       txnIds.add(id);
       summary.transactions += 1;
 
@@ -206,7 +210,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
         // Backed-up balances of newly imported accounts already include this transaction.
         const local = (accountId: string | null) => (accountId && localAccounts.has(accountId) ? accountId : null);
         await applyBalance(
-          db,
+          txn,
           { ...input, accountId: local(input.accountId), fromAccountId: local(input.fromAccountId), toAccountId: local(input.toAccountId) },
           1
         );
@@ -221,7 +225,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
       const amount = num(p.amount);
       const nextDate = dateKey(p.nextDate);
       if (!id || !name || !amount || amount <= 0 || !nextDate || plannedIds.has(id)) continue;
-      await db.runAsync(
+      await txn.runAsync(
         `INSERT INTO planned_payments
            (id, name, amount, account_id, category_id, frequency, next_date, note, enabled, last_paid_date, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -251,7 +255,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
       const amount = num(e.amount);
       if (!id || !type || !person || !amount || amount <= 0 || splitIds.has(id)) continue;
       const direction = type === 'settlement' ? (oneOf(e.direction, ['received', 'paid']) ?? 'received') : null;
-      await db.runAsync(
+      await txn.runAsync(
         `INSERT INTO split_entries (id, type, person, amount, direction, note, date, transaction_id, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
@@ -275,7 +279,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
       const id = text(b.id);
       const amount = num(b.amount);
       if (!id || !amount || amount <= 0 || budgetIds.has(id)) continue;
-      await db.runAsync(
+      await txn.runAsync(
         'INSERT INTO budgets (id, category_id, amount, created_at) VALUES (?, ?, ?, ?)',
         id,
         text(b.categoryId),
@@ -294,7 +298,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
       const currency = CURRENCIES.some((c) => c.code === settingsData.currency)
         ? (settingsData.currency as string)
         : current.currency;
-      await writeSettings(db, {
+      await writeSettings(txn, {
         currency,
         profileName: text(settingsData.profileName) ?? current.profileName,
         splitPeople,
@@ -315,9 +319,10 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
         trackPaymentApp: bool(settingsData.trackPaymentApp) ?? current.trackPaymentApp,
       });
     } else {
-      await writeSettings(db, { splitPeople, customAccountTypes: customTypes });
+      await writeSettings(txn, { splitPeople, customAccountTypes: customTypes });
     }
   });
+  announceCommit();
 
   return summary;
 }

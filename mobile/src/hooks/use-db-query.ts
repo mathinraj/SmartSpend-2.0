@@ -2,6 +2,7 @@ import { addDatabaseChangeListener, useSQLiteContext, type SQLiteDatabase } from
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import type { Table } from '@/db';
+import { onCommit } from '@/db/commits';
 
 /**
  * Runs `query(db, ...args)` and re-runs it whenever a row in one of the `watch` tables changes,
@@ -46,10 +47,13 @@ export function useDbQuery<T, A extends unknown[]>(
       timer = setTimeout(load, 16);
     });
 
+    const stopCommits = onCommit(load);
+
     return () => {
       active = false;
       clearTimeout(timer);
       subscription.remove();
+      stopCommits();
     };
   }, [db, watchKey, argsKey]);
 
