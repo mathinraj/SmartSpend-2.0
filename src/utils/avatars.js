@@ -13,6 +13,23 @@ export function avatarUrl(id) {
   return AVATAR_IDS.includes(id) ? `/avatars/${id}.svg` : null;
 }
 
+/** Turns a chosen image file into a square 256 px JPEG data URL (centre-cropped), small enough for localStorage. */
+export async function photoToDataUrl(file, size = 256) {
+  if (!file.type.startsWith('image/')) throw new Error('Please choose an image file');
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  canvas.getContext('2d').drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+  bitmap.close();
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+export function saveProfilePhoto(dataUrl) {
+  localStorage.setItem(PHOTO_KEY, dataUrl);
+}
+
 /** The picture to show for the user: their own photo, else their avatar, else null (the placeholder). */
 export function profileImage(settings) {
   if (typeof window !== 'undefined' && settings.hasProfilePhoto) {

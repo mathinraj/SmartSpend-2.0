@@ -17,6 +17,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { LANGUAGES, currentLanguage, tKey, useT } from '@/i18n';
 import { AnalyticsChoice } from '@/components/analytics-choice';
 import { analyticsAvailable, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
+import { showDialog } from '@/lib/dialog';
+import { deleteProfilePhoto, pickProfilePhoto } from '@/lib/profile-photo';
 
 type Step = 'welcome' | 'name' | 'avatar';
 
@@ -38,6 +40,9 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState<Step>('welcome');
   const [name, setName] = useState('');
   const [avatarId, setAvatarId] = useState<string | null>(null);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoSelected, setPhotoSelected] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   useEffect(() => {
     const previous = PREVIOUS[step];
@@ -51,11 +56,35 @@ export default function OnboardingScreen() {
 
   // Finishing flips the `onboarded` guard in the root layout, which swaps this screen for the tabs.
   // The currency comes from the phone's region and can be changed in Settings.
-  function finish(chosen: string | null) {
+  function finish(choice: 'avatar' | 'photo' | null) {
     const currency = defaultCurrency();
-    track('onboarding_step', { step: chosen ? 'avatar' : 'avatar_skipped' });
+    const keepPhoto = choice === 'photo' && photoUri ? photoUri : null;
+    if (photoUri && !keepPhoto) deleteProfilePhoto(photoUri);
+    track('onboarding_step', { step: choice ? (choice === 'photo' ? 'own_photo' : 'avatar') : 'avatar_skipped' });
     track('onboarding_done', { currency });
-    updateSettings(db, { profileName: name.trim() || null, avatarId: chosen, currency, onboarded: true });
+    updateSettings(db, {
+      profileName: name.trim() || null,
+      avatarId: choice === 'avatar' ? avatarId : null,
+      profilePhotoUri: keepPhoto,
+      currency,
+      onboarded: true,
+    });
+  }
+
+  async function addPhoto() {
+    setPhotoBusy(true);
+    try {
+      const uri = await pickProfilePhoto();
+      if (uri) {
+        deleteProfilePhoto(photoUri);
+        setPhotoUri(uri);
+        setPhotoSelected(true);
+      }
+    } catch (error) {
+      showDialog(t('Could not use that photo'), error instanceof Error ? error.message : String(error));
+    } finally {
+      setPhotoBusy(false);
+    }
   }
 
   function toAvatar() {
@@ -170,7 +199,12 @@ export default function OnboardingScreen() {
       <FormScreen
         footer={
           <>
-            <Button label={t('Start tracking')} icon="check" disabled={!avatarId} onPress={() => finish(avatarId)} />
+            <Button
+              label={t('Start tracking')}
+              icon="check"
+              disabled={!avatarId && !photoSelected}
+              onPress={() => finish(photoSelected ? 'photo' : 'avatar')}
+            />
             <Pressable accessibilityRole="button" onPress={() => finish(null)} hitSlop={8} style={styles.skip}>
               <Text variant="bodyStrong" tone="secondary">
                 {t('Skip for now')}
@@ -184,7 +218,17 @@ export default function OnboardingScreen() {
           title={t('Pick an avatar')}
           subtitle={t('It’s your profile picture. You can change it, or use a photo, later in Settings.')}
         />
-        <AvatarPicker selected={avatarId} onSelect={setAvatarId} />
+        <AvatarPicker
+          selected={avatarId}
+          onSelect={(id) => {
+            setAvatarId(id);
+            setPhotoSelected(false);
+          }}
+          onAddPhoto={photoUri && !photoSelected ? () => setPhotoSelected(true) : addPhoto}
+          photoUri={photoUri}
+          photoSelected={photoSelected}
+          photoBusy={photoBusy}
+        />
       </FormScreen>
     </View>
   );
