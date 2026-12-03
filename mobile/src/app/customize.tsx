@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type ScrollViewInstance } from 'react-native';
@@ -23,6 +23,7 @@ import { t, tKey, useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { MASKED_AMOUNT } from '@/lib/balance-privacy';
 import { showDialog } from '@/lib/dialog';
+import { openHomeCustomizer } from '@/lib/home-customizer';
 import {
   ADD_BUTTONS_WIDGET,
   BUDGETS_WIDGET,
@@ -93,40 +94,18 @@ export default function CustomizeScreen() {
       <View style={styles.section}>
         <SectionHeader title={t('Home screen')} />
         <Card flush>
-          <ControlRow label={t('Top card shows')}>
-            <SegmentedControl
-              options={[
-                { value: 'expenses', label: t('Month’s spending') },
-                { value: 'balance', label: t('Total balance') },
-              ]}
-              value={settings.homeView}
-              onChange={(homeView) => updateSettings(db, { homeView })}
-            />
-          </ControlRow>
-          <SwitchRow
-            divider
-            title={t('Income and spending stats')}
-            subtitle={
-              settings.homeView === 'balance'
-                ? t('This month’s income and expenses under the balance')
-                : t('This month’s income and your total balance under the spending')
+          <ListRow
+            leading={
+              <View style={[styles.widgetIcon, { backgroundColor: `${colors.primary}1F` }]}>
+                <Icon name="edit" size={20} color={colors.primary} />
+              </View>
             }
-            value={settings.showBalanceStats}
-            onValueChange={(showBalanceStats) => updateSettings(db, { showBalanceStats })}
-          />
-          <SwitchRow
-            divider
-            title={t('Accounts')}
-            subtitle={t('A row of your accounts and their balances')}
-            value={settings.showAccountsOnHome}
-            onValueChange={(showAccountsOnHome) => updateSettings(db, { showAccountsOnHome })}
-          />
-          <SwitchRow
-            divider
-            title={t('Split money card')}
-            subtitle={t('Who owes whom, next to Planned')}
-            value={settings.showSplitOnHome}
-            onValueChange={(showSplitOnHome) => updateSettings(db, { showSplitOnHome })}
+            title={t('Customize home')}
+            subtitle={t('Top card, sections and their order, edited on Home so you see each change')}
+            onPress={() => {
+              openHomeCustomizer();
+              router.navigate('/');
+            }}
           />
         </Card>
       </View>

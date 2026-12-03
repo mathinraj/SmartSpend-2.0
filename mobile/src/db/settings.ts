@@ -24,6 +24,8 @@ const DEFAULT_SETTINGS: Settings = {
   showBalanceStats: true,
   showAccountsOnHome: true,
   showSplitOnHome: true,
+  homeOrder: ['accounts', 'shortcuts', 'due', 'budgets', 'recent'],
+  homeHidden: [],
   excludeCCFromBalance: false,
   hideBalances: false,
   defaultTxnType: 'expense',

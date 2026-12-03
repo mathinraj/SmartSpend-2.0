@@ -147,13 +147,6 @@ export default function SettingsScreen() {
           }
           onPress={() => router.push('/customize')}
         />
-        <ListRow
-          divider
-          leading={<Icon name="category" color={colors.primary} />}
-          title={t('Categories')}
-          subtitle={t('Add, edit, and reorder')}
-          onPress={() => router.push('/categories')}
-        />
       </Card>
 
       <SectionHeader title={t('Tools')} />
@@ -170,6 +163,13 @@ export default function SettingsScreen() {
           title={t('Planned payments')}
           subtitle={t('Subscriptions, EMIs, and bills')}
           onPress={() => router.push('/planned')}
+        />
+        <ListRow
+          divider
+          leading={<Icon name="category" color={colors.primary} />}
+          title={t('Categories')}
+          subtitle={t('Add, edit, and reorder')}
+          onPress={() => router.push('/categories')}
         />
         <ListRow
           divider

@@ -183,6 +183,8 @@ export interface CustomReminder {
 
 /** What the big card on Home leads with. */
 export type HomeView = 'balance' | 'expenses';
+/** The parts of Home below the top card that can be reordered and hidden. */
+export type HomeSection = 'accounts' | 'shortcuts' | 'due' | 'budgets' | 'recent';
 
 export interface Settings {
   profileName: string | null;
@@ -199,6 +201,10 @@ export interface Settings {
   showBalanceStats: boolean;
   showAccountsOnHome: boolean;
   showSplitOnHome: boolean;
+  /** Home's sections in the order shown. Phone-only (not synced): the web app has its own layout. */
+  homeOrder: HomeSection[];
+  /** Sections turned off in "Customize home". Accounts and Split money use their own synced switches. */
+  homeHidden: HomeSection[];
   /** Leave credit card dues out of the total balance. */
   excludeCCFromBalance: boolean;
   /** Mask account balances until the user peeks. */
