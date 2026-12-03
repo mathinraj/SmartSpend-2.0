@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import Breadcrumbs from '../../../components/Breadcrumbs';
+import { PROJECTS } from '../../../content/projects';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
 
 export const metadata = {
   title: 'About',
-  description: 'Learn about SpendTrak, the free privacy-first expense tracker. Built by Mathinraj with a mission to make personal finance management accessible, private, and completely free.',
+  description: 'Learn about SpendTrak, the free privacy-first expense tracker, built to make personal finance management accessible, private, and completely free.',
   alternates: { canonical: `${SITE_URL}/about` },
   openGraph: {
     title: 'About — SpendTrak',
-    description: 'Learn about SpendTrak — the free, offline, privacy-first expense tracker built by Mathinraj.',
+    description: 'Learn about SpendTrak — the free, offline, privacy-first expense tracker.',
     url: `${SITE_URL}/about`,
     siteName: 'SpendTrak',
     type: 'website',
@@ -64,14 +65,6 @@ const jsonLd = [
       applicationCategory: 'FinanceApplication',
     },
   },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    name: 'Mathinraj',
-    url: 'https://www.linkedin.com/in/mathinraj',
-    jobTitle: 'Software Developer',
-    sameAs: ['https://www.linkedin.com/in/mathinraj'],
-  },
 ];
 
 export default function AboutPage() {
@@ -121,16 +114,21 @@ export default function AboutPage() {
         </section>
 
         <section className="mkt-about-section">
-          <h2>Built By</h2>
+          <h2>Who Makes SpendTrak</h2>
           <div className="mkt-about-creator">
-            <h3>Mathinraj</h3>
+            <h3>An independent maker of privacy-first tools</h3>
             <p>
-              SpendTrak is designed and built by Mathinraj — a software developer passionate about creating tools that put users first. Frustrated by expense trackers that demanded sign-ups, sold data, or locked features behind paywalls, he built SpendTrak as the app he always wished existed.
+              SpendTrak started out of frustration with expense trackers that demanded sign-ups, sold data, or locked features behind paywalls. It&apos;s the app we always wished existed, and most of what it does today began as a suggestion from someone using it.
             </p>
             <p>
-              <a href="https://www.linkedin.com/in/mathinraj" target="_blank" rel="noopener noreferrer">
-                Connect on LinkedIn →
-              </a>
+              Other free tools from the same maker:{' '}
+              {PROJECTS.map((project, i) => (
+                <span key={project.name}>
+                  {i > 0 && ', '}
+                  <a href={project.url} target="_blank" rel="noopener noreferrer">{project.name}</a>
+                </span>
+              ))}
+              .
             </p>
           </div>
         </section>

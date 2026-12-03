@@ -28,29 +28,3 @@
   justify-content: space-between;
   gap: 8px;
 }
-
-.analytics-choice-close {
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  color: var(--text-light);
-  cursor: pointer;
-  padding: 4px;
-}
-
-.analytics-choice-link {
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 0;
-  background: none;
-  border: none;
-  color: var(--primary);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.analytics-choice-link:hover {
-  text-decoration: underline;
-}

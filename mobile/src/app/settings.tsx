@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ActivityIndicator, Image, Linking, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { BetaBadge } from '@/components/sms/beta-badge';
@@ -10,10 +10,9 @@ import { Icon } from '@/components/ui/icon';
 import { ListRow } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
-import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { getCurrency } from '@/constants/currencies';
-import { CONTRIBUTE_URL, DEVELOPER } from '@/constants/developer';
+import { CONTRIBUTE_URL } from '@/constants/projects';
 import { Radius, Spacing } from '@/constants/theme';
 import { resetAllData } from '@/db/reset';
 import { hasSampleData } from '@/db/sample-data';
@@ -23,7 +22,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { LANGUAGES, t, tKey, useT } from '@/i18n';
-import { analyticsAvailable, analyticsIdentity, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
+import { track } from '@/lib/analytics';
 import { exportWithPrompt, importBackupWithPrompt } from '@/lib/backup-actions';
 import { showDialog } from '@/lib/dialog';
 import { disconnectDrive, useSyncStatus } from '@/lib/drive-sync';
@@ -57,7 +56,6 @@ export default function SettingsScreen() {
   const t = useT();
   const settings = useSettings();
   const sampleLoaded = useDbQuery(hasSampleData, ['accounts']);
-  const analytics = useAnalyticsChoice();
   const syncState = useDbQuery(getSyncState, ['sync_state']);
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
   const syncStatus = useSyncStatus();
@@ -226,18 +224,6 @@ export default function SettingsScreen() {
           }
           onPress={() => router.push('/reminders')}
         />
-        {analyticsAvailable ? (
-          <SwitchRow
-            divider
-            leading={<Icon name="chart" color={colors.primary} />}
-            title={t('Share usage and crash reports')}
-            subtitle={`${t('Which features are used, rough counts, and what went wrong if the app crashes. Never amounts, names, notes or messages.')}${
-              analytics === 'granted' ? `\n${t('Anonymous ID: {id}', { id: analyticsIdentity().id })}` : ''
-            }`}
-            value={analytics === 'granted'}
-            onValueChange={(on) => setAnalyticsConsent(on, 'settings')}
-          />
-        ) : null}
       </Card>
 
       <SectionHeader title={t('Backup')} />
@@ -269,7 +255,7 @@ export default function SettingsScreen() {
         <ListRow
           leading={<Icon name="science" color={colors.primary} />}
           title={t('Experimental features')}
-          subtitle={sampleLoaded ? t('Sample data loaded · features in testing') : t('Sample data and features in testing')}
+          subtitle={sampleLoaded ? t('Sample data loaded · features in testing') : t('Sample data, usage reports and features in testing')}
           onPress={() => router.push('/experimental')}
         />
         <ListRow
@@ -284,11 +270,31 @@ export default function SettingsScreen() {
       <SectionHeader title={t('About')} />
       <Card style={styles.appCard}>
         <Image source={APP_ICON} style={styles.appIcon} accessibilityIgnoresInvertColors />
-        <View style={styles.flex}>
+        <View style={[styles.flex, styles.appInfo]}>
           <Text variant="heading">SpendTrak</Text>
           <Text variant="caption" tone="secondary">
             {t('Version {version} · Private, offline expense tracker', { version: APP_VERSION })}
           </Text>
+          {!PLAY_BUILD && update.phase !== 'idle' && update.phase !== 'available' ? (
+            <Text variant="caption" tone="muted">
+              {updateSubtitle(update)}
+            </Text>
+          ) : null}
+          <View style={styles.appActions}>
+            {PLAY_BUILD ? (
+              <Button
+                label={t('SpendTrak on Google Play')}
+                icon="openInNew"
+                size="small"
+                variant="secondary"
+                onPress={() => void Linking.openURL(PLAY_STORE_URL)}
+              />
+            ) : update.phase === 'checking' ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Button label={t('Check for updates')} icon="systemUpdate" size="small" variant="secondary" onPress={checkForUpdatesWithDialog} />
+            )}
+          </View>
         </View>
       </Card>
       {update.phase === 'available' ? (
@@ -319,23 +325,12 @@ export default function SettingsScreen() {
         </Card>
       ) : null}
       <Card flush>
-        {PLAY_BUILD ? (
-          <ListRow
-            leading={<Icon name="systemUpdate" color={colors.primary} />}
-            title={t('SpendTrak on Google Play')}
-            subtitle={t('Version {version} · updates, ratings and reviews', { version: APP_VERSION })}
-            trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
-            onPress={() => void Linking.openURL(PLAY_STORE_URL)}
-          />
-        ) : (
-          <ListRow
-            leading={<Icon name="systemUpdate" color={colors.primary} />}
-            title={t('Check for updates')}
-            subtitle={updateSubtitle(update)}
-            trailing={update.phase === 'checking' ? <ActivityIndicator color={colors.primary} /> : undefined}
-            onPress={update.phase === 'checking' ? undefined : checkForUpdatesWithDialog}
-          />
-        )}
+        <ListRow
+          leading={<Icon name="feedback" color={colors.primary} />}
+          title={t('Send feedback')}
+          subtitle={t('Report a bug or suggest a feature')}
+          onPress={() => router.push('/feedback')}
+        />
         <ListRow
           divider
           leading={<Icon name="share" color={colors.primary} />}
@@ -345,46 +340,34 @@ export default function SettingsScreen() {
         />
         <ListRow
           divider
-          leading={<Image source={DEVELOPER.photo} style={styles.devPhoto} accessibilityIgnoresInvertColors />}
-          title={t('Meet the developer')}
-          subtitle={`${DEVELOPER.name} · ${t('other apps and links')}`}
-          onPress={() => router.push('/developer')}
-        />
-        {PLAY_BUILD ? null : (
-          <ListRow
-            divider
-            leading={<Icon name="coffee" color="#F59E0B" />}
-            title={t('Contribute')}
-            subtitle={t('Help keep SpendTrak free and ad-free')}
-            trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
-            onPress={() => void Linking.openURL(CONTRIBUTE_URL)}
-          />
-        )}
-        <ListRow
-          divider
-          leading={<Icon name="globe" color={colors.primary} />}
-          title={t('Use on the web')}
-          subtitle={WEB_APP_HOST}
-          trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
-          onPress={confirmOpenWeb}
-        />
-        <ListRow
-          divider
-          leading={<Icon name="lock" color={colors.primary} />}
-          title={t('Privacy policy')}
-          subtitle={t("What stays on your phone and what's sent")}
-          trailing={<Icon name="openInNew" size={20} color={colors.textMuted} />}
-          onPress={() => void Linking.openURL(PRIVACY_URL)}
-        />
-        <ListRow
-          divider
-          leading={<Icon name="feedback" color={colors.primary} />}
-          title={t('Send feedback')}
-          subtitle={t('Report a bug or suggest a feature')}
-          onPress={() => router.push('/feedback')}
+          leading={<Icon name="apps" color={colors.primary} />}
+          title={t('More apps')}
+          subtitle={t('Other free, privacy-first tools')}
+          onPress={() => router.push('/more-apps')}
         />
       </Card>
+      <View style={styles.footerLinks}>
+        <FooterLink label={t('Privacy policy')} onPress={() => void Linking.openURL(PRIVACY_URL)} />
+        <Text variant="caption" tone="muted">·</Text>
+        <FooterLink label={t('Use on the web')} onPress={confirmOpenWeb} />
+        {PLAY_BUILD ? null : (
+          <>
+            <Text variant="caption" tone="muted">·</Text>
+            <FooterLink label={t('Contribute')} onPress={() => void Linking.openURL(CONTRIBUTE_URL)} />
+          </>
+        )}
+      </View>
     </Screen>
+  );
+}
+
+function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={8} style={({ pressed }) => pressed && styles.pressed}>
+      <Text variant="caption" tone="primary">
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -443,9 +426,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.sm,
   },
-  devPhoto: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  appInfo: {
+    gap: 2,
+  },
+  appActions: {
+    flexDirection: 'row',
+    marginTop: Spacing.sm,
+  },
+  footerLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xs,
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });

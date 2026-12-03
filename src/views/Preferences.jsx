@@ -21,6 +21,7 @@ import {
 import { getTouchLockStore, TOUCHLOCK_URL } from '../utils/touchLock';
 import { analyticsAvailable, analyticsIdentity, setAnalyticsConsent, track } from '../utils/analytics';
 import { useAnalyticsChoice } from '../hooks/useAnalyticsChoice';
+import { PROJECTS } from '../content/projects';
 import { CURRENCIES, formatCurrencyPlain } from '../utils/currencies';
 import { exportToPDF, exportToXLSX } from '../utils/exportUtils';
 import * as gDrive from '../utils/googleDrive';
@@ -182,6 +183,7 @@ export default function Preferences() {
   const [showExportOptions, setShowExportOptions] = useState(false);
   const [showImportOptions, setShowImportOptions] = useState(false);
   const [showCoindrop, setShowCoindrop] = useState(false);
+  const [showMoreApps, setShowMoreApps] = useState(false);
 
   function buildExportData() {
     return {
@@ -1102,18 +1104,6 @@ export default function Preferences() {
                   options={[[0, 'Immediately'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']]}
                 />
               )}
-
-              {analyticsAvailable() && (
-                <ToggleRow
-                  icon="fa-chart-simple"
-                  label="Share anonymous usage"
-                  desc={analytics === 'granted'
-                    ? `Which features are used and rough counts, to improve SpendTrak. Never amounts, names, notes or messages. Anonymous ID: ${analyticsIdentity()?.id}`
-                    : 'Which features are used and rough counts, to improve SpendTrak. Never amounts, names, notes or messages.'}
-                  checked={analytics === 'granted'}
-                  onChange={(on) => setAnalyticsConsent(on, 'settings')}
-                />
-              )}
             </div>
 
             <Modal
@@ -1468,6 +1458,16 @@ export default function Preferences() {
                   </button>
                 )}
               </div>
+              {analyticsAvailable() && (
+                <ToggleRow
+                  label="Share anonymous usage"
+                  desc={analytics === 'granted'
+                    ? `Which features are used and rough counts, to improve SpendTrak. Never amounts, names, notes or messages. Anonymous ID: ${analyticsIdentity()?.id}`
+                    : 'Which features are used and rough counts, to improve SpendTrak. Never amounts, names, notes or messages.'}
+                  checked={analytics === 'granted'}
+                  onChange={(on) => setAnalyticsConsent(on, 'settings')}
+                />
+              )}
             </div>
 
             <h3 className="pref-subhead danger-text"><i className="fa-solid fa-triangle-exclamation" /> Danger zone</h3>
@@ -1541,18 +1541,16 @@ export default function Preferences() {
                 <i className="fa-solid fa-chevron-right pref-card-chevron" />
               </a>
 
-              <a href="https://www.linkedin.com/in/mathinraj" target="_blank" rel="noopener noreferrer" className="pref-developer-card">
-                <div className="pref-dev-avatar">M</div>
-                <div className="pref-dev-info">
-                  <p className="pref-dev-name">Mathinraj 💚</p>
-                  <p className="pref-dev-role">Developer</p>
+              <button type="button" className="pref-developer-card" onClick={() => setShowMoreApps(true)}>
+                <div className="pref-dev-avatar" style={{ background: 'linear-gradient(135deg, #0984E3, #74B9FF)' }}>
+                  <i className="fa-solid fa-table-cells-large" style={{ fontSize: '0.9rem' }} />
                 </div>
-                <span className="pref-dev-li-icon">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="white">
-                    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                  </svg>
-                </span>
-              </a>
+                <div className="pref-dev-info">
+                  <p className="pref-dev-name">More apps</p>
+                  <p className="pref-dev-role">Other free, privacy-first tools from the maker of SpendTrak</p>
+                </div>
+                <i className="fa-solid fa-chevron-right pref-card-chevron" />
+              </button>
 
               <button className="pref-developer-card pref-support-card" onClick={() => setShowCoindrop(true)}>
                 <div className="pref-dev-avatar pref-bmc-avatar">
@@ -1601,6 +1599,26 @@ export default function Preferences() {
         </div>
       </Modal>
 
+      <Modal isOpen={showMoreApps} onClose={() => setShowMoreApps(false)} title="More apps">
+        <p className="pref-row-desc more-apps-intro">Privacy-first tools from the maker of SpendTrak. No ads, no sign-up.</p>
+        <div className="more-apps-list">
+          {PROJECTS.map((project) => (
+            <a key={project.name} href={project.url} target="_blank" rel="noopener noreferrer" className="more-apps-row">
+              {project.icon ? (
+                <img src={project.icon} alt="" width={40} height={40} className="more-apps-icon" />
+              ) : (
+                <span className="more-apps-icon more-apps-emoji" style={{ background: `${project.tint}26` }}>{project.emoji}</span>
+              )}
+              <span className="pref-dev-info">
+                <span className="pref-dev-name">{project.name}</span>
+                <span className="pref-dev-role">{project.description}</span>
+              </span>
+              <i className="fa-solid fa-arrow-up-right-from-square more-apps-open" />
+            </a>
+          ))}
+        </div>
+      </Modal>
+
       {showCoindrop && (
         <div className="coindrop-overlay" onClick={() => setShowCoindrop(false)}>
           <div className="coindrop-popup" onClick={(e) => e.stopPropagation()}>
@@ -1613,7 +1631,7 @@ export default function Preferences() {
             <iframe
               src="https://coindrop.to/mathinraj"
               className="coindrop-iframe"
-              title="Support Mathinraj on Coindrop"
+              title="Support SpendTrak on Coindrop"
             />
           </div>
         </div>

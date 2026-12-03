@@ -20,7 +20,7 @@ const DEFAULT_SETTINGS: Settings = {
   currency: 'INR',
   onboarded: false,
   theme: 'system',
-  homeView: 'balance',
+  homeView: 'expenses',
   showBalanceStats: true,
   showAccountsOnHome: true,
   showSplitOnHome: true,

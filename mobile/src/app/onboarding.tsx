@@ -138,7 +138,7 @@ export default function OnboardingScreen() {
           </Card>
         </View>
         <View style={styles.start}>
-          {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice from="onboarding" /> : null}
+          {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice /> : null}
           <Button
             label={t('Get started')}
             onPress={() => {

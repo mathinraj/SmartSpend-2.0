@@ -123,7 +123,7 @@ export default function Sidebar() {
       <div className="sidebar-footer">
         <p className="sidebar-footer-text">SpendTrak v2.1.0</p>
         <p className="sidebar-footer-sub">Data stored locally</p>
-        <p className="sidebar-footer-sub sidebar-footer-credit">Made by <span className="sidebar-dev-name">Mathinraj</span> 💚</p>
+        <p className="sidebar-footer-sub sidebar-footer-credit">Free, private, ad-free 💚</p>
         <button className="sidebar-coffee-btn" onClick={() => setShowCoindrop(true)}>
           <img src={`https://cdn.brandfetch.io/buymeacoffee.com/w/64/h/64/theme/light/fallback/lettermark/type/icon?c=${process.env.NEXT_PUBLIC_BRANDFETCH_CLIENT_ID || ''}`} alt="" className="bmc-logo-sm" /> Buy me a coffee
         </button>
@@ -141,7 +141,7 @@ export default function Sidebar() {
             <iframe
               src="https://coindrop.to/mathinraj"
               className="coindrop-iframe"
-              title="Support Mathinraj on Coindrop"
+              title="Support SpendTrak on Coindrop"
             />
           </div>
         </div>

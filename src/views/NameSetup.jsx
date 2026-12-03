@@ -75,7 +75,7 @@ export default function NameSetup() {
         </div>
 
         {analyticsAvailable() && analytics === 'undecided' && (
-          <div className="name-analytics-choice"><AnalyticsChoice from="onboarding" /></div>
+          <div className="name-analytics-choice"><AnalyticsChoice /></div>
         )}
         {analyticsAvailable() && analytics === 'denied' && (
           <p className="name-analytics-note">Usage sharing is off. You can change this in Preferences.</p>

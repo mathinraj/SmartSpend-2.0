@@ -13,9 +13,6 @@ import * as gDrive from '../utils/googleDrive';
 import { isAutoSync, syncNow, useDriveSyncStatus, usesAndroidApp } from '../utils/driveSync';
 import { LOCK_KEY } from '../utils/appLock';
 import { getTouchLockStore } from '../utils/touchLock';
-import { analyticsAvailable } from '../utils/analytics';
-import { useAnalyticsChoice } from '../hooks/useAnalyticsChoice';
-import AnalyticsChoice from '../components/AnalyticsChoice';
 import BudgetRow from '../components/BudgetRow';
 import { budgetProgress, budgetUsed } from '../utils/budgets';
 import { profileImage } from '../utils/avatars';
@@ -81,7 +78,6 @@ export default function Home() {
 
   const [showAndroidPromo, setShowAndroidPromo] = useState(false);
   const [showLockPromo, setShowLockPromo] = useState(false);
-  const analytics = useAnalyticsChoice();
   // The overall budget, then the category budgets closest to (or past) their limit.
   const homeBudgets = useMemo(() => {
     const all = budgetProgress(state);
@@ -313,8 +309,6 @@ export default function Home() {
           </div>
         </div>
       )}
-
-      {analyticsAvailable() && analytics === 'undecided' && <AnalyticsChoice from="home" />}
 
       {lockPromoVisible && (
         <div className="android-promo lock-promo">

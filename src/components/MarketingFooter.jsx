@@ -34,10 +34,7 @@ export default function MarketingFooter({ showCoindropButton }) {
 
       <div className="mkt-footer-bottom">
         <p>
-          Made with 💚 by{' '}
-          <a href="https://www.linkedin.com/in/mathinraj" target="_blank" rel="noopener noreferrer">
-            Mathinraj
-          </a>
+          Made with 💚 · Free, private, ad-free
           {showCoindropButton && (
             <>
               <span className="mkt-footer-sep"> · </span>
