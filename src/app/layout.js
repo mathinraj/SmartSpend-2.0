@@ -41,8 +41,8 @@ export const metadata = {
     'pwa finance app',
     'credit card bill tracker',
   ],
-  authors: [{ name: 'Mathinraj', url: 'https://www.linkedin.com/in/mathinraj' }],
-  creator: 'Mathinraj',
+  authors: [{ name: 'SpendTrak team', url: SITE_URL }],
+  creator: SITE_NAME,
   publisher: SITE_NAME,
   applicationName: SITE_NAME,
   category: 'finance',
@@ -129,9 +129,9 @@ const jsonLd = [
       priceCurrency: 'USD',
     },
     author: {
-      '@type': 'Person',
-      name: 'Mathinraj',
-      url: 'https://www.linkedin.com/in/mathinraj',
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: SITE_URL,
     },
     aggregateRating: {
       '@type': 'AggregateRating',

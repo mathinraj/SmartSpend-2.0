@@ -7,4 +7,22 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', '.expo/*'],
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/router.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'expo-router',
+              importNames: ['router'],
+              message: "Import router from '@/lib/router': expo-router's breaks after Android recreates the app.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

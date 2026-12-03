@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +32,7 @@ import {
   type HistoryFilters,
 } from '@/lib/history-filters';
 import type { TransactionListItem, TransactionType } from '@/types/models';
+import { router } from '@/lib/router';
 
 type TypeFilter = 'all' | TransactionType;
 

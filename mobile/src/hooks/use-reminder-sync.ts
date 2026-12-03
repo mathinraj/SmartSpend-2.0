@@ -1,5 +1,4 @@
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
 
@@ -10,6 +9,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { toDateKey } from '@/lib/format';
 import { syncReminders } from '@/lib/notifications';
 import type { Settings } from '@/types/models';
+import { router } from '@/lib/router';
 
 const TAP_ROUTES = { '/planned': '/planned', '/settings': '/settings' } as const;
 

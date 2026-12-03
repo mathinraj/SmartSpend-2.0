@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/ui/card';
 import { Fab } from '@/components/ui/fab';
 import { Avatar, ListRow } from '@/components/ui/list-row';
-import { MoveButtons } from '@/components/ui/move-buttons';
+import { DraggableList, moveKey, usePendingOrder } from '@/components/ui/draggable-list';
 import { Screen } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
@@ -15,6 +15,7 @@ import { listCategories, moveCategory } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { tKey, translateBuiltIn, useT } from '@/i18n';
 import type { Category, CategoryKind } from '@/types/models';
+import { router } from '@/lib/router';
 
 const KIND_OPTIONS: { value: CategoryKind; label: string }[] = [
   { value: 'expense', label: tKey('Expense') },
@@ -34,6 +35,7 @@ export default function CategoriesScreen() {
   const [kind, setKind] = useState<CategoryKind>(params.kind === 'income' ? 'income' : 'expense');
   const [reordering, setReordering] = useState(false);
   const categories = useDbQuery(listCategories, ['categories', 'subcategories'], kind);
+  const [shown, setOrder] = usePendingOrder(categories, (c) => c.id);
 
   return (
     <View style={styles.root} collapsable={false}>
@@ -51,30 +53,42 @@ export default function CategoriesScreen() {
         <SegmentedControl options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={kind} onChange={setKind} />
         {reordering ? (
           <Text variant="caption" tone="secondary">
-            {t('This order is used everywhere you pick a category.')}
+            {t('Hold ≡ and drag to change the order. It’s used everywhere you pick a category.')}
           </Text>
         ) : null}
         <Card flush>
-          {categories?.map((c, i) => (
-            <ListRow
-              key={c.id}
-              divider={i > 0}
-              leading={<Avatar emoji={c.icon} color={c.color} />}
-              title={translateBuiltIn(c.name)}
-              subtitle={kind === 'expense' ? (describeSubcategories(c) ?? t('No subcategories')) : null}
-              onPress={reordering ? undefined : () => router.push(`/categories/${c.id}`)}
-              trailing={
-                reordering ? (
-                  <MoveButtons
-                    label={translateBuiltIn(c.name)}
-                    canMoveUp={i > 0}
-                    canMoveDown={i < categories.length - 1}
-                    onMove={(delta) => moveCategory(db, c.id, delta)}
-                  />
-                ) : undefined
-              }
+          {reordering && shown ? (
+            <DraggableList
+              flush
+              items={shown}
+              keyOf={(c) => c.id}
+              labelOf={(c) => translateBuiltIn(c.name)}
+              onReorder={(from, to) => {
+                setOrder(moveKey(shown.map((c) => c.id), from, to));
+                void moveCategory(db, shown[from].id, to);
+              }}
+              renderItem={(c, i, handle) => (
+                <ListRow
+                  divider={i > 0}
+                  leading={<Avatar emoji={c.icon} color={c.color} />}
+                  title={translateBuiltIn(c.name)}
+                  subtitle={kind === 'expense' ? (describeSubcategories(c) ?? t('No subcategories')) : null}
+                  trailing={handle}
+                />
+              )}
             />
-          ))}
+          ) : (
+            shown?.map((c, i) => (
+              <ListRow
+                key={c.id}
+                divider={i > 0}
+                leading={<Avatar emoji={c.icon} color={c.color} />}
+                title={translateBuiltIn(c.name)}
+                subtitle={kind === 'expense' ? (describeSubcategories(c) ?? t('No subcategories')) : null}
+                onPress={() => router.push(`/categories/${c.id}`)}
+              />
+            ))
+          )}
         </Card>
       </Screen>
       {reordering ? null : (

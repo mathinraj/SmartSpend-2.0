@@ -57,8 +57,8 @@ const tabs: StringTable = {
     'View analytics': 'विश्लेषण देखें',
     'Done reordering': 'क्रम बदलना पूरा',
     'Reorder accounts': 'खातों का क्रम बदलें',
-    'Use the arrows to change the order within each group. Tap ✓ when you’re done.':
-      'हर समूह में क्रम बदलने के लिए तीरों का इस्तेमाल करें। हो जाने पर ✓ दबाएँ।',
+    'Hold ≡ and drag to change the order within each group. Tap ✓ when you’re done.':
+      'हर समूह में क्रम बदलने के लिए ≡ को दबाकर खींचें। हो जाने पर ✓ दबाएँ।',
     Assets: 'संपत्ति',
     Liabilities: 'देनदारियाँ',
     'No accounts yet': 'अभी कोई खाता नहीं',
@@ -220,8 +220,8 @@ const tabs: StringTable = {
     'View analytics': 'பகுப்பாய்வைப் பார்',
     'Done reordering': 'வரிசைப்படுத்தல் முடிந்தது',
     'Reorder accounts': 'கணக்குகளை வரிசைப்படுத்து',
-    'Use the arrows to change the order within each group. Tap ✓ when you’re done.':
-      'ஒவ்வொரு குழுவிலும் வரிசையை மாற்ற அம்புகளைப் பயன்படுத்துங்கள். முடிந்ததும் ✓ ஐத் தட்டுங்கள்.',
+    'Hold ≡ and drag to change the order within each group. Tap ✓ when you’re done.':
+      'ஒவ்வொரு குழுவிலும் வரிசையை மாற்ற ≡ ஐ அழுத்திப் பிடித்து இழுக்கவும். முடிந்ததும் ✓ ஐத் தட்டுங்கள்.',
     Assets: 'சொத்துகள்',
     Liabilities: 'கடன்கள்',
     'No accounts yet': 'இன்னும் கணக்குகள் இல்லை',

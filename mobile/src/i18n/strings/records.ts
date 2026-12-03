@@ -44,9 +44,8 @@ const records: StringTable = {
       'दूसरों पर आपके {owed} बाकी · आपका हिस्सा {share}। खाते से पूरी राशि कटेगी।',
     'Optional. Track who owes you their share.': 'वैकल्पिक। देखें कि किस पर आपका कितना हिस्सा बाकी है।',
     "{person}'s share": '{person} का हिस्सा',
-    'Optional. Manage this list in Settings → Customize.': 'वैकल्पिक। यह सूची सेटिंग्स → अपने हिसाब से बदलें में संभालें।',
-    'e.g. BHIM': 'जैसे BHIM',
-    'New payment app': 'नया पेमेंट ऐप',
+    'Manage accounts': 'खाते संभालें',
+    'Manage payment apps': 'पेमेंट ऐप संभालें',
     'Date & time': 'तारीख और समय',
     'Add time': 'समय जोड़ें',
     'What was this for?': 'यह किसलिए था?',
@@ -112,7 +111,8 @@ const records: StringTable = {
 
     // Categories
     Reorder: 'क्रम बदलें',
-    'This order is used everywhere you pick a category.': 'श्रेणी चुनते समय हर जगह यही क्रम दिखेगा।',
+    'Hold ≡ and drag to change the order. It’s used everywhere you pick a category.':
+      'क्रम बदलने के लिए ≡ को दबाकर खींचें। श्रेणी चुनते समय हर जगह यही क्रम दिखेगा।',
     'No subcategories': 'कोई उप-श्रेणी नहीं',
     'Add income category': 'आय श्रेणी जोड़ें',
     'Add expense category': 'खर्च श्रेणी जोड़ें',
@@ -240,10 +240,8 @@ const records: StringTable = {
       'மற்றவர்கள் உங்களுக்கு {owed} தர வேண்டும் · உங்கள் பங்கு {share}. முழுத் தொகையும் கணக்கிலிருந்து போகும்.',
     'Optional. Track who owes you their share.': 'விருப்பத்தேர்வு. யார் உங்களுக்குப் பங்கு தர வேண்டும் எனக் கண்காணிக்கலாம்.',
     "{person}'s share": '{person}-இன் பங்கு',
-    'Optional. Manage this list in Settings → Customize.':
-      'விருப்பத்தேர்வு. இந்தப் பட்டியலை அமைப்புகள் → தனிப்பயனாக்கு என்பதில் நிர்வகிக்கலாம்.',
-    'e.g. BHIM': 'எ.கா. BHIM',
-    'New payment app': 'புதிய பேமெண்ட் ஆப்',
+    'Manage accounts': 'கணக்குகளை நிர்வகி',
+    'Manage payment apps': 'பேமெண்ட் ஆப்களை நிர்வகி',
     'Date & time': 'தேதி & நேரம்',
     'Add time': 'நேரம் சேர்',
     'What was this for?': 'இது எதற்காக?',
@@ -310,7 +308,8 @@ const records: StringTable = {
 
     // Categories
     Reorder: 'வரிசையை மாற்று',
-    'This order is used everywhere you pick a category.': 'வகையைத் தேர்ந்தெடுக்கும் எல்லா இடங்களிலும் இந்த வரிசையே பயன்படும்.',
+    'Hold ≡ and drag to change the order. It’s used everywhere you pick a category.':
+      'வரிசையை மாற்ற ≡ ஐ அழுத்திப் பிடித்து இழுக்கவும். வகையைத் தேர்ந்தெடுக்கும் எல்லா இடங்களிலும் இந்த வரிசையே பயன்படும்.',
     'No subcategories': 'துணை வகைகள் இல்லை',
     'Add income category': 'வருமான வகையைச் சேர்',
     'Add expense category': 'செலவு வகையைச் சேர்',

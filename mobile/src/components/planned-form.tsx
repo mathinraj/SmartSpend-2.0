@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -25,6 +24,7 @@ import { ensureNotificationPermission } from '@/lib/notifications';
 import { pickDate } from '@/lib/pickers';
 import { FREQUENCY_OPTIONS } from '@/lib/planned';
 import type { PlannedFrequency, PlannedPayment } from '@/types/models';
+import { router } from '@/lib/router';
 
 export interface PlannedFormProps {
   /** The payment being edited; omit to create a new one. */

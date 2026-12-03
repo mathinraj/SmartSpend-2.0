@@ -18,7 +18,11 @@ export default function FAQAccordion({ faqs }) {
             <i className="fa-solid fa-chevron-down mkt-faq-chevron" />
           </button>
           <div className="mkt-faq-answer" role="region">
-            <p className="mkt-faq-answer-inner">{faq.a}</p>
+            {typeof faq.a === 'string' ? (
+              <p className="mkt-faq-answer-inner">{faq.a}</p>
+            ) : (
+              <div className="mkt-faq-answer-inner">{faq.a}</div>
+            )}
           </div>
         </div>
       ))}

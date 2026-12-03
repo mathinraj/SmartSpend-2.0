@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { translateBuiltIn, tKey, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency, formatLongDate, formatTime } from '@/lib/format';
+import { router } from '@/lib/router';
 
 const TYPE_LABELS = { expense: tKey('Expense'), income: tKey('Income'), transfer: tKey('Transfer') } as const;
 const SOURCE_LABELS = { manual: null, sms: tKey('Captured from SMS'), import: tKey('Imported') } as const;

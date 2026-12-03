@@ -34,7 +34,10 @@ export function useDbQuery<T, A extends unknown[]>(
         (result) => {
           if (active && requestId === latest) setData(result);
         },
-        (error) => console.error('useDbQuery failed', error)
+        // After unmount the database may already be closed (Android recreating the app); that's expected.
+        (error) => {
+          if (active) console.error('useDbQuery failed', error);
+        }
       );
     };
 

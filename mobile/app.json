@@ -2,7 +2,7 @@
   "expo": {
     "name": "SpendTrak",
     "slug": "spendtrak",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "spendtrak",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.mathinraj.spendtrak",
-      "versionCode": 12,
+      "versionCode": 14,
       "adaptiveIcon": {
         "backgroundColor": "#1C1245",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -87,6 +87,7 @@
               "name": "QuickAdd",
               "label": "Quick add",
               "description": "Add an expense in one tap",
+              "previewImage": "./assets/images/widget-previews/quick-add.png",
               "minWidth": "40dp",
               "minHeight": "40dp",
               "targetCellWidth": 2,
@@ -97,8 +98,44 @@
               "name": "ThisMonth",
               "label": "This month",
               "description": "This month's spending and your budget",
+              "previewImage": "./assets/images/widget-previews/this-month.png",
               "minWidth": "40dp",
               "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 10800000
+            },
+            {
+              "name": "AddButtons",
+              "label": "Add buttons",
+              "description": "Expense, income and transfer, one tap each",
+              "previewImage": "./assets/images/widget-previews/add-buttons.png",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "PaymentsDue",
+              "label": "Payments due",
+              "description": "Your next bills, EMIs and subscriptions",
+              "previewImage": "./assets/images/widget-previews/payments-due.png",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 10800000
+            },
+            {
+              "name": "Budgets",
+              "label": "Budgets",
+              "description": "How close each category is to its monthly budget",
+              "previewImage": "./assets/images/widget-previews/budgets.png",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
@@ -106,7 +143,9 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-quick-actions",
+      "./plugins/with-shortcut-icons"
     ],
     "experiments": {
       "typedRoutes": true,

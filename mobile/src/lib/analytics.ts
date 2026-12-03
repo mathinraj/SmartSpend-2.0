@@ -130,7 +130,7 @@ let pending: QueuedEvent[] = [];
 const MAX_PENDING = 50;
 
 /** Saying no sends nothing more and drops everything not yet sent. */
-export function setAnalyticsConsent(granted: boolean, from: 'onboarding' | 'home' | 'settings') {
+export function setAnalyticsConsent(granted: boolean, from: 'onboarding' | 'settings') {
   if (granted) {
     setState({ consent: 'granted', optOut: undefined });
     const waiting = pending;

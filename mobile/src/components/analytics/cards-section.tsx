@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { PeekButton } from '@/components/peek-button';
@@ -18,6 +17,7 @@ import type { AnalyticsScope } from '@/lib/analytics-period';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
 import { formatCurrency } from '@/lib/format';
 import type { Account } from '@/types/models';
+import { router } from '@/lib/router';
 
 export interface CardsSectionProps {
   scope: AnalyticsScope;

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,7 @@ import { Field, TextField } from '@/components/ui/text-field';
 import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { FEEDBACK_TYPES, feedbackAvailable, sendFeedback, type FeedbackType } from '@/lib/feedback';
+import { router } from '@/lib/router';
 
 const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 

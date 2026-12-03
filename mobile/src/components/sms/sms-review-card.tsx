@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -28,6 +27,7 @@ import { formatCurrency, formatShortDate, formatTime } from '@/lib/format';
 import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
 import type { SmsReviewItem } from '@/lib/sms/review';
 import type { Account, Category, Settings } from '@/types/models';
+import { router } from '@/lib/router';
 
 export interface SmsReviewCardProps {
   item: SmsReviewItem;

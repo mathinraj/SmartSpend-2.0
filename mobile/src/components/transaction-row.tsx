@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { translateBuiltIn, useT } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 import type { TransactionListItem } from '@/types/models';
+import { router } from '@/lib/router';
 
 export interface TransactionRowProps {
   transaction: TransactionListItem;

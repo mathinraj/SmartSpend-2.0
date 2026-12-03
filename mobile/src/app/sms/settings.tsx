@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
@@ -26,6 +25,7 @@ import { ensureNotificationPermission } from '@/lib/notifications';
 import { autoAddReady } from '@/lib/sms/ingest';
 import { SmsReader } from '@/lib/sms/native';
 import { disableSmsImport, enableSmsImport, hasSmsPermission, requestSmsPermission, scanSmsInbox, smsImportAvailable } from '@/lib/sms/scan';
+import { router } from '@/lib/router';
 
 type HistoryDays = '7' | '30' | '90';
 

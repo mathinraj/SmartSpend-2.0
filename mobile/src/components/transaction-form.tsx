@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
@@ -17,7 +16,6 @@ import { getCurrency } from '@/constants/currencies';
 import { Spacing } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
 import { listCategories } from '@/db/categories';
-import { updateSettings } from '@/db/settings';
 import { addSplitExpense, equalShare, type SplitShare } from '@/db/splits';
 import { addTransaction, updateTransaction, type NewTransaction } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
@@ -40,6 +38,7 @@ import {
 } from '@/lib/format';
 import { pickDate, pickTime } from '@/lib/pickers';
 import type { TransactionListItem, TransactionType } from '@/types/models';
+import { router } from '@/lib/router';
 
 const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
   { value: 'expense', label: tKey('Expense') },
@@ -86,8 +85,6 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
   const [splitMode, setSplitMode] = useState<'equal' | 'custom'>('equal');
   const [customShares, setCustomShares] = useState<Record<string, string>>({});
   const [paymentApp, setPaymentApp] = useState(initial?.paymentApp ?? null);
-  const [addingApp, setAddingApp] = useState(false);
-  const [newApp, setNewApp] = useState('');
   const [saving, setSaving] = useState(false);
 
   if (!accounts || !expenseCategories || !incomeCategories) return null;
@@ -172,17 +169,11 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
   const paymentApps = settings?.paymentApps ?? [];
   // An app saved on this transaction but since removed from the list still shows, so it can be kept.
   const appChoices = paymentApp && !paymentApps.includes(paymentApp) ? [...paymentApps, paymentApp] : paymentApps;
-
-  async function addPaymentApp() {
-    const name = newApp.trim();
-    if (!name) return;
-    if (!paymentApps.some((a) => a.toLowerCase() === name.toLowerCase())) {
-      await updateSettings(db, { paymentApps: [...paymentApps, name] });
-    }
-    setPaymentApp(paymentApps.find((a) => a.toLowerCase() === name.toLowerCase()) ?? name);
-    setNewApp('');
-    setAddingApp(false);
-  }
+  const manageAccounts = {
+    icon: 'edit',
+    accessibilityLabel: t('Manage accounts'),
+    onPress: () => router.push('/account'),
+  } as const;
 
   async function save() {
     if (problem || saving) return;
@@ -262,7 +253,7 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
 
       {type === 'transfer' ? (
         <>
-          <Field label={t('From')}>
+          <Field label={t('From')} action={manageAccounts}>
             <ChipGroup>
               {accounts.map((a) => (
                 <Chip
@@ -291,7 +282,7 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
         </>
       ) : (
         <>
-          <Field label={t('Account')}>
+          <Field label={t('Account')} action={manageAccounts}>
             <ChipGroup>
               {accounts.map((a) => (
                 <Chip
@@ -381,27 +372,15 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
       )}
 
       {trackApp ? (
-        <Field label={t('Paid with')} hint={t('Optional. Manage this list in Settings → Customize.')}>
+        <Field
+          label={t('Paid with')}
+          hint={t('Optional')}
+          action={{ icon: 'edit', accessibilityLabel: t('Manage payment apps'), onPress: () => router.push({ pathname: '/customize', params: { section: 'payment-apps' } }) }}>
           <ChipGroup>
             {appChoices.map((app) => (
               <Chip key={app} label={app} selected={app === paymentApp} onPress={() => setPaymentApp(app === paymentApp ? null : app)} />
             ))}
-            <Chip label={t('Add')} emoji="➕" selected={addingApp} onPress={() => setAddingApp(!addingApp)} />
           </ChipGroup>
-          {addingApp ? (
-            <View style={styles.shareRow}>
-              <Input
-                style={styles.shareName}
-                value={newApp}
-                onChangeText={setNewApp}
-                placeholder={t('e.g. BHIM')}
-                maxLength={20}
-                autoFocus
-                accessibilityLabel={t('New payment app')}
-              />
-              <Button label={t('Add')} icon="add" size="small" disabled={!newApp.trim()} onPress={addPaymentApp} />
-            </View>
-          ) : null}
         </Field>
       ) : null}
 

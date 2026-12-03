@@ -142,7 +142,7 @@
 }
 
 .mkt-faq-item.open .mkt-faq-answer {
-  max-height: 320px;
+  max-height: 1400px;
 }
 
 .mkt-faq-answer-inner {
@@ -151,6 +151,24 @@
   color: var(--st-ink-soft);
   line-height: 1.7;
   max-width: 68ch;
+}
+
+.mkt-faq-answer-inner p {
+  margin: 0 0 10px;
+}
+
+.mkt-faq-answer-inner ol,
+.mkt-faq-answer-inner ul {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+
+.mkt-faq-answer-inner li + li {
+  margin-top: 4px;
+}
+
+.mkt-faq-answer-inner > :last-child {
+  margin-bottom: 0;
 }
 
 /* ─── About ─── */

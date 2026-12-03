@@ -4,11 +4,11 @@ import { Platform } from 'react-native';
 import { requestWidgetUpdate } from 'react-native-android-widget';
 
 import { computeWidgetData, writeWidgetData } from '@/lib/widget-data';
-import { QUICK_ADD_WIDGET, THIS_MONTH_WIDGET, quickAddWidget, thisMonthWidget } from '@/widgets/widgets';
+import { WIDGET_RENDERERS } from '@/widgets/widgets';
 
-const WATCH = new Set(['transactions', 'budgets', 'settings']);
+const WATCH = new Set(['transactions', 'budgets', 'settings', 'planned_payments', 'categories']);
 
-/** Saves the widget numbers and redraws placed widgets: at launch and after spending, budgets or settings change. */
+/** Saves the widget numbers and redraws placed widgets: at launch and after the data they show changes. */
 export function useWidgetSync() {
   const db = useSQLiteContext();
   useEffect(() => {
@@ -17,8 +17,9 @@ export function useWidgetSync() {
     const update = async () => {
       const data = await computeWidgetData(db);
       writeWidgetData(data);
-      await requestWidgetUpdate({ widgetName: THIS_MONTH_WIDGET, renderWidget: (info) => thisMonthWidget(data, info) });
-      await requestWidgetUpdate({ widgetName: QUICK_ADD_WIDGET, renderWidget: (info) => quickAddWidget(info) });
+      for (const [widgetName, render] of Object.entries(WIDGET_RENDERERS)) {
+        await requestWidgetUpdate({ widgetName, renderWidget: (info) => render(data, info) });
+      }
     };
     const schedule = () => {
       clearTimeout(timer);

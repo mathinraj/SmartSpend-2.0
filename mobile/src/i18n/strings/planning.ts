@@ -176,10 +176,8 @@ const planning: StringTable = {
 
     // Usage analytics notice
     'Help improve SpendTrak': 'SpendTrak को बेहतर बनाने में मदद करें',
-    'OK, share anonymous usage': 'ठीक है, गुमनाम इस्तेमाल की जानकारी भेजें',
-    'SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes or messages. You can turn this off anytime in Settings.':
-      'SpendTrak गुमनाम इस्तेमाल और क्रैश रिपोर्ट भेजता है, जैसे कौन-सी सुविधाएँ इस्तेमाल होती हैं। राशि, नाम, नोट या मैसेज कभी नहीं। आप इसे कभी भी सेटिंग्स में बंद कर सकते हैं।',
-    'Turn off in Settings': 'सेटिंग्स में बंद करें',
+    'SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.':
+      'SpendTrak गुमनाम इस्तेमाल और क्रैश रिपोर्ट भेजता है, जैसे कौन-सी सुविधाएँ इस्तेमाल होती हैं। राशि, नाम, नोट या मैसेज कभी नहीं। आप इसे कभी भी सेटिंग्स → प्रायोगिक सुविधाएँ में बंद कर सकते हैं।',
 
     // Home-screen widgets
     'Add an expense in SpendTrak': 'SpendTrak में खर्च जोड़ें',
@@ -367,10 +365,8 @@ const planning: StringTable = {
 
     // Usage analytics notice
     'Help improve SpendTrak': 'SpendTrak-ஐ மேம்படுத்த உதவுங்கள்',
-    'OK, share anonymous usage': 'சரி, அநாமதேயப் பயன்பாட்டுத் தகவலைப் பகிர்',
-    'SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes or messages. You can turn this off anytime in Settings.':
-      'எந்த அம்சங்கள் பயன்படுத்தப்படுகின்றன என்பது போன்ற அநாமதேயப் பயன்பாட்டுத் தகவலையும் கிராஷ் அறிக்கைகளையும் SpendTrak பகிர்கிறது. தொகைகள், பெயர்கள், குறிப்புகள், செய்திகள் ஒருபோதும் பகிரப்படாது. இதை எப்போது வேண்டுமானாலும் அமைப்புகளில் அணைக்கலாம்.',
-    'Turn off in Settings': 'அமைப்புகளில் அணை',
+    'SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.':
+      'எந்த அம்சங்கள் பயன்படுத்தப்படுகின்றன என்பது போன்ற அநாமதேயப் பயன்பாட்டுத் தகவலையும் கிராஷ் அறிக்கைகளையும் SpendTrak பகிர்கிறது. தொகைகள், பெயர்கள், குறிப்புகள், செய்திகள் ஒருபோதும் பகிரப்படாது. இதை எப்போது வேண்டுமானாலும் அமைப்புகள் → சோதனை அம்சங்கள் பகுதியில் அணைக்கலாம்.',
 
     // Home-screen widgets
     'Add an expense in SpendTrak': 'SpendTrak-இல் செலவைச் சேர்',

@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { Fragment, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { AnalyticsChoice } from '@/components/analytics-choice';
 import { BudgetRow } from '@/components/budget-row';
+import { HomeCustomizer } from '@/components/home-customizer';
 import { PeekButton } from '@/components/peek-button';
 import { PlannedRow } from '@/components/planned-row';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -22,7 +22,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
 import { budgetUsed, listBudgets } from '@/db/budgets';
 import { listPlanned } from '@/db/planned';
-import { analyticsAvailable, loadSample, useAnalyticsChoice } from '@/lib/analytics';
+import { loadSample } from '@/lib/analytics';
 import { countPendingSms } from '@/db/sms';
 import { getPersonBalances } from '@/db/splits';
 import { getSyncState } from '@/db/sync';
@@ -34,9 +34,11 @@ import { useT } from '@/i18n';
 import { isCreditCard, totalBalance } from '@/lib/accounts';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
 import { formatCurrency, formatMonth, greeting, monthRange } from '@/lib/format';
+import { homeOrder, homeSectionVisible, openHomeCustomizer, useHomeCustomizerOpen } from '@/lib/home-customizer';
 import { daysUntil } from '@/lib/planned';
 import { useUpdateState } from '@/lib/updates';
-import type { Account } from '@/types/models';
+import type { Account, HomeSection } from '@/types/models';
+import { router } from '@/lib/router';
 
 export default function HomeScreen() {
   const db = useSQLiteContext();
@@ -57,7 +59,6 @@ export default function HomeScreen() {
   const syncState = useDbQuery(getSyncState, ['sync_state']);
   const updateAvailable = useUpdateState().phase === 'available';
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
-  const analytics = useAnalyticsChoice();
   const budgets = useDbQuery(listBudgets, ['budgets', 'transactions', 'categories', 'settings']);
   // The overall budget, then the category budgets closest to (or past) their limit.
   const homeBudgets = budgets
@@ -78,8 +79,9 @@ export default function HomeScreen() {
   const leadWithBalance = (settings?.homeView ?? 'balance') === 'balance';
   const showStats = settings?.showBalanceStats ?? true;
   const balanceVisible = leadWithBalance || showStats;
-  const showAccounts = (settings?.showAccountsOnHome ?? true) && (accounts?.length ?? 0) > 0;
+  const hasAccounts = (accounts?.length ?? 0) > 0;
   const showSplit = settings?.showSplitOnHome ?? true;
+  const customizing = useHomeCustomizerOpen();
   const activePlanned = planned?.filter((p) => p.enabled) ?? [];
   const duePlanned = activePlanned.filter((p) => daysUntil(p.nextDate) <= 3);
   const overdueCount = activePlanned.filter((p) => daysUntil(p.nextDate) < 0).length;
@@ -99,6 +101,62 @@ export default function HomeScreen() {
         : t('{count} active', { count: activePlanned.length });
   const isEmpty = accounts?.length === 0 && recent?.length === 0;
   const addTransaction = () => router.push(accounts?.length === 0 ? '/account/new' : '/transaction/new');
+
+  // Each section below the top card, shown in the order chosen in "Customize home".
+  const sections: Record<HomeSection, ReactNode> = {
+    accounts: hasAccounts ? (
+      <Fragment key="accounts">
+        <SectionHeader title={t('Accounts')} actionLabel={t('See all')} onAction={() => router.navigate('/accounts')} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripContent}>
+          {accounts!.map((a) => (
+            <AccountCard key={a.id} account={a} currency={currency} balance={privacy.formatBalance(a.balance, currency)} />
+          ))}
+        </ScrollView>
+      </Fragment>
+    ) : null,
+    shortcuts: (
+      <View key="shortcuts" style={styles.tiles}>
+        <Tile emoji="🗓️" title={t('Planned')} subtitle={plannedSubtitle} alert={overdueCount > 0} onPress={() => router.push('/planned')} />
+        {showSplit ? <Tile emoji="🤝" title={t('Split money')} subtitle={splitSubtitle} onPress={() => router.push('/splits')} /> : null}
+      </View>
+    ),
+    due:
+      duePlanned.length > 0 ? (
+        <Fragment key="due">
+          <SectionHeader title={t('Payments due')} actionLabel={t('See all')} onAction={() => router.push('/planned')} />
+          <Card flush>
+            {duePlanned.slice(0, 3).map((p, i) => (
+              <PlannedRow key={p.id} payment={p} currency={currency} db={db} divider={i > 0} />
+            ))}
+          </Card>
+        </Fragment>
+      ) : null,
+    budgets:
+      homeBudgets.length > 0 ? (
+        <Fragment key="budgets">
+          <SectionHeader title={t('Budgets')} actionLabel={t('See all')} onAction={() => router.push('/budgets')} />
+          <Card flush>
+            {homeBudgets.map((b, i) => (
+              <BudgetRow key={b.id} budget={b} currency={currency} divider={i > 0} onPress={() => router.push('/budgets')} />
+            ))}
+          </Card>
+        </Fragment>
+      ) : null,
+    recent: isEmpty ? null : (
+      <Fragment key="recent">
+        <SectionHeader title={t('Recent transactions')} actionLabel={t('See all')} onAction={() => router.navigate('/history')} />
+        <Card flush>
+          {recent?.length ? (
+            recent.map((tx, i) => <TransactionRow key={tx.id} transaction={tx} currency={currency} divider={i > 0} />)
+          ) : (
+            <Text tone="secondary" style={styles.emptyList}>
+              {t('No transactions yet.')}
+            </Text>
+          )}
+        </Card>
+      </Fragment>
+    ),
+  };
 
   return (
     <View style={styles.root} collapsable={false}>
@@ -121,7 +179,10 @@ export default function HomeScreen() {
             {updateAvailable ? <View style={[styles.updateDot, { backgroundColor: colors.danger, borderColor: colors.background }]} /> : null}
           </View>
         }>
-        <View style={[styles.balanceCard, { backgroundColor: colors.primary }]}>
+        <Pressable
+          onLongPress={openHomeCustomizer}
+          accessibilityHint={t('Touch and hold to customize Home')}
+          style={[styles.balanceCard, { backgroundColor: colors.primary }]}>
           <View style={styles.cardHeader}>
             <Text tone="onPrimary" style={[styles.dim, styles.flex]}>
               {leadWithBalance ? t('Total balance') : t('Spent this month')}
@@ -147,35 +208,7 @@ export default function HomeScreen() {
               )}
             </View>
           ) : null}
-        </View>
-
-        {showAccounts ? (
-          <>
-            <SectionHeader title={t('Accounts')} actionLabel={t('See all')} onAction={() => router.navigate('/accounts')} />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.strip}
-              contentContainerStyle={styles.stripContent}>
-              {accounts!.map((a) => (
-                <AccountCard key={a.id} account={a} currency={currency} balance={privacy.formatBalance(a.balance, currency)} />
-              ))}
-            </ScrollView>
-          </>
-        ) : null}
-
-        <View style={styles.tiles}>
-          <Tile
-            emoji="🗓️"
-            title={t('Planned')}
-            subtitle={plannedSubtitle}
-            alert={overdueCount > 0}
-            onPress={() => router.push('/planned')}
-          />
-          {showSplit ? (
-            <Tile emoji="🤝" title={t('Split money')} subtitle={splitSubtitle} onPress={() => router.push('/splits')} />
-          ) : null}
-        </View>
+        </Pressable>
 
         {settings?.smsImportEnabled && smsPending ? (
           <Card flush>
@@ -186,30 +219,6 @@ export default function HomeScreen() {
               onPress={() => router.push('/sms')}
             />
           </Card>
-        ) : null}
-
-        {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice from="home" /> : null}
-
-        {duePlanned.length > 0 ? (
-          <>
-            <SectionHeader title={t('Payments due')} actionLabel={t('See all')} onAction={() => router.push('/planned')} />
-            <Card flush>
-              {duePlanned.slice(0, 3).map((p, i) => (
-                <PlannedRow key={p.id} payment={p} currency={currency} db={db} divider={i > 0} />
-              ))}
-            </Card>
-          </>
-        ) : null}
-
-        {homeBudgets.length > 0 ? (
-          <>
-            <SectionHeader title={t('Budgets')} actionLabel={t('See all')} onAction={() => router.push('/budgets')} />
-            <Card flush>
-              {homeBudgets.map((b, i) => (
-                <BudgetRow key={b.id} budget={b} currency={currency} divider={i > 0} onPress={() => router.push('/budgets')} />
-              ))}
-            </Card>
-          </>
         ) : null}
 
         {isEmpty ? (
@@ -229,22 +238,25 @@ export default function HomeScreen() {
               </>
             }
           />
-        ) : (
-          <>
-            <SectionHeader title={t('Recent transactions')} actionLabel={t('See all')} onAction={() => router.navigate('/history')} />
-            <Card flush>
-              {recent?.length ? (
-                recent.map((t, i) => <TransactionRow key={t.id} transaction={t} currency={currency} divider={i > 0} />)
-              ) : (
-                <Text tone="secondary" style={styles.emptyList}>
-                  {t('No transactions yet.')}
-                </Text>
-              )}
-            </Card>
-          </>
+        ) : null}
+
+        {homeOrder(settings).map((section) => (homeSectionVisible(settings, section) ? sections[section] : null))}
+
+        {isEmpty ? null : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={openHomeCustomizer}
+            hitSlop={8}
+            style={({ pressed }) => [styles.customizeLink, { backgroundColor: colors.card, boxShadow: colors.shadow }, pressed && styles.pressed]}>
+            <Icon name="edit" size={18} color={colors.primary} />
+            <Text variant="bodyStrong" tone="primary">
+              {t('Customize home')}
+            </Text>
+          </Pressable>
         )}
       </Screen>
       <Fab accessibilityLabel={t('Add transaction')} onPress={addTransaction} />
+      {customizing && settings ? <HomeCustomizer settings={settings} /> : null}
     </View>
   );
 }
@@ -410,5 +422,18 @@ const styles = StyleSheet.create({
   emptyList: {
     padding: Spacing.lg,
     textAlign: 'center',
+  },
+  customizeLink: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.pill,
+    marginTop: Spacing.sm,
+  },
+  pressed: {
+    opacity: 0.7,
   },
 });

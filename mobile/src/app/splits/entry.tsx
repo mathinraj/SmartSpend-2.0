@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -26,6 +26,7 @@ import { formatDayLabel, parseAmount, parseDateKey, sanitizeAmountInput, toDateK
 import { pickDate } from '@/lib/pickers';
 import { entryDisplay } from '@/lib/splits';
 import type { Account, SplitEntry } from '@/types/models';
+import { router } from '@/lib/router';
 
 type NewEntryType = 'split_paid' | 'split_owed';
 

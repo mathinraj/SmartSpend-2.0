@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
@@ -16,6 +15,7 @@ import { tKey, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { authenticateWithBiometrics, biometricsAvailable } from '@/lib/lock';
+import { router } from '@/lib/router';
 
 const TIMEOUTS = [
   { seconds: 0, label: tKey('Immediately') },

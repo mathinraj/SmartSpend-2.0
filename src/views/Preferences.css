@@ -389,20 +389,62 @@
   margin-top: 1px;
 }
 
-.pref-dev-li-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: #0A66C2;
+button.pref-developer-card {
+  width: 100%;
+  border: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pref-dev-info .pref-dev-name,
+.pref-dev-info .pref-dev-role {
+  display: block;
+}
+
+.more-apps-intro {
+  margin-bottom: 12px;
+}
+
+.more-apps-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.more-apps-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  text-decoration: none;
+  border-top: 1px solid var(--border);
+}
+
+.more-apps-row:first-child {
+  border-top: none;
+}
+
+.more-apps-row:hover .pref-dev-name {
+  color: var(--primary);
+}
+
+.more-apps-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.more-apps-emoji {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  transition: background 0.2s;
+  font-size: 1.2rem;
 }
 
-.pref-developer-card:hover .pref-dev-li-icon {
-  background: #0856A1;
+.more-apps-open {
+  color: var(--text-light);
+  font-size: 0.8rem;
 }
 
 /* Multiple reminders */

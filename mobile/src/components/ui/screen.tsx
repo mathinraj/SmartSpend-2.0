@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
+import type { ScrollViewInstance } from 'react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,16 +21,18 @@ export interface ScreenProps {
   headerLeft?: ReactNode;
   /** Leave room at the bottom for a `Fab` rendered over this screen. */
   hasFab?: boolean;
+  scrollRef?: Ref<ScrollViewInstance>;
   children: ReactNode;
 }
 
-export function Screen({ variant = 'tab', title, subtitle, headerRight, headerLeft, hasFab, children }: ScreenProps) {
+export function Screen({ variant = 'tab', title, subtitle, headerRight, headerLeft, hasFab, scrollRef, children }: ScreenProps) {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const isTab = variant === 'tab';
 
   return (
     <ScrollView
+      ref={scrollRef}
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={[
         styles.content,

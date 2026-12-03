@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 
@@ -18,6 +18,7 @@ import { accountEmoji } from '@/lib/accounts';
 import { track } from '@/lib/analytics';
 import { parseAmount, sanitizeAmountInput } from '@/lib/format';
 import type { Account } from '@/types/models';
+import { router } from '@/lib/router';
 
 export default function SettleScreen() {
   const { person } = useLocalSearchParams<{ person: string }>();

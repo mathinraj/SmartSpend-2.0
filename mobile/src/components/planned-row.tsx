@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,6 +12,7 @@ import { showDialog } from '@/lib/dialog';
 import { formatCurrency } from '@/lib/format';
 import { daysUntil, dueLabel, frequencyLabel } from '@/lib/planned';
 import type { PlannedPaymentListItem } from '@/types/models';
+import { router } from '@/lib/router';
 
 export function confirmMarkPaid(db: SQLiteDatabase, payment: PlannedPaymentListItem, currency: string) {
   const amount = formatCurrency(payment.amount, currency);

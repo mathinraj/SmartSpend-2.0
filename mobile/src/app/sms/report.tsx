@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { feedbackAvailable, sendFeedback } from '@/lib/feedback';
 import { SmsReader } from '@/lib/sms/native';
 import { SMS_PARSER_VERSION } from '@/lib/sms/parser';
 import { redactSms } from '@/lib/sms/redact';
+import { router } from '@/lib/router';
 
 /** "Report a message we got wrong": a redacted copy, shown and editable before anything is sent. */
 export default function SmsReportScreen() {

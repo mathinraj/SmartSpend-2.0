@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,6 +20,7 @@ import { confirmNotifications } from '@/lib/notifications';
 import { pickTime } from '@/lib/pickers';
 import { INTERVAL_OPTIONS, inQuietHours, intervalLabel, WEEKDAY_NAMES, WEEKDAY_SHORT } from '@/lib/reminders';
 import type { CustomReminder, ReminderFrequency, Settings } from '@/types/models';
+import { router } from '@/lib/router';
 
 const FREQUENCY_OPTIONS: { value: ReminderFrequency; label: string }[] = [
   { value: 'daily', label: tKey('Daily') },

@@ -45,11 +45,15 @@ const styles = StyleSheet.create({
     marginHorizontal: -Spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  // When the tabs fit, they stretch to fill the row; otherwise the strip scrolls.
   content: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.lg,
-    gap: Spacing.xl,
+    gap: Spacing.lg,
   },
   tab: {
+    flexGrow: 1,
+    alignItems: 'center',
     paddingVertical: Spacing.md,
     borderBottomWidth: 2.5,
     borderBottomColor: 'transparent',

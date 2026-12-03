@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,6 +19,7 @@ import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { connectDrive, deleteDriveData, disconnectDrive, setSyncMode, syncNow, useSyncStatus } from '@/lib/drive-sync';
 import { describeSync } from '@/lib/sync-status';
+import { router } from '@/lib/router';
 
 export default function DriveScreen() {
   const db = useSQLiteContext();

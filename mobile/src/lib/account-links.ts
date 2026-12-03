@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
 
 import { EMPTY_HISTORY_FILTERS, setHistoryFilters } from '@/lib/history-filters';
+import { router } from '@/lib/router';
 
 /** Opens History showing only this account's transactions (replacing any other History filters). */
 export function openAccountHistory(accountId: string) {

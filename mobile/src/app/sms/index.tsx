@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,6 +20,7 @@ import { track } from '@/lib/analytics';
 import { bucket } from '@/lib/analytics-core';
 import { addAllReady, loadSmsReview } from '@/lib/sms/review';
 import { scanSmsInbox } from '@/lib/sms/scan';
+import { router } from '@/lib/router';
 
 /** Bank messages waiting to become transactions. Opened from Home, Settings, and the "new bank transaction" notification. */
 export default function SmsReviewScreen() {

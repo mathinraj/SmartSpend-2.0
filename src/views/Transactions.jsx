@@ -339,7 +339,7 @@ export default function Transactions() {
           <i className={`fa-regular fa-calendar${selectedDate ? '-check' : ''}`} />
         </button>
         <button className={`txn-filter-btn ${activeFilterCount > 0 ? 'has-filters' : ''}`} onClick={() => setShowFilters(true)}>
-          <i className="fa-solid fa-sliders" />
+          <i className="fa-solid fa-filter" />
           {activeFilterCount > 0 && <span className="filter-badge">{activeFilterCount}</span>}
         </button>
       </div>

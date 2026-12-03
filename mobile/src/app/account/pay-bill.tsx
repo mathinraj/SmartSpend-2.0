@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,6 +20,7 @@ import { track } from '@/lib/analytics';
 import { formatCurrency, formatDayLabel, parseAmount, parseDateKey, sanitizeAmountInput, toDateKey, toTimeKey } from '@/lib/format';
 import { pickDate } from '@/lib/pickers';
 import type { Account } from '@/types/models';
+import { router } from '@/lib/router';
 
 export default function PayBillScreen() {
   const t = useT();

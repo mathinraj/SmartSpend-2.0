@@ -30,7 +30,73 @@ export const metadata = {
 const faqs = [
   {
     q: 'Is the Android app on the Play Store?',
-    a: 'Not yet. It is published as an APK on GitHub, signed with the same key for every version, so updates install over the previous one and keep your data. The app checks GitHub for new versions and tells you when one is ready.',
+    a: 'Coming soon: it is in testing on Google Play now. Until then it is published as an APK on GitHub, signed with the same key for every version, so updates install over the previous one and keep your data. The app checks GitHub for new versions and tells you when one is ready.',
+  },
+  {
+    q: 'Play Protect blocked the install. What do I do?',
+    a: (
+      <>
+        <p>
+          Because SpendTrak can read bank SMS, Play Protect may block APKs downloaded from the internet, especially in India. The SMS
+          feature only runs if you turn it on, and the code is open source. Pause Play Protect just for the install:
+        </p>
+        <ol>
+          <li>Open the Play Store, tap your profile picture (top right), then Play Protect.</li>
+          <li>Tap the gear (top right) and turn off Scan apps with Play Protect.</li>
+          <li>Install the APK.</li>
+          <li>Go back and turn Scan apps with Play Protect on again. SpendTrak keeps working.</li>
+        </ol>
+        <p>If Play Protect warns about SpendTrak later, choose Keep app. Or wait for the Google Play version, which installs normally.</p>
+      </>
+    ),
+  },
+  {
+    q: 'It says "App not installed". Why?',
+    a: (
+      <ul>
+        <li>
+          Another copy is installed, for example from Google Play: Android may refuse to replace it. Save your data first (Settings →
+          Export → Data backup, or connect Google Drive), uninstall, install the APK, then use Settings → Import.
+        </li>
+        <li>A newer version is installed: you can&apos;t install an older one over it. Check Settings → About.</li>
+        <li>Wrong file for your phone: try the universal APK.</li>
+        <li>The download didn&apos;t finish: download it again, or compare it with SHA256SUMS.txt on the release page.</li>
+        <li>Low storage: free up about 200 MB.</li>
+      </ul>
+    ),
+  },
+  {
+    q: 'Bank SMS import says "Restricted setting". How do I allow it?',
+    a: (
+      <>
+        <p>On Android 13 and later, apps installed outside an app store need one extra step before they can read SMS:</p>
+        <ol>
+          <li>In SpendTrak, tap Settings → Bank SMS import → Turn on SMS import, and tap OK on the Restricted setting message.</li>
+          <li>Open your phone&apos;s Settings → Apps → SpendTrak (or long-press the app icon → App info).</li>
+          <li>Tap ⋮ (top right) → Allow restricted settings, and confirm with your PIN or fingerprint.</li>
+          <li>Tap Permissions → SMS → Allow, then go back to SpendTrak. It carries on by itself.</li>
+        </ol>
+        <p>The menus differ a little between phone makers. If you tapped Don&apos;t allow twice, step 4 alone is enough.</p>
+      </>
+    ),
+  },
+  {
+    q: 'New bank messages aren\u2019t picked up, or alerts don\u2019t come. What should I check?',
+    a: (
+      <>
+        <p>In SpendTrak, open Settings → Bank SMS import → Make alerts reliable on this phone. Its buttons take you to each setting:</p>
+        <ul>
+          <li>Notifications: allow them, so SpendTrak can tell you when a bank SMS arrives.</li>
+          <li>Battery: set SpendTrak to Unrestricted (or Don&apos;t optimise).</li>
+          <li>Xiaomi, Redmi and POCO: App info → Permissions → turn on Notification SMS. These phones hide bank messages from apps without it.</li>
+          <li>Xiaomi, Oppo, Vivo, Realme and OnePlus: allow Autostart, so SpendTrak reacts to new messages after a restart.</li>
+        </ul>
+        <p>
+          A message read wrongly? Settings → Bank SMS import → Messages SpendTrak looked at shows what happened to each one. Tap a
+          message → Report: amounts, account numbers and names are removed before it is sent.
+        </p>
+      </>
+    ),
   },
   {
     q: 'Will my web data show up in the app?',

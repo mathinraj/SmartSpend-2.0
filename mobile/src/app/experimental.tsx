@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { ListRow } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
+import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { hasSampleData, removeSampleData } from '@/db/sample-data';
@@ -16,9 +16,10 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
-import { loadSample, track } from '@/lib/analytics';
+import { analyticsAvailable, analyticsIdentity, loadSample, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { smsImportAvailable } from '@/lib/sms/scan';
+import { router } from '@/lib/router';
 
 /** Optional extras and features still being tested, kept out of the main Settings list. */
 export default function ExperimentalScreen() {
@@ -27,6 +28,7 @@ export default function ExperimentalScreen() {
   const t = useT();
   const settings = useSettings();
   const sampleLoaded = useDbQuery(hasSampleData, ['accounts']);
+  const analytics = useAnalyticsChoice();
 
   function confirmRemoveSample() {
     showDialog(
@@ -78,6 +80,23 @@ export default function ExperimentalScreen() {
               subtitle={settings?.smsImportEnabled ? t('On') : t('Add transactions from bank messages')}
               trailing={<BetaBadge />}
               onPress={() => router.push(settings?.smsImportEnabled ? '/sms' : '/sms/settings')}
+            />
+          </Card>
+        </>
+      ) : null}
+
+      {analyticsAvailable ? (
+        <>
+          <SectionHeader title={t('Help improve SpendTrak')} />
+          <Card flush>
+            <SwitchRow
+              leading={<Icon name="chart" color={colors.primary} />}
+              title={t('Share usage and crash reports')}
+              subtitle={`${t('Which features are used, rough counts, and what went wrong if the app crashes. Never amounts, names, notes or messages.')}${
+                analytics === 'granted' ? `\n${t('Anonymous ID: {id}', { id: analyticsIdentity().id })}` : ''
+              }`}
+              value={analytics === 'granted'}
+              onValueChange={(on) => setAnalyticsConsent(on, 'settings')}
             />
           </Card>
         </>

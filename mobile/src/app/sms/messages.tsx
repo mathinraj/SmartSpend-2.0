@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -12,6 +11,7 @@ import { t, tKey, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency, formatShortDate } from '@/lib/format';
 import { SmsReader } from '@/lib/sms/native';
+import { router } from '@/lib/router';
 
 const REASONS: Record<string, string> = {
   promotion: tKey('promotion'),

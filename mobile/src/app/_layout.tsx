@@ -24,6 +24,7 @@ import { useWidgetSync } from '@/hooks/use-widget-sync';
 import { startCrashReports } from '@/lib/crash-reports';
 import { notifyLanguageChange, setLanguagePreference, useT } from '@/i18n';
 import { markAppReady, useIntroStarted } from '@/lib/launch';
+import { useBindRouter } from '@/lib/router';
 import type { Settings } from '@/types/models';
 
 // LaunchAnimation hides the native splash itself, on the frame it takes over.
@@ -31,6 +32,7 @@ SplashScreen.preventAutoHideAsync();
 startCrashReports();
 
 export default function RootLayout() {
+  useBindRouter();
   const scheme = useColorScheme();
   const colors = useTheme();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -102,6 +104,7 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="transaction/[id]" options={{ title: t('Transaction') }} />
           <Stack.Screen name="transaction/edit/[id]" options={{ title: t('Edit transaction'), presentation: 'modal' }} />
           <Stack.Screen name="history-filters" options={{ title: t('Filter transactions'), presentation: 'modal' }} />
+          <Stack.Screen name="account/index" options={{ title: t('Accounts') }} />
           <Stack.Screen name="account/new" options={{ title: t('Add account'), presentation: 'modal' }} />
           <Stack.Screen name="account/[id]" options={{ title: t('Edit account'), presentation: 'modal' }} />
           <Stack.Screen name="account/pay-bill" options={{ title: t('Pay card bill'), presentation: 'modal' }} />
@@ -109,7 +112,7 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="experimental" options={{ title: t('Experimental features') }} />
           <Stack.Screen name="customize" options={{ title: t('Customize') }} />
           <Stack.Screen name="feedback" options={{ title: t('Send feedback'), presentation: 'modal' }} />
-          <Stack.Screen name="developer" options={{ title: t('Meet the developer') }} />
+          <Stack.Screen name="more-apps" options={{ title: t('More apps') }} />
           <Stack.Screen name="export" options={{ title: t('Export'), presentation: 'modal' }} />
           <Stack.Screen name="drive" options={{ title: t('Google Drive sync') }} />
           <Stack.Screen name="drive-restore" options={{ title: t('Restore an earlier version'), presentation: 'modal' }} />

@@ -28,7 +28,7 @@ export async function generateMetadata({ params }) {
       siteName: 'SpendTrak',
       type: 'article',
       publishedTime: post.date,
-      authors: ['Mathinraj'],
+      authors: ['SpendTrak team'],
       images: [{ url: '/og-image.png', width: 1200, height: 630, alt: post.title }],
     },
     twitter: {
@@ -55,7 +55,7 @@ export default async function BlogPostPage({ params }) {
     dateModified: post.date,
     mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
     image: `${SITE_URL}/og-image.png`,
-    author: { '@type': 'Person', name: 'Mathinraj', url: 'https://www.linkedin.com/in/mathinraj' },
+    author: { '@type': 'Organization', name: 'SpendTrak', url: SITE_URL },
     publisher: { '@type': 'Organization', name: 'SpendTrak', logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png` } },
   };
 
@@ -100,7 +100,7 @@ export default async function BlogPostPage({ params }) {
         </div>
 
         <footer className="blog-article-footer">
-          <p>Written by <a href="https://www.linkedin.com/in/mathinraj" target="_blank" rel="noopener noreferrer">Mathinraj</a>, developer of SpendTrak.</p>
+          <p>Written by the SpendTrak team. Questions or ideas? <Link href="/feedback">Send feedback</Link>.</p>
         </footer>
       </article>
 
