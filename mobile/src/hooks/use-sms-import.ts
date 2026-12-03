@@ -17,9 +17,10 @@ export function useSmsImport(settings: Settings) {
 
   useEffect(() => {
     if (!enabled) return;
-    void scanSmsInbox(db);
+    const scan = () => scanSmsInbox(db).catch((error) => console.warn('SMS scan failed', error));
+    void scan();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void scanSmsInbox(db);
+      if (state === 'active') void scan();
     });
     return () => subscription.remove();
   }, [db, enabled]);

@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -28,6 +28,7 @@ import { useBalancePrivacy } from '@/lib/balance-privacy';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency } from '@/lib/format';
 import type { Account, CustomAccountType } from '@/types/models';
+import { router } from '@/lib/router';
 
 const BUILT_IN_ORDER = ['bank', 'card', 'cash', 'wallet'] as const;
 

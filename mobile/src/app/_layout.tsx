@@ -24,6 +24,7 @@ import { useWidgetSync } from '@/hooks/use-widget-sync';
 import { startCrashReports } from '@/lib/crash-reports';
 import { notifyLanguageChange, setLanguagePreference, useT } from '@/i18n';
 import { markAppReady, useIntroStarted } from '@/lib/launch';
+import { useBindRouter } from '@/lib/router';
 import type { Settings } from '@/types/models';
 
 // LaunchAnimation hides the native splash itself, on the frame it takes over.
@@ -31,6 +32,7 @@ SplashScreen.preventAutoHideAsync();
 startCrashReports();
 
 export default function RootLayout() {
+  useBindRouter();
   const scheme = useColorScheme();
   const colors = useTheme();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;

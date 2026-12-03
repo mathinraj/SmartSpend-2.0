@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -21,6 +21,7 @@ import { showDialog } from '@/lib/dialog';
 import { formatCurrency, parseAmount, sanitizeAmountInput } from '@/lib/format';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import type { BudgetProgress, Category } from '@/types/models';
+import { router } from '@/lib/router';
 
 /** `?category=<id>` or `?overall=1` edits that budget (or creates it); no params lets the user choose. */
 export default function BudgetEditScreen() {

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
@@ -18,6 +17,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useT } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
+import { router } from '@/lib/router';
 
 export default function SplitsScreen() {
   const t = useT();

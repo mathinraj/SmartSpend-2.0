@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -14,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { listRestorePoints, restoreFrom, type RestorePoint } from '@/lib/drive-sync';
+import { router } from '@/lib/router';
 
 export default function DriveRestoreScreen() {
   const db = useSQLiteContext();

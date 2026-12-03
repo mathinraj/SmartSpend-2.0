@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -16,6 +15,7 @@ import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { deleteProfilePhoto, pickProfilePhoto } from '@/lib/profile-photo';
 import type { Settings } from '@/types/models';
+import { router } from '@/lib/router';
 
 export default function ProfileScreen() {
   const settings = useSettings();

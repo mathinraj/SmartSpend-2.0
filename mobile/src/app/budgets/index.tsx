@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
@@ -18,6 +17,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { useT } from '@/i18n';
 import { formatMonth } from '@/lib/format';
 import { ensureNotificationPermission } from '@/lib/notifications';
+import { router } from '@/lib/router';
 
 export default function BudgetsScreen() {
   const t = useT();

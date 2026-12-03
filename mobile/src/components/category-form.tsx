@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -28,6 +27,7 @@ import { track } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { generateId } from '@/lib/id';
 import type { Category, CategoryKind } from '@/types/models';
+import { router } from '@/lib/router';
 
 interface DraftSubcategory {
   /** Stable React key; new rows have no `id` until saved. */

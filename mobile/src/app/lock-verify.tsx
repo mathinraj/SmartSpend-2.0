@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -13,6 +12,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { clearPin, verifyPin } from '@/lib/lock';
+import { router } from '@/lib/router';
 
 /** Asks for the current PIN or password before the app lock is turned off. */
 export default function LockVerifyScreen() {

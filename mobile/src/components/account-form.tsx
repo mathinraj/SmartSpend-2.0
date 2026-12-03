@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
@@ -23,6 +22,7 @@ import { showDialog } from '@/lib/dialog';
 import { parseAmount, sanitizeAmountInput } from '@/lib/format';
 import { logosAvailable, logoUrlForDomain, searchLogos, type LogoResult } from '@/lib/logos';
 import type { Account, AccountType } from '@/types/models';
+import { router } from '@/lib/router';
 
 function parseDay(text: string): number | null {
   const day = Number.parseInt(text, 10);

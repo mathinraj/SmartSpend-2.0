@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, Switch, View } from 'react-native';
 
@@ -21,6 +20,7 @@ import { confirmNotifications, nextBackupReminder } from '@/lib/notifications';
 import { pickTime } from '@/lib/pickers';
 import { describeReminder, inQuietHours } from '@/lib/reminders';
 import type { Settings } from '@/types/models';
+import { router } from '@/lib/router';
 
 function backupHint(settings: Settings): string {
   const next = nextBackupReminder(settings);

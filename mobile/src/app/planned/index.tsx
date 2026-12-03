@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
@@ -17,6 +16,7 @@ import { useT } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 import { daysUntil, monthlyEquivalent } from '@/lib/planned';
 import type { PlannedPaymentListItem } from '@/types/models';
+import { router } from '@/lib/router';
 
 export default function PlannedScreen() {
   const t = useT();

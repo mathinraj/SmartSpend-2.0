@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -14,6 +13,7 @@ import { t, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { PLAY_BUILD } from '@/lib/distribution';
 import { APP_VERSION } from '@/lib/updates';
+import { router } from '@/lib/router';
 
 function open(url: string) {
   Linking.openURL(url).catch(() => showDialog(t("Couldn't open the link"), url));

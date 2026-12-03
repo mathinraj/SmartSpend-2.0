@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 
@@ -35,6 +34,7 @@ import { PLAY_BUILD, PLAY_STORE_URL } from '@/lib/distribution';
 import { checkForUpdatesWithDialog, downloadUpdate } from '@/lib/update-prompts';
 import { shareApp, WEB_APP_HOST, WEB_APP_URL } from '@/lib/share-app';
 import { APP_VERSION, useUpdateState, type UpdateState } from '@/lib/updates';
+import { router } from '@/lib/router';
 
 const THEME_LABELS = { system: tKey('System'), light: tKey('Light'), dark: tKey('Dark') } as const;
 const APP_ICON = require('@/assets/images/app-icon-small.png');

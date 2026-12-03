@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type ScrollViewInstance } from 'react-native';
@@ -24,6 +24,7 @@ import { track } from '@/lib/analytics';
 import { MASKED_AMOUNT } from '@/lib/balance-privacy';
 import { showDialog } from '@/lib/dialog';
 import { openHomeCustomizer } from '@/lib/home-customizer';
+import { router } from '@/lib/router';
 import {
   ADD_BUTTONS_WIDGET,
   BUDGETS_WIDGET,

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { Card } from '@/components/ui/card';
@@ -11,6 +10,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { LANGUAGES, deviceLanguage, useT, type LanguagePreference } from '@/i18n';
 import { track } from '@/lib/analytics';
+import { router } from '@/lib/router';
 
 export default function LanguageScreen() {
   const db = useSQLiteContext();

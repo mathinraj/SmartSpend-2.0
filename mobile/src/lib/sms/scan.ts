@@ -56,14 +56,22 @@ export async function disableSmsImport(db: SQLiteDatabase) {
   track('sms_import_disabled');
 }
 
-let running: Promise<IngestResult | null> | null = null;
+let running: { db: SQLiteDatabase; scan: Promise<IngestResult | null> } | null = null;
 
-/** Reads new bank messages into the review list. Safe to call often; concurrent calls share one scan. */
+/**
+ * Reads new bank messages into the review list. Safe to call often; concurrent calls share one scan.
+ * A scan on another connection isn't shared: when Android recreates the app, the old one gets closed.
+ */
 export function scanSmsInbox(db: SQLiteDatabase): Promise<IngestResult | null> {
-  running ??= runScan(db).finally(() => {
-    running = null;
-  });
-  return running;
+  if (running?.db === db) return running.scan;
+  const current = {
+    db,
+    scan: runScan(db).finally(() => {
+      if (running === current) running = null;
+    }),
+  };
+  running = current;
+  return current.scan;
 }
 
 async function runScan(db: SQLiteDatabase): Promise<IngestResult | null> {

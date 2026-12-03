@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,6 +19,7 @@ import { useT } from '@/i18n';
 import { analyticsAvailable, analyticsIdentity, loadSample, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { smsImportAvailable } from '@/lib/sms/scan';
+import { router } from '@/lib/router';
 
 /** Optional extras and features still being tested, kept out of the main Settings list. */
 export default function ExperimentalScreen() {

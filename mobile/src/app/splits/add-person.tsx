@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 
@@ -8,6 +7,7 @@ import { TextField } from '@/components/ui/text-field';
 import { updateSettings } from '@/db/settings';
 import { useSettings } from '@/hooks/use-settings';
 import { useT } from '@/i18n';
+import { router } from '@/lib/router';
 
 export default function AddPersonScreen() {
   const t = useT();

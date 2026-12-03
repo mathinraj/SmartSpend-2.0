@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -15,6 +15,7 @@ import { listCategories, moveCategory } from '@/db/categories';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { tKey, translateBuiltIn, useT } from '@/i18n';
 import type { Category, CategoryKind } from '@/types/models';
+import { router } from '@/lib/router';
 
 const KIND_OPTIONS: { value: CategoryKind; label: string }[] = [
   { value: 'expense', label: tKey('Expense') },

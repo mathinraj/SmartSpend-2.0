@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
@@ -39,6 +38,7 @@ import {
 } from '@/lib/format';
 import { pickDate, pickTime } from '@/lib/pickers';
 import type { TransactionListItem, TransactionType } from '@/types/models';
+import { router } from '@/lib/router';
 
 const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
   { value: 'expense', label: tKey('Expense') },

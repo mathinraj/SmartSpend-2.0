@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -18,6 +17,7 @@ import { track } from '@/lib/analytics';
 import { formatDayLabel, parseAmount, parseDateKey, sanitizeAmountInput, toDateKey } from '@/lib/format';
 import { activeFilterCount, setHistoryFilters, useHistoryFilters, type HistoryFilters } from '@/lib/history-filters';
 import { pickDate } from '@/lib/pickers';
+import { router } from '@/lib/router';
 
 function toggle(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];

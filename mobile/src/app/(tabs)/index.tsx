@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Fragment, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -39,6 +38,7 @@ import { homeOrder, homeSectionVisible, openHomeCustomizer, useHomeCustomizerOpe
 import { daysUntil } from '@/lib/planned';
 import { useUpdateState } from '@/lib/updates';
 import type { Account, HomeSection } from '@/types/models';
+import { router } from '@/lib/router';
 
 export default function HomeScreen() {
   const db = useSQLiteContext();

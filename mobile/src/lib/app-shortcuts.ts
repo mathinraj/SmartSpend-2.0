@@ -1,5 +1,5 @@
 import * as QuickActions from 'expo-quick-actions';
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
@@ -8,6 +8,7 @@ import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { shareApp } from '@/lib/share-app';
 import { smsImportAvailable } from '@/lib/sms/scan';
+import { router } from '@/lib/router';
 
 const SHARE_ID = 'share';
 

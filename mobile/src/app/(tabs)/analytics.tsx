@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -31,6 +31,7 @@ import {
 } from '@/lib/analytics-period';
 import { formatShortDate, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
 import { pickDate } from '@/lib/pickers';
+import { router } from '@/lib/router';
 
 type Section = 'overview' | 'categories' | 'cards' | 'accounts' | 'trends';
 

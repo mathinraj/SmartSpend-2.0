@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency, formatDayLabel } from '@/lib/format';
 import { balanceSummary, entryDisplay } from '@/lib/splits';
+import { router } from '@/lib/router';
 
 export default function PersonScreen() {
   const t = useT();
