@@ -49,7 +49,7 @@ const ICONS = {
   feedback: { ios: 'bubble.left.and.exclamationmark.bubble.right', android: 'feedback', web: 'feedback' },
   key: { ios: 'key', android: 'key', web: 'key' },
   warning: { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' },
-  dragHandle: { ios: 'line.3.horizontal', android: 'drag_handle', web: 'drag_handle' },
+  dragHandle: { ios: 'line.3.horizontal', android: 'menu', web: 'menu' },
   folder: { ios: 'folder', android: 'folder', web: 'folder' },
   share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
   photo: { ios: 'photo', android: 'photo_library', web: 'photo_library' },

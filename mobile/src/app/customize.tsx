@@ -1,6 +1,7 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
 
 import { Button } from '@/components/ui/button';
@@ -41,6 +42,10 @@ export default function CustomizeScreen() {
   const t = useT();
   const settings = useSettings();
   const [newApp, setNewApp] = useState('');
+  // `?section=payment-apps` (from the pencil next to "Paid with") opens scrolled to the payment apps.
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrolled = useRef(false);
   if (!settings) return null;
 
   function addApp() {
@@ -53,7 +58,7 @@ export default function CustomizeScreen() {
   }
 
   return (
-    <Screen variant="stack">
+    <Screen variant="stack" scrollRef={scrollRef}>
       <View style={styles.section}>
         <SectionHeader title={t('Theme')} />
         <SegmentedControl
@@ -150,7 +155,13 @@ export default function CustomizeScreen() {
         </Card>
       </View>
 
-      <View style={styles.section}>
+      <View
+        style={styles.section}
+        onLayout={(e) => {
+          if (section !== 'payment-apps' || scrolled.current) return;
+          scrolled.current = true;
+          scrollRef.current?.scrollTo({ y: e.nativeEvent.layout.y - Spacing.lg, animated: false });
+        }}>
         <SectionHeader title={t('New transactions')} />
         <Field label={t('Start as')} hint={t('The type selected when you tap + to add a transaction.')}>
           <SegmentedControl

@@ -102,6 +102,7 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="transaction/[id]" options={{ title: t('Transaction') }} />
           <Stack.Screen name="transaction/edit/[id]" options={{ title: t('Edit transaction'), presentation: 'modal' }} />
           <Stack.Screen name="history-filters" options={{ title: t('Filter transactions'), presentation: 'modal' }} />
+          <Stack.Screen name="account/index" options={{ title: t('Accounts') }} />
           <Stack.Screen name="account/new" options={{ title: t('Add account'), presentation: 'modal' }} />
           <Stack.Screen name="account/[id]" options={{ title: t('Edit account'), presentation: 'modal' }} />
           <Stack.Screen name="account/pay-bill" options={{ title: t('Pay card bill'), presentation: 'modal' }} />

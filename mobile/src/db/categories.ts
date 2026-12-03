@@ -155,7 +155,8 @@ export async function deleteCategory(db: SQLiteDatabase, id: string) {
 }
 
 /** Moves a category one place up (-1) or down (1) within its kind, renumbering the whole list. */
-export async function moveCategory(db: SQLiteDatabase, id: string, delta: -1 | 1) {
+/** Moves a category to position `to` among categories of the same kind. */
+export async function moveCategory(db: SQLiteDatabase, id: string, to: number) {
   await db.withTransactionAsync(async () => {
     const rows = await db.getAllAsync<{ id: string }>(
       'SELECT id FROM categories WHERE kind = (SELECT kind FROM categories WHERE id = ?) ORDER BY sort_order',
@@ -163,9 +164,8 @@ export async function moveCategory(db: SQLiteDatabase, id: string, delta: -1 | 1
     );
     const ids = rows.map((r) => r.id);
     const from = ids.indexOf(id);
-    const to = from + delta;
-    if (from < 0 || to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to], ids[from]];
+    if (from < 0 || to < 0 || to >= ids.length || to === from) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
     for (const [i, rowId] of ids.entries()) {
       await db.runAsync('UPDATE categories SET sort_order = ? WHERE id = ?', i, rowId);
     }

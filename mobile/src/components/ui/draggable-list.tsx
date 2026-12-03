@@ -19,10 +19,36 @@ export interface DraggableListProps<T> {
   onReorder: (from: number, to: number) => void;
   /** Screen reader name for an item, e.g. "Groceries". */
   labelOf: (item: T, index: number) => string;
+  /** Rows sit edge to edge, for lists inside a flush Card. */
+  flush?: boolean;
+}
+
+/** Returns `keys` with the key at `from` moved to `to`. */
+export function moveKey(keys: string[], from: number, to: number): string[] {
+  const next = [...keys];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
+
+/**
+ * Shows a new order straight away while it's being saved, so a dropped row doesn't jump back.
+ * Once `items` changes (the saved order has loaded), it is shown as-is again.
+ */
+export function usePendingOrder<T>(items: T[] | undefined, keyOf: (item: T) => string) {
+  const [pending, setPending] = useState<{ source: T[]; keys: string[] } | null>(null);
+  let shown = items;
+  if (items && pending?.source === items) {
+    const byKey = new Map(items.map((item) => [keyOf(item), item]));
+    shown = pending.keys.map((key) => byKey.get(key)).filter((item): item is T => item !== undefined);
+  }
+  const setOrder = (keys: string[]) => {
+    if (items) setPending({ source: items, keys });
+  };
+  return [shown, setOrder] as const;
 }
 
 /** A short list reordered by holding a row's ≡ handle and dragging it up or down. */
-export function DraggableList<T>({ items, keyOf, renderItem, onReorder, labelOf }: DraggableListProps<T>) {
+export function DraggableList<T>({ items, keyOf, renderItem, onReorder, labelOf, flush = false }: DraggableListProps<T>) {
   const [heights, setHeights] = useState<Record<string, number>>({});
   const [dy] = useState(() => new Animated.Value(0));
   const [active, setActive] = useState<number | null>(null);
@@ -61,6 +87,7 @@ export function DraggableList<T>({ items, keyOf, renderItem, onReorder, labelOf 
             dy={dy}
             label={labelOf(item, index)}
             canMove={items.length > 1}
+            flush={flush}
             onHeight={(h) => setHeights((prev) => (prev[key] === h ? prev : { ...prev, [key]: h }))}
             onLift={() => {
               dy.setValue(0);
@@ -96,6 +123,7 @@ interface DragRowProps {
   dy: Animated.Value;
   label: string;
   canMove: boolean;
+  flush: boolean;
   onHeight: (height: number) => void;
   onLift: () => void;
   onMove: (offset: number) => void;
@@ -104,7 +132,7 @@ interface DragRowProps {
   children: (handle: ReactNode) => ReactNode;
 }
 
-function DragRow({ isActive, shift, dy, label, canMove, onHeight, onLift, onMove, onDrop, onMoveBy, children }: DragRowProps) {
+function DragRow({ isActive, shift, dy, label, canMove, flush, onHeight, onLift, onMove, onDrop, onMoveBy, children }: DragRowProps) {
   const t = useT();
   const colors = useTheme();
   // Gesture bookkeeping, only touched inside touch handlers.
@@ -163,14 +191,14 @@ function DragRow({ isActive, shift, dy, label, canMove, onHeight, onLift, onMove
     <Animated.View
       onLayout={(e) => onHeight(e.nativeEvent.layout.height)}
       style={[
-        styles.row,
+        !flush && styles.row,
         isActive
           ? { zIndex: 10, elevation: 10, transform: [{ translateY: dy }, { scale: 1.03 }] }
           : { transform: [{ translateY: shift }] },
       ]}>
       <View
         style={[
-          styles.inner,
+          !flush && styles.inner,
           isActive && { backgroundColor: colors.card, boxShadow: '0 6px 18px rgba(0, 0, 0, 0.18)', borderRadius: 12 },
         ]}>
         {children(handle)}
