@@ -2,10 +2,12 @@ import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
+import { useAppShortcuts } from '@/lib/app-shortcuts';
 
 export default function TabsLayout() {
   const colors = useTheme();
   const t = useT();
+  useAppShortcuts();
 
   return (
     <NativeTabs
