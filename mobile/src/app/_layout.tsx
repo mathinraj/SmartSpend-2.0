@@ -113,6 +113,7 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="customize" options={{ title: t('Customize') }} />
           <Stack.Screen name="feedback" options={{ title: t('Send feedback'), presentation: 'modal' }} />
           <Stack.Screen name="more-apps" options={{ title: t('More apps') }} />
+          <Stack.Screen name="tour" options={{ title: t('App tour') }} />
           <Stack.Screen name="export" options={{ title: t('Export'), presentation: 'modal' }} />
           <Stack.Screen name="drive" options={{ title: t('Google Drive sync') }} />
           <Stack.Screen name="drive-restore" options={{ title: t('Restore an earlier version'), presentation: 'modal' }} />

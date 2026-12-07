@@ -2,6 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { SmsMessage } from '@/components/sms/sms-message';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip, ChipGroup } from '@/components/ui/chip';
@@ -50,7 +51,6 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [showText, setShowText] = useState(false);
   const [busy, setBusy] = useState(false);
   const currency = settings.currency;
 
@@ -273,18 +273,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
         </>
       ) : null}
 
-      {message.body ? (
-        <Pressable accessibilityRole="button" onPress={() => setShowText(!showText)}>
-          <Text variant="caption" tone="muted">
-            {showText ? t('Hide message') : t('Show message')}
-          </Text>
-        </Pressable>
-      ) : null}
-      {showText && message.body ? (
-        <Text variant="caption" tone="secondary" style={[styles.smsText, { backgroundColor: colors.cardMuted }]} selectable>
-          {message.body}
-        </Text>
-      ) : null}
+      {message.body ? <SmsMessage sender={message.senderCode ?? message.sender} body={message.body} receivedAt={message.receivedAt} /> : null}
 
       <View style={styles.actions}>
         {message.status === 'auto_added' ? (

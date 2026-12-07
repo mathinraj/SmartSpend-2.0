@@ -338,6 +338,13 @@ export default function SettingsScreen() {
         />
         <ListRow
           divider
+          leading={<Icon name="sparkles" color={colors.primary} />}
+          title={t('App tour')}
+          subtitle={t('A quick look at what SpendTrak can do')}
+          onPress={() => router.push('/tour')}
+        />
+        <ListRow
+          divider
           leading={<Icon name="apps" color={colors.primary} />}
           title={t('More apps')}
           subtitle={t('Other free, privacy-first tools')}

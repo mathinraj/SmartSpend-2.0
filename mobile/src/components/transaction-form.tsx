@@ -2,6 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { SmsMessage, type SmsMessageProps } from '@/components/sms/sms-message';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip, ChipGroup } from '@/components/ui/chip';
@@ -59,9 +60,11 @@ export interface TransactionFormProps {
   draft?: Partial<NewTransaction>;
   /** Runs after a new transaction is saved, before the screen closes. */
   onSaved?: (id: string) => Promise<void>;
+  /** The bank SMS a draft came from, shown at the top so it can be checked against. */
+  sourceMessage?: SmsMessageProps;
 }
 
-export function TransactionForm({ initial, defaultType = 'expense', draft, onSaved }: TransactionFormProps) {
+export function TransactionForm({ initial, defaultType = 'expense', draft, onSaved, sourceMessage }: TransactionFormProps) {
   const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
@@ -229,6 +232,7 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
           onPress={save}
         />
       }>
+      {sourceMessage ? <SmsMessage {...sourceMessage} /> : null}
       <SegmentedControl options={TYPE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={type} onChange={changeType} />
 
       <Card style={styles.amountCard}>

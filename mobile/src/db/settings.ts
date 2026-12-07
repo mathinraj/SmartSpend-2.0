@@ -19,6 +19,8 @@ const DEFAULT_SETTINGS: Settings = {
   avatarId: null,
   currency: 'INR',
   onboarded: false,
+  onboardedAt: null,
+  guideDismissed: false,
   theme: 'system',
   homeView: 'expenses',
   showBalanceStats: true,

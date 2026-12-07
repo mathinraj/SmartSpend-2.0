@@ -3,6 +3,8 @@ import { Fragment, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BudgetRow } from '@/components/budget-row';
+import { CurrencyChip } from '@/components/currency-chip';
+import { GettingStarted } from '@/components/getting-started';
 import { HomeCustomizer } from '@/components/home-customizer';
 import { PeekButton } from '@/components/peek-button';
 import { PlannedRow } from '@/components/planned-row';
@@ -35,6 +37,7 @@ import { isCreditCard, totalBalance } from '@/lib/accounts';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
 import { formatCurrency, formatMonth, greeting, monthRange } from '@/lib/format';
 import { homeOrder, homeSectionVisible, openHomeCustomizer, useHomeCustomizerOpen } from '@/lib/home-customizer';
+import { showCurrencyChip } from '@/lib/onboarding';
 import { daysUntil } from '@/lib/planned';
 import { useUpdateState } from '@/lib/updates';
 import type { Account, HomeSection } from '@/types/models';
@@ -100,6 +103,8 @@ export default function HomeScreen() {
         ? t('{count} due soon', { count: duePlanned.length })
         : t('{count} active', { count: activePlanned.length });
   const isEmpty = accounts?.length === 0 && recent?.length === 0;
+  // New users (set up on 2.4 or later) get the checklist until they close it or finish every step.
+  const showGuide = Boolean(settings?.onboardedAt) && !settings?.guideDismissed;
   const addTransaction = () => router.push(accounts?.length === 0 ? '/account/new' : '/transaction/new');
 
   // Each section below the top card, shown in the order chosen in "Customize home".
@@ -170,13 +175,18 @@ export default function HomeScreen() {
           </Pressable>
         }
         headerRight={
-          <View>
+          <View style={styles.headerActions}>
+            {showCurrencyChip(settings) && settings ? (
+              <CurrencyChip code={settings.currency} onPress={() => router.push('/currency')} />
+            ) : null}
+            <View>
             <IconButton
               icon="settings"
               accessibilityLabel={updateAvailable ? t('Settings, update available') : t('Settings')}
               onPress={() => router.push('/settings')}
             />
             {updateAvailable ? <View style={[styles.updateDot, { backgroundColor: colors.danger, borderColor: colors.background }]} /> : null}
+            </View>
           </View>
         }>
         <Pressable
@@ -221,7 +231,9 @@ export default function HomeScreen() {
           </Card>
         ) : null}
 
-        {isEmpty ? (
+        {showGuide && settings ? <GettingStarted settings={settings} isEmpty={isEmpty} /> : null}
+
+        {isEmpty && !showGuide ? (
           <EmptyState
             emoji="🪙"
             title={t('Start tracking')}
@@ -422,6 +434,11 @@ const styles = StyleSheet.create({
   emptyList: {
     padding: Spacing.lg,
     textAlign: 'center',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   customizeLink: {
     alignSelf: 'center',

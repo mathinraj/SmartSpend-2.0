@@ -123,6 +123,12 @@ describe('profile avatar', () => {
     assert.equal(defaultCurrency({ locale: 'en', timeZone: 'UTC' }), 'INR');
     assert.equal(androidDefaultCurrency({ locale: 'ta-IN', timeZone: 'UTC' }), 'INR');
     assert.equal(androidDefaultCurrency({ locale: 'en-GB', timeZone: 'Europe/London' }), 'GBP');
+    // Phones set to US English abroad: the time zone decides.
+    assert.equal(defaultCurrency({ locale: 'en-US', timeZone: 'Asia/Dubai' }), 'AED');
+    assert.equal(androidDefaultCurrency({ locale: 'en-US', timeZone: 'Asia/Singapore' }), 'SGD');
+    assert.equal(androidDefaultCurrency({ locale: 'en-US', timeZone: 'Europe/Paris' }), 'EUR');
+    // An unknown zone falls back to the language region.
+    assert.equal(androidDefaultCurrency({ locale: 'en-AU', timeZone: 'Antarctica/Casey' }), 'AUD');
   });
 });
 

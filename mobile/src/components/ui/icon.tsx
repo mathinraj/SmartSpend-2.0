@@ -9,6 +9,8 @@ const ICONS = {
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   chevronLeft: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
+  chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
+  chevronUp: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' },
   lock: { ios: 'lock', android: 'lock', web: 'lock' },
   bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
   upload: { ios: 'square.and.arrow.up', android: 'upload', web: 'upload' },

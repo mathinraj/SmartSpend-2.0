@@ -40,15 +40,39 @@ const REGION_CURRENCY = {
   ...Object.fromEntries(EURO_REGIONS.map((r) => [r, 'EUR'])),
 };
 
+/** Time zones of the regions above, checked before the language region: many phones keep "English (US)". */
+const ZONE_REGION = {
+  'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN',
+  'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Phoenix': 'US',
+  'America/Los_Angeles': 'US', 'America/Anchorage': 'US', 'America/Detroit': 'US', 'Pacific/Honolulu': 'US',
+  'Europe/London': 'GB', 'Asia/Tokyo': 'JP', 'Asia/Shanghai': 'CN', 'Asia/Chongqing': 'CN', 'Asia/Urumqi': 'CN',
+  'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Australia/Brisbane': 'AU', 'Australia/Perth': 'AU',
+  'Australia/Adelaide': 'AU', 'Australia/Hobart': 'AU', 'Australia/Darwin': 'AU',
+  'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'America/Edmonton': 'CA', 'America/Winnipeg': 'CA',
+  'America/Halifax': 'CA', 'America/St_Johns': 'CA', 'America/Regina': 'CA',
+  'Europe/Zurich': 'CH', 'Asia/Seoul': 'KR', 'Asia/Singapore': 'SG', 'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA',
+  'America/Sao_Paulo': 'BR', 'America/Manaus': 'BR', 'America/Fortaleza': 'BR', 'America/Mexico_City': 'MX',
+  'America/Monterrey': 'MX', 'America/Tijuana': 'MX', 'America/Cancun': 'MX', 'Africa/Johannesburg': 'ZA',
+  'Asia/Bangkok': 'TH', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Jakarta': 'ID', 'Asia/Makassar': 'ID', 'Asia/Jayapura': 'ID',
+  'Asia/Manila': 'PH', 'Europe/Istanbul': 'TR', 'Europe/Moscow': 'RU', 'Asia/Yekaterinburg': 'RU',
+  'Asia/Novosibirsk': 'RU', 'Asia/Vladivostok': 'RU', 'Africa/Lagos': 'NG', 'Africa/Cairo': 'EG',
+  'Europe/Vienna': 'AT', 'Europe/Brussels': 'BE', 'Asia/Nicosia': 'CY', 'Europe/Berlin': 'DE', 'Europe/Tallinn': 'EE',
+  'Europe/Madrid': 'ES', 'Atlantic/Canary': 'ES', 'Europe/Helsinki': 'FI', 'Europe/Paris': 'FR', 'Europe/Athens': 'GR',
+  'Europe/Zagreb': 'HR', 'Europe/Dublin': 'IE', 'Europe/Rome': 'IT', 'Europe/Vilnius': 'LT', 'Europe/Luxembourg': 'LU',
+  'Europe/Riga': 'LV', 'Europe/Malta': 'MT', 'Europe/Amsterdam': 'NL', 'Europe/Lisbon': 'PT', 'Europe/Ljubljana': 'SI',
+  'Europe/Bratislava': 'SK',
+};
+
 /**
  * The likely currency for this device, chosen during setup. The time zone comes first because many
- * devices in India are set to US English; then the locale's region; otherwise INR.
+ * devices keep US English wherever they are; then the locale's region; otherwise INR.
  */
 export function defaultCurrency({ locale, timeZone } = {}) {
   try {
     const resolved = Intl.DateTimeFormat().resolvedOptions();
     const zone = timeZone ?? resolved.timeZone ?? '';
-    if (zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta') return 'INR';
+    const zoneRegion = ZONE_REGION[zone];
+    if (zoneRegion && REGION_CURRENCY[zoneRegion]) return REGION_CURRENCY[zoneRegion];
     const region = (locale ?? resolved.locale ?? '').split(/[-_]/).slice(1).find((p) => /^[A-Z]{2}$/.test(p));
     return REGION_CURRENCY[region] ?? 'INR';
   } catch {

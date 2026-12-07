@@ -44,6 +44,13 @@ export default function LanguageScreen() {
             onPress={() => choose(o.value)}
           />
         ))}
+        <ListRow
+          divider
+          leading={<Icon name="globe" color={colors.textSecondary} />}
+          title={t('More languages coming soon')}
+          subtitle={t('Tell us which language you’d like next')}
+          onPress={() => router.push('/feedback')}
+        />
       </Card>
       <Text variant="caption" tone="secondary">
         {t('Category names you typed yourself stay as they are.')}

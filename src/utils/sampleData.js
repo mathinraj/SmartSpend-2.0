@@ -7,6 +7,13 @@ function daysAgo(n) {
   return toDateInputValue(d);
 }
 
+/** Month name of the date `n` days ago, so notes like "March Salary" match their date. */
+function monthOf(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toLocaleDateString('en-IN', { month: 'long' });
+}
+
 function daysFromNow(n) {
   const d = new Date();
   d.setDate(d.getDate() + n);
@@ -38,7 +45,7 @@ export function generateSampleData() {
     { type: 'expense', amount: 389, accountId: 'acc_paytm', categoryId: 'food', subcategoryId: 'food_delivery', note: 'Swiggy dinner - biryani', date: daysAgo(0), time: '21:15', paymentApp: 'Paytm' },
     { type: 'expense', amount: 85, accountId: 'acc_cash', categoryId: 'transport', subcategoryId: 'transport_taxi', note: 'Auto to office', date: daysAgo(0), time: '09:10' },
     { type: 'expense', amount: 140, accountId: 'acc_gpay', categoryId: 'food', subcategoryId: 'food_cafe', note: 'Filter coffee + sandwich', date: daysAgo(0), time: '16:30', paymentApp: 'GPay' },
-    { type: 'income', amount: 75000, accountId: 'acc_sbi', categoryId: 'income_salary', note: 'March Salary', date: daysAgo(1), time: '10:00' },
+    { type: 'income', amount: 75000, accountId: 'acc_sbi', categoryId: 'income_salary', note: `${monthOf(1)} Salary`, date: daysAgo(1), time: '10:00' },
     { type: 'expense', amount: 2340, accountId: 'acc_hdfc', categoryId: 'shopping', subcategoryId: 'shopping_clothes', note: 'Myntra order - 3 t-shirts', date: daysAgo(1), time: '13:45' },
     { type: 'transfer', amount: 5000, fromAccountId: 'acc_sbi', toAccountId: 'acc_paytm', note: 'Top up wallet', date: daysAgo(1), time: '10:30' },
     { type: 'expense', amount: 180, accountId: 'acc_cash', categoryId: 'food', subcategoryId: 'food_cafe', note: 'Starbucks latte', date: daysAgo(2), time: '11:00' },
@@ -57,7 +64,7 @@ export function generateSampleData() {
     { type: 'expense', amount: 750, accountId: 'acc_gpay', categoryId: 'food', subcategoryId: 'food_delivery', note: 'Zomato - pizza party', date: daysAgo(13), time: '20:45', paymentApp: 'GPay', isSplit: true, splitAmount: 375, splitSettled: true },
     { type: 'transfer', amount: 15000, fromAccountId: 'acc_sbi', toAccountId: 'acc_hdfc', note: 'Monthly savings transfer', date: daysAgo(14), time: '10:00' },
     { type: 'expense', amount: 1500, accountId: 'acc_hdfc', categoryId: 'education', subcategoryId: 'edu_books', note: 'O\'Reilly annual renewal', date: daysAgo(15) },
-    { type: 'expense', amount: 2100, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_electricity', note: 'Electricity bill - March', date: daysAgo(18) },
+    { type: 'expense', amount: 2100, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_electricity', note: `Electricity bill - ${monthOf(18)}`, date: daysAgo(18) },
     { type: 'expense', amount: 890, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_water', note: 'Water bill', date: daysAgo(18) },
     { type: 'expense', amount: 320, accountId: 'acc_cash', categoryId: 'food', subcategoryId: 'food_snacks', note: 'Pani puri & chaat', date: daysAgo(20), time: '18:00' },
     { type: 'expense', amount: 1280, accountId: 'acc_icici_cc', categoryId: 'entertainment', subcategoryId: 'ent_movies', note: 'PVR IMAX - Avengers', date: daysAgo(22), time: '19:00', isSplit: true, splitAmount: 640, splitSettled: true },
@@ -91,7 +98,7 @@ export function generateSampleData() {
     { type: 'expense', amount: 450, accountId: 'acc_gpay', categoryId: 'food', subcategoryId: 'food_delivery', note: 'Swiggy lunch', date: daysAgo(53), time: '13:00', paymentApp: 'GPay' },
 
     // ─── Month 3: 60–89 days ago ───
-    { type: 'income', amount: 75000, accountId: 'acc_sbi', categoryId: 'income_salary', note: 'January Salary', date: daysAgo(60), time: '10:00' },
+    { type: 'income', amount: 75000, accountId: 'acc_sbi', categoryId: 'income_salary', note: `${monthOf(60)} Salary`, date: daysAgo(60), time: '10:00' },
     { type: 'expense', amount: 8500, accountId: 'acc_icici_cc', categoryId: 'bills', subcategoryId: 'bills_rent', note: 'Room rent share', date: daysAgo(60) },
     { type: 'expense', amount: 1199, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_internet', note: 'Jio fiber bill', date: daysAgo(62) },
     { type: 'expense', amount: 12500, accountId: 'acc_hdfc_cc', categoryId: 'shopping', subcategoryId: 'shopping_electronics', note: 'Flipkart - Sony headphones', date: daysAgo(63) },
@@ -101,7 +108,7 @@ export function generateSampleData() {
     { type: 'expense', amount: 550, accountId: 'acc_paytm', categoryId: 'food', subcategoryId: 'food_delivery', note: 'Zomato - dal makhani combo', date: daysAgo(70), paymentApp: 'Paytm' },
     { type: 'expense', amount: 9800, accountId: 'acc_icici_cc', categoryId: 'shopping', subcategoryId: 'shopping_clothes', note: 'Winter clearance - 5 items', date: daysAgo(72) },
     { type: 'transfer', amount: 14000, fromAccountId: 'acc_sbi', toAccountId: 'acc_hdfc_cc', note: 'HDFC CC bill payment', date: daysAgo(73) },
-    { type: 'expense', amount: 2100, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_electricity', note: 'Electricity bill - January', date: daysAgo(75) },
+    { type: 'expense', amount: 2100, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_electricity', note: `Electricity bill - ${monthOf(75)}`, date: daysAgo(75) },
     { type: 'expense', amount: 850, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_water', note: 'Water bill', date: daysAgo(75) },
     { type: 'expense', amount: 1800, accountId: 'acc_icici_cc', categoryId: 'entertainment', subcategoryId: 'ent_movies', note: 'BookMyShow - Diljit concert', date: daysAgo(78), time: '19:00', isSplit: true, splitAmount: 900, splitSettled: true },
     { type: 'expense', amount: 420, accountId: 'acc_cash', categoryId: 'transport', subcategoryId: 'transport_taxi', note: 'Uber to concert venue', date: daysAgo(78), time: '17:30' },
@@ -116,12 +123,12 @@ export function generateSampleData() {
     { type: 'income', amount: 75000, accountId: 'acc_sbi', categoryId: 'income_salary', note: 'December Salary', date: daysAgo(90), time: '10:00' },
     { type: 'expense', amount: 8500, accountId: 'acc_icici_cc', categoryId: 'bills', subcategoryId: 'bills_rent', note: 'Room rent share', date: daysAgo(90) },
     { type: 'expense', amount: 1199, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_internet', note: 'Jio fiber bill', date: daysAgo(92) },
-    { type: 'expense', amount: 18000, accountId: 'acc_hdfc_cc', categoryId: 'travel', subcategoryId: 'travel_flights', note: 'Christmas trip - Delhi flights', date: daysAgo(95), isSplit: true, splitAmount: 9000, splitSettled: true },
+    { type: 'expense', amount: 18000, accountId: 'acc_hdfc_cc', categoryId: 'travel', subcategoryId: 'travel_flights', note: 'Holiday trip - Delhi flights', date: daysAgo(95), isSplit: true, splitAmount: 9000, splitSettled: true },
     { type: 'expense', amount: 8500, accountId: 'acc_hdfc_cc', categoryId: 'travel', subcategoryId: 'travel_hotel', note: 'Taj hotel Delhi - 2 nights', date: daysAgo(95), isSplit: true, splitAmount: 4250, splitSettled: true },
-    { type: 'expense', amount: 4200, accountId: 'acc_cash', categoryId: 'food', subcategoryId: 'food_restaurant', note: 'Christmas eve dinner - Bukhara', date: daysAgo(96), time: '20:30', isSplit: true, splitAmount: 2100, splitSettled: false },
+    { type: 'expense', amount: 4200, accountId: 'acc_cash', categoryId: 'food', subcategoryId: 'food_restaurant', note: 'Holiday dinner - Bukhara', date: daysAgo(96), time: '20:30', isSplit: true, splitAmount: 2100, splitSettled: false },
     { type: 'income', amount: 25000, accountId: 'acc_hdfc', categoryId: 'income_gift', note: 'Year-end performance bonus', date: daysAgo(98) },
     { type: 'expense', amount: 4500, accountId: 'acc_hdfc', categoryId: 'health', subcategoryId: 'health_gym', note: 'Cult.fit monthly', date: daysAgo(100) },
-    { type: 'expense', amount: 7500, accountId: 'acc_icici_cc', categoryId: 'shopping', subcategoryId: 'shopping_electronics', note: 'Christmas gifts - earphones + charger', date: daysAgo(102) },
+    { type: 'expense', amount: 7500, accountId: 'acc_icici_cc', categoryId: 'shopping', subcategoryId: 'shopping_electronics', note: 'Gifts - earphones + charger', date: daysAgo(102) },
     { type: 'expense', amount: 3800, accountId: 'acc_icici_cc', categoryId: 'shopping', subcategoryId: 'shopping_clothes', note: 'New Year party outfits', date: daysAgo(104) },
     { type: 'transfer', amount: 22000, fromAccountId: 'acc_sbi', toAccountId: 'acc_icici_cc', note: 'ICICI CC bill payment', date: daysAgo(105) },
     { type: 'expense', amount: 2100, accountId: 'acc_hdfc', categoryId: 'bills', subcategoryId: 'bills_electricity', note: 'Electricity bill - December', date: daysAgo(108) },
@@ -185,10 +192,10 @@ export function generateSampleData() {
     { type: 'split_owed', person: 'Priya', amount: 800, note: 'Dinner at Toit', date: daysAgo(40), isSample: true },
     // Concert
     { type: 'split_paid', person: 'Rajesh', amount: 900, note: 'Diljit concert tickets', date: daysAgo(78), isSample: true },
-    // Christmas trip
-    { type: 'split_paid', person: 'Priya', amount: 9000, note: 'Christmas Delhi flights', date: daysAgo(95), isSample: true },
+    // Holiday trip
+    { type: 'split_paid', person: 'Priya', amount: 9000, note: 'Holiday Delhi flights', date: daysAgo(95), isSample: true },
     { type: 'split_paid', person: 'Priya', amount: 4250, note: 'Taj hotel Delhi', date: daysAgo(95), isSample: true },
-    { type: 'split_paid', person: 'Rajesh', amount: 2100, note: 'Christmas dinner Bukhara', date: daysAgo(96), isSample: true },
+    { type: 'split_paid', person: 'Rajesh', amount: 2100, note: 'Holiday dinner Bukhara', date: daysAgo(96), isSample: true },
     // New Year dinner
     { type: 'split_paid', person: 'Rajesh', amount: 300, note: 'New Year dinner', date: daysAgo(91), isSample: true },
     { type: 'split_paid', person: 'Priya', amount: 300, note: 'New Year dinner', date: daysAgo(91), isSample: true },

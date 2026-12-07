@@ -35,5 +35,12 @@ function SmsTransactionForm({ smsId }: { smsId: string }) {
       </Screen>
     );
   }
-  return <TransactionForm draft={loaded.draft} onSaved={(id) => finishSmsDraft(db, loaded.message, id)} />;
+  const { message } = loaded;
+  return (
+    <TransactionForm
+      draft={loaded.draft}
+      sourceMessage={message.body ? { sender: message.senderCode ?? message.sender, body: message.body, receivedAt: message.receivedAt } : undefined}
+      onSaved={(id) => finishSmsDraft(db, message, id)}
+    />
+  );
 }

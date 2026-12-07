@@ -228,7 +228,7 @@ export function claimDailySummary(today: string): boolean {
 }
 
 /** Loads the demo data and records where it was loaded from. */
-export function loadSample(db: SQLiteDatabase, from: 'experimental' | 'home' | 'accounts') {
+export function loadSample(db: SQLiteDatabase, from: 'experimental' | 'home' | 'accounts' | 'guide') {
   track('sample_data', { action: 'loaded', from });
   return loadSampleData(db);
 }

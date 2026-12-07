@@ -29,6 +29,12 @@ export const PROJECTS: Project[] = [
     icon: require('@/assets/images/projects/touchlock.png'),
   },
   {
+    name: 'RepoLens',
+    description: 'AI answers for any GitHub repo, pull request or file, right on the page',
+    url: 'https://repolensio.vercel.app',
+    icon: require('@/assets/images/projects/repolens.png'),
+  },
+  {
     name: 'Bing it',
     description: 'Smart auto-searcher with human-like typing',
     url: 'https://bingit.vercel.app',

@@ -195,6 +195,10 @@ export interface Settings {
   currency: string;
   /** False until the first-run name and avatar setup is finished (the currency is set from the phone). */
   onboarded: boolean;
+  /** ISO time onboarding finished; null for people who set up before 2.4. Phone-only. */
+  onboardedAt: string | null;
+  /** The "Get started" guide on Home was closed. Phone-only. */
+  guideDismissed: boolean;
   theme: ThemePreference;
   homeView: HomeView;
   /** Home card: the income/expense (or income/balance) pair under the headline amount. */

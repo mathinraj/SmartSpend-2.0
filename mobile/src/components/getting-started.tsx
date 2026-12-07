@@ -1,0 +1,168 @@
+import type { Href } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Card } from '@/components/ui/card';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { Radius, Spacing } from '@/constants/theme';
+import { getGuideProgress, type GuideProgress } from '@/db/guide';
+import { updateSettings } from '@/db/settings';
+import { useDbQuery } from '@/hooks/use-db-query';
+import { useTheme } from '@/hooks/use-theme';
+import { tKey, useT } from '@/i18n';
+import { loadSample, track } from '@/lib/analytics';
+import { router } from '@/lib/router';
+import { smsImportAvailable } from '@/lib/sms/scan';
+import type { Settings } from '@/types/models';
+
+interface Step {
+  key: keyof GuideProgress | 'sms';
+  icon: IconName;
+  title: string;
+  hint: string;
+  href: Href;
+}
+
+const STEPS: Step[] = [
+  { key: 'account', icon: 'wallet', title: tKey('Add the account you spend from'), hint: tKey('A bank account, card, cash or wallet'), href: '/account/new' },
+  { key: 'transaction', icon: 'add', title: tKey('Log your first expense'), hint: tKey('Tap + any time to add one'), href: '/transaction/new' },
+  { key: 'sms', icon: 'sms', title: tKey('Turn on bank SMS import'), hint: tKey('Let SpendTrak fill in payments for you'), href: '/sms/settings' },
+  { key: 'budget', icon: 'target', title: tKey('Set a monthly budget'), hint: tKey('Get a heads-up before you overspend'), href: '/budgets' },
+  { key: 'planned', icon: 'repeat', title: tKey('Add a bill or subscription'), hint: tKey('Never miss a payment again'), href: '/planned/new' },
+  { key: 'backup', icon: 'cloud', title: tKey('Back up your data'), hint: tKey('To your own Google Drive or a file'), href: '/drive' },
+];
+
+const TABLES = ['accounts', 'transactions', 'budgets', 'planned_payments', 'sync_state', 'settings'] as const;
+
+/** A checklist on Home for a new user's first steps. Hidden once every step is done, or when closed. */
+export function GettingStarted({ settings, isEmpty }: { settings: Settings; isEmpty: boolean }) {
+  const db = useSQLiteContext();
+  const colors = useTheme();
+  const t = useT();
+  const progress = useDbQuery(getGuideProgress, TABLES);
+  if (!progress) return null;
+
+  const steps = STEPS.filter((s) => s.key !== 'sms' || smsImportAvailable);
+  const isDone = (s: Step) => (s.key === 'sms' ? settings.smsImportEnabled : progress[s.key]);
+  const doneCount = steps.filter(isDone).length;
+  if (doneCount === steps.length) return null;
+  const next = steps.find((s) => !isDone(s));
+
+  function close() {
+    track('getting_started', { action: 'closed', done: doneCount });
+    void updateSettings(db, { guideDismissed: true });
+  }
+
+  return (
+    <Card flush>
+      <View style={styles.header}>
+        <View style={styles.flex}>
+          <Text variant="heading">{t('Get started')}</Text>
+          <Text variant="caption" tone="secondary">
+            {t('{done} of {total} done', { done: doneCount, total: steps.length })}
+          </Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Hide the guide')} onPress={close} hitSlop={12}>
+          <Icon name="close" size={20} color={colors.textSecondary} />
+        </Pressable>
+      </View>
+      <View style={[styles.track, { backgroundColor: colors.cardMuted }]}>
+        <View style={[styles.fill, { backgroundColor: colors.success, width: `${(doneCount / steps.length) * 100}%` }]} />
+      </View>
+      {steps.map((s) => {
+        const done = isDone(s);
+        const highlighted = s === next;
+        return (
+          <Pressable
+            key={s.key}
+            accessibilityRole="button"
+            accessibilityState={{ checked: done }}
+            onPress={() => {
+              track('getting_started', { action: 'step', step: s.key });
+              router.push(s.href);
+            }}
+            android_ripple={{ color: colors.border }}
+            style={[styles.step, { borderTopColor: colors.border }]}>
+            <View style={[styles.stepIcon, { backgroundColor: done ? `${colors.success}22` : `${colors.primary}1A` }]}>
+              <Icon name={done ? 'check' : s.icon} size={18} color={done ? colors.success : colors.primary} />
+            </View>
+            <View style={styles.flex}>
+              <Text variant="bodyStrong" tone={done ? 'muted' : 'default'} style={done && styles.doneText}>
+                {t(s.title)}
+              </Text>
+              {done ? null : (
+                <Text variant="caption" tone="secondary">
+                  {t(s.hint)}
+                </Text>
+              )}
+            </View>
+            {done ? null : <Icon name="chevronRight" size={20} color={highlighted ? colors.primary : colors.textMuted} />}
+          </Pressable>
+        );
+      })}
+      {isEmpty ? (
+        <Pressable accessibilityRole="button" onPress={() => loadSample(db, 'guide')} style={[styles.sample, { borderTopColor: colors.border }]}>
+          <Icon name="sparkles" size={18} color={colors.primary} />
+          <Text variant="caption" tone="primary" style={styles.sampleText}>
+            {t('Or explore first with sample data')}
+          </Text>
+        </Pressable>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.sm,
+  },
+  track: {
+    height: 6,
+    borderRadius: Radius.pill,
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.sm,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: 6,
+    borderRadius: Radius.pill,
+  },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  stepIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneText: {
+    textDecorationLine: 'line-through',
+  },
+  sample: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  sampleText: {
+    fontWeight: '700',
+  },
+});

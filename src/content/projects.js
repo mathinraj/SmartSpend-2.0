@@ -7,6 +7,12 @@ export const PROJECTS = [
     icon: '/projects/touchlock.png',
   },
   {
+    name: 'RepoLens',
+    description: 'AI answers for any GitHub repo, pull request or file, right on the page',
+    url: 'https://repolensio.vercel.app',
+    icon: '/projects/repolens.png',
+  },
+  {
     name: 'Bing it',
     description: 'Smart auto-searcher with human-like typing',
     url: 'https://bingit.vercel.app',
