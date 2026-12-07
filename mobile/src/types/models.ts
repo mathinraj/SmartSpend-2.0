@@ -251,6 +251,10 @@ export interface Settings {
   backupClockStart: string | null;
   /** Android folder (content URI) that "Save to Files" exports go to; chosen once, device-only. */
   backupFolderUri: string | null;
+  /** Save a data backup automatically once a day (to `backupFolderUri`, or the app's storage). Phone-only. */
+  autoBackup: boolean;
+  /** ISO time of the last automatic daily backup. Phone-only. */
+  autoBackupAt: string | null;
   /** SMS import (beta): read bank messages and offer them as transactions. Device-only, like all `sms*` settings. */
   smsImportEnabled: boolean;
   /** Notify when a bank SMS arrives. */

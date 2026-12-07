@@ -9,6 +9,8 @@ import { useTheme } from '@/hooks/use-theme';
 export interface ListRowProps {
   title: string;
   subtitle?: string | null;
+  /** Lines the subtitle may wrap to before it's cut off. */
+  subtitleLines?: number;
   /** Leading visual, e.g. an `Avatar`. */
   leading?: ReactNode;
   /** Trailing content; defaults to a chevron when `onPress` is set. */
@@ -20,7 +22,7 @@ export interface ListRowProps {
   divider?: boolean;
 }
 
-export function ListRow({ title, subtitle, leading, trailing, onPress, showChevron = true, divider }: ListRowProps) {
+export function ListRow({ title, subtitle, subtitleLines = 1, leading, trailing, onPress, showChevron = true, divider }: ListRowProps) {
   const colors = useTheme();
   const content = (
     <View style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
@@ -30,7 +32,7 @@ export function ListRow({ title, subtitle, leading, trailing, onPress, showChevr
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" tone="secondary" numberOfLines={1}>
+          <Text variant="caption" tone="secondary" numberOfLines={subtitleLines}>
             {subtitle}
           </Text>
         ) : null}

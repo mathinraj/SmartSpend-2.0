@@ -28,7 +28,7 @@ export const EXPORT_FORMATS: Record<ExportFormat, { label: string; noun: string;
   csv: { label: tKey('CSV file'), noun: tKey('CSV file'), mimeType: 'text/csv' },
 };
 
-const BACKUP_FOLDER = 'spendtrak-backup';
+export const BACKUP_FOLDER = 'spendtrak-backup';
 /** Opens the folder picker in Downloads. Android doesn't allow picking Downloads itself, only a folder in it. */
 const DOWNLOADS_URI = 'content://com.android.externalstorage.documents/document/primary%3ADownload';
 
@@ -68,7 +68,8 @@ async function createExportFile(db: SQLiteDatabase, format: ExportFormat): Promi
   return file;
 }
 
-function existingFolder(uri: string | null): Directory | null {
+/** The folder at `uri` if it still exists and SpendTrak can still reach it. */
+export function existingFolder(uri: string | null): Directory | null {
   if (!uri) return null;
   try {
     const dir = new Directory(uri);
@@ -101,6 +102,11 @@ async function backupFolder(db: SQLiteDatabase, forcePick: boolean): Promise<Dir
         picked.createDirectory(BACKUP_FOLDER));
   await updateSettings(db, { backupFolderUri: folder.uri });
   return folder;
+}
+
+/** Lets the user pick (or change) the backup folder. Returns null if they cancel. */
+export function chooseBackupFolder(db: SQLiteDatabase): Promise<Directory | null> {
+  return backupFolder(db, true);
 }
 
 async function saveToFolder(db: SQLiteDatabase, file: File, mimeType: string, forcePick = false): Promise<string | null> {
@@ -167,22 +173,41 @@ function describe(summary: ImportSummary): string {
   ].join('\n');
 }
 
+async function importFile(db: SQLiteDatabase, file: File, mode: 'replace' | 'merge', source: 'file' | 'daily') {
+  let data: unknown;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    throw new InvalidBackupError(t('Choose a SpendTrak data backup file (.json).'));
+  }
+  const summary = await importBackup(db, data, mode);
+  track('backup_imported', { mode, source });
+  showDialog(mode === 'replace' ? t('Backup restored') : t('Backup merged'), `${t('Added:')}\n${describe(summary)}`);
+}
+
 async function runImport(db: SQLiteDatabase, mode: 'replace' | 'merge') {
   try {
     const picked = await withLockSuppressed(() => File.pickFileAsync({ mimeTypes: '*/*' }));
     if (picked.canceled) return;
-    let data: unknown;
-    try {
-      data = JSON.parse(await picked.result.text());
-    } catch {
-      throw new InvalidBackupError(t('Choose a SpendTrak data backup file (.json).'));
-    }
-    const summary = await importBackup(db, data, mode);
-    track('backup_imported', { mode });
-    showDialog(mode === 'replace' ? t('Backup restored') : t('Backup merged'), `${t('Added:')}\n${describe(summary)}`);
+    await importFile(db, picked.result, mode, 'file');
   } catch (error) {
     reportError(t('Import failed'), error);
   }
+}
+
+/** Asks how to restore one of the daily backups, then restores it. */
+export function restoreDailyBackupWithPrompt(db: SQLiteDatabase, file: File, label: string) {
+  const run = (mode: 'replace' | 'merge') => importFile(db, file, mode, 'daily').catch((error) => reportError(t('Import failed'), error));
+  showDialog(
+    t('Restore the backup from {date}?', { date: label }),
+    t('Merge adds only records you don’t have now. Replace deletes your current accounts, transactions, planned payments, and splits first.'),
+    [
+      { text: t('Merge'), onPress: () => void run('merge') },
+      { text: t('Replace all'), style: 'destructive', onPress: () => void run('replace') },
+      { text: t('Cancel'), style: 'cancel' },
+    ],
+    { icon: 'history' }
+  );
 }
 
 /** Asks how to import, then lets the user pick a data backup (.json) from this app or the web app. */

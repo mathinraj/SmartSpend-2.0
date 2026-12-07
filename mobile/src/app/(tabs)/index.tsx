@@ -1,11 +1,12 @@
+import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Fragment, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Fragment, useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { BudgetRow } from '@/components/budget-row';
 import { CurrencyChip } from '@/components/currency-chip';
 import { GettingStarted } from '@/components/getting-started';
-import { HomeCustomizer } from '@/components/home-customizer';
+import { HomeEditBar, HomeSectionsEditor, TopCardEditor } from '@/components/home-customizer';
 import { PeekButton } from '@/components/peek-button';
 import { PlannedRow } from '@/components/planned-row';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -36,7 +37,7 @@ import { useT } from '@/i18n';
 import { isCreditCard, totalBalance } from '@/lib/accounts';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
 import { formatCurrency, formatMonth, greeting, monthRange } from '@/lib/format';
-import { homeOrder, homeSectionVisible, openHomeCustomizer, useHomeCustomizerOpen } from '@/lib/home-customizer';
+import { closeHomeCustomizer, homeOrder, homeSectionVisible, openHomeCustomizer, useHomeCustomizerOpen } from '@/lib/home-customizer';
 import { showCurrencyChip } from '@/lib/onboarding';
 import { daysUntil } from '@/lib/planned';
 import { useUpdateState } from '@/lib/updates';
@@ -85,6 +86,20 @@ export default function HomeScreen() {
   const hasAccounts = (accounts?.length ?? 0) > 0;
   const showSplit = settings?.showSplitOnHome ?? true;
   const customizing = useHomeCustomizerOpen();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  // Customizing starts from the top card, so its options are the first thing in view.
+  useEffect(() => {
+    if (!customizing) return;
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeHomeCustomizer();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [customizing]);
+  // Leaving Home (another tab, Settings) ends customizing.
+  useFocusEffect(useCallback(() => closeHomeCustomizer, []));
   const activePlanned = planned?.filter((p) => p.enabled) ?? [];
   const duePlanned = activePlanned.filter((p) => daysUntil(p.nextDate) <= 3);
   const overdueCount = activePlanned.filter((p) => daysUntil(p.nextDate) < 0).length;
@@ -166,6 +181,7 @@ export default function HomeScreen() {
   return (
     <View style={styles.root} collapsable={false}>
       <Screen
+        scrollRef={scrollRef}
         title={settings?.profileName ?? t('Welcome')}
         subtitle={greeting()}
         hasFab
@@ -219,8 +235,9 @@ export default function HomeScreen() {
             </View>
           ) : null}
         </Pressable>
+        {customizing && settings ? <TopCardEditor settings={settings} /> : null}
 
-        {settings?.smsImportEnabled && smsPending ? (
+        {settings?.smsImportEnabled && smsPending && !customizing ? (
           <Card flush>
             <ListRow
               leading={<Icon name="sms" color={colors.primary} />}
@@ -231,9 +248,9 @@ export default function HomeScreen() {
           </Card>
         ) : null}
 
-        {showGuide && settings ? <GettingStarted settings={settings} isEmpty={isEmpty} /> : null}
+        {showGuide && settings && !customizing ? <GettingStarted settings={settings} isEmpty={isEmpty} /> : null}
 
-        {isEmpty && !showGuide ? (
+        {isEmpty && !showGuide && !customizing ? (
           <EmptyState
             emoji="🪙"
             title={t('Start tracking')}
@@ -252,9 +269,13 @@ export default function HomeScreen() {
           />
         ) : null}
 
-        {homeOrder(settings).map((section) => (homeSectionVisible(settings, section) ? sections[section] : null))}
+        {customizing && settings ? (
+          <HomeSectionsEditor settings={settings} sections={sections} />
+        ) : (
+          homeOrder(settings).map((section) => (homeSectionVisible(settings, section) ? sections[section] : null))
+        )}
 
-        {isEmpty ? null : (
+        {isEmpty || customizing ? null : (
           <Pressable
             accessibilityRole="button"
             onPress={openHomeCustomizer}
@@ -267,8 +288,7 @@ export default function HomeScreen() {
           </Pressable>
         )}
       </Screen>
-      <Fab accessibilityLabel={t('Add transaction')} onPress={addTransaction} />
-      {customizing && settings ? <HomeCustomizer settings={settings} /> : null}
+      {customizing ? <HomeEditBar /> : <Fab accessibilityLabel={t('Add transaction')} onPress={addTransaction} />}
     </View>
   );
 }

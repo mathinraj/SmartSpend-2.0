@@ -1,5 +1,23 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeInDown,
+  interpolate,
+  interpolateColor,
+  scrollTo,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -73,40 +91,65 @@ const SLIDES: Slide[] = [
   },
 ];
 
+/** The backdrop colour while the intro page shows. */
+const INTRO_COLOR = '#6C5CE7';
+
 export interface FeatureTourProps {
-  /** Label of the button on the last page, e.g. "Start tracking". */
+  /** Label of the button on the last page, e.g. "Get started". */
   doneLabel: string;
   onDone: () => void;
-  /** Shown above the pages, e.g. onboarding's progress bar. */
-  header?: ReactNode;
+  /** A page shown before the features, e.g. onboarding's welcome. */
+  intro?: ReactNode;
   /** Where the tour was opened, for analytics. */
   from: 'onboarding' | 'settings';
 }
 
-/** Swipeable pages that introduce SpendTrak's main features. */
-export function FeatureTour({ doneLabel, onDone, header, from }: FeatureTourProps) {
-  const colors = useTheme();
+/** Swipeable, animated pages that introduce SpendTrak's main features. */
+export function FeatureTour({ doneLabel, onDone, intro, from }: FeatureTourProps) {
   const t = useT();
   const { width } = useWindowDimensions();
-  const scroll = useRef<ScrollViewInstance>(null);
+  const scroll = useAnimatedRef<Animated.ScrollView>();
+  const scrollX = useSharedValue(0);
   const [page, setPage] = useState(0);
   const slides = SLIDES.filter((s) => s.key !== 'sms' || smsImportAvailable);
-  const last = page === slides.length - 1;
+  const keys = [...(intro ? ['welcome'] : []), ...slides.map((s) => s.key)];
+  const backdrop = [...(intro ? [INTRO_COLOR] : []), ...slides.map((s) => s.color)];
+  const last = page === keys.length - 1;
+
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollX.value = e.contentOffset.x;
+  });
+  useAnimatedReaction(
+    () => Math.round(scrollX.value / width),
+    (current, previous) => {
+      if (current !== previous) scheduleOnRN(setPage, current);
+    }
+  );
 
   function goTo(index: number) {
-    scroll.current?.scrollTo({ x: index * width, animated: true });
-    setPage(index);
+    scheduleOnUI(() => {
+      scrollTo(scroll, index * width, 0, true);
+    });
   }
 
   function finish(skipped: boolean) {
-    track('feature_tour', { from, page: slides[page].key, skipped });
     onDone();
+    track('feature_tour', { from, page: keys[page], skipped });
   }
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      scrollX.value,
+      backdrop.map((_, i) => i * width),
+      backdrop
+    ),
+  }));
 
   return (
     <View style={styles.root}>
+      <Animated.View pointerEvents="none" style={[styles.blob, styles.blobTop, backdropStyle]} />
+      <Animated.View pointerEvents="none" style={[styles.blob, styles.blobBottom, backdropStyle]} />
       <View style={styles.top}>
-        <View style={styles.flex}>{header}</View>
         {last ? null : (
           <Pressable accessibilityRole="button" onPress={() => finish(true)} hitSlop={12}>
             <Text variant="bodyStrong" tone="secondary">
@@ -115,56 +158,164 @@ export function FeatureTour({ doneLabel, onDone, header, from }: FeatureTourProp
           </Pressable>
         )}
       </View>
-      <ScrollView
+      <Animated.ScrollView
         ref={scroll}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         style={styles.flex}>
-        {slides.map((s) => (
-          <ScrollView key={s.key} style={{ width }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
-            <View style={[styles.iconWrap, { backgroundColor: `${s.color}1F` }]}>
-              <View style={[styles.iconInner, { backgroundColor: s.color }]}>
-                <Icon name={s.icon} size={40} color="#FFFFFF" />
-              </View>
-            </View>
-            <Text variant="title" style={styles.center}>
-              {t(s.title)}
-            </Text>
-            <Text tone="secondary" style={[styles.center, styles.text]}>
-              {t(s.text)}
-            </Text>
-            <View style={[styles.points, { backgroundColor: colors.card, boxShadow: colors.shadow }]}>
-              {s.points.map((p) => (
-                <View key={p} style={styles.point}>
-                  <View style={[styles.check, { backgroundColor: `${s.color}1F` }]}>
-                    <Icon name="check" size={14} color={s.color === '#2D3436' ? colors.text : s.color} />
-                  </View>
-                  <Text style={styles.flex}>{t(p)}</Text>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
+        {intro ? (
+          <Page index={0} width={width} scrollX={scrollX}>
+            {intro}
+          </Page>
+        ) : null}
+        {slides.map((s, i) => (
+          <TourSlide key={s.key} slide={s} index={i + (intro ? 1 : 0)} width={width} scrollX={scrollX} />
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
       <View style={styles.bottom}>
-        <View style={styles.dots} accessible accessibilityLabel={t('Page {page} of {total}', { page: page + 1, total: slides.length })}>
-          {slides.map((s, i) => (
-            <Pressable key={s.key} onPress={() => goTo(i)} hitSlop={6}>
-              <View style={[styles.dot, { backgroundColor: i === page ? colors.primary : colors.border }, i === page && styles.dotActive]} />
+        <View style={styles.dots} accessible accessibilityLabel={t('Page {page} of {total}', { page: page + 1, total: keys.length })}>
+          {keys.map((key, i) => (
+            <Pressable key={key} onPress={() => goTo(i)} hitSlop={6}>
+              <Dot index={i} width={width} scrollX={scrollX} />
             </Pressable>
           ))}
         </View>
-        <Button label={last ? doneLabel : t('Next')} icon={last ? 'check' : 'arrowForward'} onPress={() => (last ? finish(false) : goTo(page + 1))} />
+        <Button
+          label={last ? doneLabel : t('Next')}
+          icon={last ? 'check' : 'arrowForward'}
+          onPress={() => (last ? finish(false) : goTo(page + 1))}
+        />
       </View>
     </View>
   );
 }
 
+interface PageProps {
+  index: number;
+  width: number;
+  scrollX: SharedValue<number>;
+}
+
+/** How far page `index` is from the centre: -1 one page to the left, 0 centred, 1 one page to the right. */
+function pageOffset(scrollX: number, index: number, width: number) {
+  'worklet';
+  return (scrollX - index * width) / width;
+}
+
+/**
+ * Part of a page that slides sideways at its own `speed` (a fraction of the page width) and fades as the
+ * page is swiped, so each page settles in layers.
+ */
+function Layer({ index, width, scrollX, speed, delay, style, children }: PageProps & { speed: number; delay: number; style?: object; children: ReactNode }) {
+  const animated = useAnimatedStyle(() => {
+    const p = pageOffset(scrollX.value, index, width);
+    return {
+      opacity: interpolate(p, [-0.7, 0, 0.7], [0, 1, 0], 'clamp'),
+      transform: [{ translateX: interpolate(p, [-1, 0, 1], [-width * speed, 0, width * speed], 'clamp') }],
+    };
+  });
+  return (
+    <Animated.View entering={FadeInDown.delay(delay).duration(500)} style={[style, animated]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+function Page({ index, width, scrollX, children }: PageProps & { children: ReactNode }) {
+  return (
+    <ScrollView style={{ width }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
+      <Layer index={index} width={width} scrollX={scrollX} speed={0.35} delay={0} style={styles.pageInner}>
+        {children}
+      </Layer>
+    </ScrollView>
+  );
+}
+
+function TourSlide({ slide, index, width, scrollX }: PageProps & { slide: Slide }) {
+  const colors = useTheme();
+  const t = useT();
+  const reduceMotion = useReducedMotion();
+  const bob = useSharedValue(0);
+  const layer = { index, width, scrollX };
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    bob.value = withRepeat(
+      withSequence(withTiming(-6, { duration: 1400, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 1400, easing: Easing.inOut(Easing.sin) })),
+      -1
+    );
+  }, [bob, reduceMotion]);
+
+  // The icon spins and grows into place as its page arrives, inside a ring that shrinks onto it.
+  const iconStyle = useAnimatedStyle(() => {
+    const p = pageOffset(scrollX.value, index, width);
+    return {
+      opacity: interpolate(p, [-0.8, 0, 0.8], [0, 1, 0], 'clamp'),
+      transform: [
+        { translateY: bob.value },
+        { scale: interpolate(p, [-1, 0, 1], [0.3, 1, 0.3], 'clamp') },
+        { rotate: `${interpolate(p, [-1, 0, 1], [-35, 0, 35], 'clamp')}deg` },
+      ],
+    };
+  });
+  const ringStyle = useAnimatedStyle(() => {
+    const p = pageOffset(scrollX.value, index, width);
+    return {
+      opacity: interpolate(p, [-1, 0, 1], [0, 1, 0], 'clamp'),
+      transform: [{ scale: interpolate(p, [-1, 0, 1], [1.6, 1, 1.6], 'clamp') }],
+    };
+  });
+
+  return (
+    <ScrollView style={{ width }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
+      <Animated.View entering={FadeInDown.duration(500)} style={[styles.iconWrap, { backgroundColor: `${slide.color}1F` }, ringStyle]}>
+        <Animated.View style={[styles.iconInner, { backgroundColor: slide.color, boxShadow: `0 10px 24px ${slide.color}55` }, iconStyle]}>
+          <Icon name={slide.icon} size={40} color="#FFFFFF" />
+        </Animated.View>
+      </Animated.View>
+      <Layer {...layer} speed={0.25} delay={120}>
+        <Text variant="title" style={styles.center}>
+          {t(slide.title)}
+        </Text>
+      </Layer>
+      <Layer {...layer} speed={0.45} delay={200}>
+        <Text tone="secondary" style={[styles.center, styles.text]}>
+          {t(slide.text)}
+        </Text>
+      </Layer>
+      <View style={[styles.points, { backgroundColor: colors.card, boxShadow: colors.shadow }]}>
+        {slide.points.map((p, i) => (
+          <Layer key={p} {...layer} speed={0.6 + i * 0.2} delay={280 + i * 80} style={styles.point}>
+            <View style={[styles.check, { backgroundColor: `${slide.color}1F` }]}>
+              <Icon name="check" size={14} color={slide.color === '#2D3436' ? colors.text : slide.color} />
+            </View>
+            <Text style={styles.flex}>{t(p)}</Text>
+          </Layer>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+function Dot({ index, width, scrollX }: PageProps) {
+  const colors = useTheme();
+  const style = useAnimatedStyle(() => {
+    const distance = Math.min(Math.abs(pageOffset(scrollX.value, index, width)), 1);
+    return {
+      width: interpolate(distance, [0, 1], [22, 8]),
+      backgroundColor: interpolateColor(distance, [0, 1], [colors.primary, colors.textMuted]),
+    };
+  });
+  return <Animated.View style={[styles.dot, style]} />;
+}
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    overflow: 'hidden',
   },
   flex: {
     flex: 1,
@@ -172,10 +323,26 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
   },
+  // Two soft circles of the current page's colour behind everything.
+  blob: {
+    position: 'absolute',
+    width: 420,
+    height: 420,
+    borderRadius: 210,
+    opacity: 0.1,
+  },
+  blobTop: {
+    top: -220,
+    right: -160,
+  },
+  blobBottom: {
+    bottom: -260,
+    left: -200,
+  },
   top: {
     flexDirection: 'row',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
     minHeight: 44,
@@ -188,10 +355,14 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xl,
     gap: Spacing.md,
   },
+  pageInner: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
   iconWrap: {
-    width: 128,
-    height: 128,
-    borderRadius: 64,
+    width: 136,
+    height: 136,
+    borderRadius: 68,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.lg,
@@ -238,11 +409,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   dot: {
-    width: 8,
     height: 8,
     borderRadius: 4,
-  },
-  dotActive: {
-    width: 22,
   },
 });

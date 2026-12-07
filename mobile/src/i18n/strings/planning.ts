@@ -146,12 +146,7 @@ const planning: StringTable = {
     'Your {month} in SpendTrak': 'SpendTrak में आपका {month}',
 
     // Onboarding
-    'Track every expense': 'हर खर्च का हिसाब रखें',
-    'Expenses, income, and transfers across all your accounts.': 'आपके सभी खातों के खर्च, आय और ट्रांसफ़र।',
-    'See where it goes': 'देखें पैसा कहाँ जाता है',
-    'Category breakdowns and monthly summaries.': 'श्रेणी के हिसाब से ब्योरा और महीने का सारांश।',
     'Private by design': 'पूरी तरह निजी',
-    'No sign-up. Your money data stays on this phone.': 'कोई साइन-अप नहीं। आपका पैसों का डेटा इसी फ़ोन पर रहता है।',
     'The simple way to track spending and take control of your money.':
       'खर्च का हिसाब रखने और अपने पैसों पर नियंत्रण पाने का आसान तरीका।',
     'Get started': 'शुरू करें',
@@ -335,12 +330,7 @@ const planning: StringTable = {
     'Your {month} in SpendTrak': 'SpendTrak-இல் உங்கள் {month}',
 
     // Onboarding
-    'Track every expense': 'ஒவ்வொரு செலவையும் கண்காணியுங்கள்',
-    'Expenses, income, and transfers across all your accounts.': 'உங்கள் எல்லாக் கணக்குகளிலும் செலவுகள், வருமானம், பரிமாற்றங்கள்.',
-    'See where it goes': 'பணம் எங்கே போகிறது என்று பாருங்கள்',
-    'Category breakdowns and monthly summaries.': 'வகை வாரியான விவரங்களும் மாதச் சுருக்கங்களும்.',
     'Private by design': 'முழுக்கத் தனிப்பட்டது',
-    'No sign-up. Your money data stays on this phone.': 'பதிவு தேவையில்லை. உங்கள் பணத் தரவு இந்த போனிலேயே இருக்கும்.',
     'The simple way to track spending and take control of your money.':
       'செலவைக் கண்காணித்து உங்கள் பணத்தைக் கட்டுப்படுத்த எளிய வழி.',
     'Get started': 'தொடங்குங்கள்',

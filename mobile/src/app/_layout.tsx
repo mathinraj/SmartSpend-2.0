@@ -12,6 +12,7 @@ import { LockGate } from '@/components/lock-gate';
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/db';
 import { useAppAnalytics } from '@/hooks/use-app-analytics';
 import { useBudgetAlerts } from '@/hooks/use-budget-alerts';
+import { useDailyBackup } from '@/hooks/use-daily-backup';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useMonthlySummary } from '@/hooks/use-monthly-summary';
 import { useDriveSync } from '@/hooks/use-drive-sync';
@@ -79,6 +80,7 @@ function AppStack({ settings }: { settings: Settings }) {
   useMonthlySummary();
   useWidgetSync();
   useDriveSync();
+  useDailyBackup();
   useUpdateCheck();
   useSmsImport(settings);
   useAppAnalytics(settings);
@@ -114,7 +116,7 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="feedback" options={{ title: t('Send feedback'), presentation: 'modal' }} />
           <Stack.Screen name="more-apps" options={{ title: t('More apps') }} />
           <Stack.Screen name="tour" options={{ title: t('App tour') }} />
-          <Stack.Screen name="export" options={{ title: t('Export'), presentation: 'modal' }} />
+          <Stack.Screen name="backup" options={{ title: t('Backup & restore') }} />
           <Stack.Screen name="drive" options={{ title: t('Google Drive sync') }} />
           <Stack.Screen name="drive-restore" options={{ title: t('Restore an earlier version'), presentation: 'modal' }} />
           <Stack.Screen name="categories/index" options={{ title: t('Categories') }} />

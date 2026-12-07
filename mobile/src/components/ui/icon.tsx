@@ -75,6 +75,7 @@ const ICONS = {
   more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
   science: { ios: 'flask', android: 'science', web: 'science' },
   target: { ios: 'target', android: 'track_changes', web: 'track_changes' },
+  backup: { ios: 'clock.arrow.circlepath', android: 'settings_backup_restore', web: 'settings_backup_restore' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IconName = keyof typeof ICONS;

@@ -21,7 +21,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { LANGUAGES, t, tKey, useT } from '@/i18n';
-import { exportWithPrompt, importBackupWithPrompt } from '@/lib/backup-actions';
+import { exportWithPrompt } from '@/lib/backup-actions';
 import { showDialog } from '@/lib/dialog';
 import { disconnectDrive, useSyncStatus } from '@/lib/drive-sync';
 import { addDays, formatShortDate, toDateKey } from '@/lib/format';
@@ -234,17 +234,10 @@ export default function SettingsScreen() {
         />
         <ListRow
           divider
-          leading={<Icon name="upload" color={colors.primary} />}
-          title={t('Export')}
-          subtitle={`${t('Data backup, Excel, PDF, or CSV')} · ${lastBackupText(settings?.lastBackupAt ?? null)}`}
-          onPress={() => router.push('/export')}
-        />
-        <ListRow
-          divider
-          leading={<Icon name="download" color={colors.primary} />}
-          title={t('Import')}
-          subtitle={t('Restore from a data backup (.json) file')}
-          onPress={() => importBackupWithPrompt(db)}
+          leading={<Icon name="backup" color={colors.primary} />}
+          title={t('Backup & restore')}
+          subtitle={`${settings?.autoBackup === false ? t('Daily backup off') : t('Daily backup on')} · ${lastBackupText(settings?.lastBackupAt ?? null)}`}
+          onPress={() => router.push('/backup')}
         />
       </Card>
 
@@ -338,13 +331,6 @@ export default function SettingsScreen() {
         />
         <ListRow
           divider
-          leading={<Icon name="sparkles" color={colors.primary} />}
-          title={t('App tour')}
-          subtitle={t('A quick look at what SpendTrak can do')}
-          onPress={() => router.push('/tour')}
-        />
-        <ListRow
-          divider
           leading={<Icon name="apps" color={colors.primary} />}
           title={t('More apps')}
           subtitle={t('Other free, privacy-first tools')}
@@ -353,6 +339,8 @@ export default function SettingsScreen() {
       </Card>
       <View style={styles.footerLinks}>
         <FooterLink label={t('Privacy policy')} onPress={() => void Linking.openURL(PRIVACY_URL)} />
+        <Text variant="caption" tone="muted">·</Text>
+        <FooterLink label={t('App tour')} onPress={() => router.push('/tour')} />
         <Text variant="caption" tone="muted">·</Text>
         <FooterLink label={t('Use on the web')} onPress={confirmOpenWeb} />
         {PLAY_BUILD ? null : (

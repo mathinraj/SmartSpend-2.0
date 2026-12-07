@@ -1,13 +1,13 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { DraggableList, moveKey } from '@/components/ui/draggable-list';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
-import { Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
 import { tKey, useT } from '@/i18n';
@@ -23,15 +23,48 @@ const SECTION_TEXT: Record<HomeSection, { title: string; subtitle: string }> = {
   recent: { title: tKey('Recent transactions'), subtitle: tKey('Your last 5 transactions') },
 };
 
-/**
- * Home's layout options in a half-height sheet over Home, so each change shows behind it straight away.
- * Render it only while open: it reads the saved order when it opens.
- */
-export function HomeCustomizer({ settings }: { settings: Settings }) {
+/** The top card's options, shown right under it while Home is being customized. */
+export function TopCardEditor({ settings }: { settings: Settings }) {
   const db = useSQLiteContext();
   const colors = useTheme();
   const t = useT();
-  const insets = useSafeAreaInsets();
+  return (
+    <Animated.View entering={FadeInDown.duration(250)} style={[styles.frame, styles.panel, { borderColor: colors.primary, backgroundColor: colors.card }]}>
+      <Text variant="label" tone="secondary">
+        {t('Top card shows')}
+      </Text>
+      <SegmentedControl
+        options={[
+          { value: 'expenses', label: t('Month’s spending') },
+          { value: 'balance', label: t('Total balance') },
+        ]}
+        value={settings.homeView}
+        onChange={(homeView) => updateSettings(db, { homeView })}
+      />
+      <View style={styles.panelSwitch}>
+        <SwitchRow
+          title={t('Income and spending stats')}
+          subtitle={
+            settings.homeView === 'balance'
+              ? t('This month’s income and expenses under the balance')
+              : t('This month’s income and your total balance under the spending')
+          }
+          value={settings.showBalanceStats}
+          onValueChange={(showBalanceStats) => updateSettings(db, { showBalanceStats })}
+        />
+      </View>
+    </Animated.View>
+  );
+}
+
+/**
+ * Home's sections as they look, each in a frame with a ≡ handle to drag it and a switch to hide it.
+ * Mount it when customizing starts: it reads the saved order once and then keeps its own.
+ */
+export function HomeSectionsEditor({ settings, sections }: { settings: Settings; sections: Record<HomeSection, ReactNode> }) {
+  const db = useSQLiteContext();
+  const colors = useTheme();
+  const t = useT();
   const [order, setOrder] = useState(() => homeOrder(settings));
 
   function setVisible(section: HomeSection, visible: boolean) {
@@ -51,140 +84,157 @@ export function HomeCustomizer({ settings }: { settings: Settings }) {
   }
 
   return (
-    <Modal transparent visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={closeHomeCustomizer}>
-      <View style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={closeHomeCustomizer} accessibilityLabel={t('Close')} />
-        <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + Spacing.md }]}>
-          <View style={[styles.grab, { backgroundColor: colors.border }]} />
-          <View style={styles.header}>
-            <Text variant="heading" style={styles.flex}>
-              {t('Customize home')}
-            </Text>
-            <Pressable accessibilityRole="button" onPress={closeHomeCustomizer} hitSlop={12}>
-              <Text variant="bodyStrong" tone="primary">
-                {t('Done')}
+    <DraggableList
+      flush
+      items={order}
+      keyOf={(s) => s}
+      labelOf={(s) => t(SECTION_TEXT[s].title)}
+      onReorder={reorder}
+      renderItem={(section, _i, handle) => {
+        const visible = homeSectionVisible(settings, section);
+        const content = sections[section];
+        return (
+          <View style={[styles.frame, styles.sectionFrame, { borderColor: visible ? colors.primary : colors.border }]}>
+            <View style={styles.bar}>
+              {handle}
+              <Text variant="label" tone={visible ? 'primary' : 'secondary'} style={styles.flex} numberOfLines={1}>
+                {t(SECTION_TEXT[section].title)}
               </Text>
-            </Pressable>
+              <Switch
+                accessibilityLabel={t('Show {section} on Home', { section: t(SECTION_TEXT[section].title) })}
+                value={visible}
+                onValueChange={(value) => setVisible(section, value)}
+                trackColor={{ false: colors.border, true: `${colors.primary}88` }}
+                thumbColor={visible ? colors.primary : colors.card}
+              />
+            </View>
+            {!visible ? (
+              <Text variant="caption" tone="muted" style={styles.note}>
+                {t('Hidden from Home')}
+              </Text>
+            ) : content ? (
+              // Shown as it looks on Home, but taps go to the frame's controls, not into the section.
+              <View pointerEvents="none" style={styles.preview}>
+                {content}
+              </View>
+            ) : (
+              <Text variant="caption" tone="muted" style={styles.note}>
+                {t('{what}. Nothing to show yet, so Home skips it for now.', { what: t(SECTION_TEXT[section].subtitle) })}
+              </Text>
+            )}
+            {section === 'shortcuts' && visible ? (
+              <View style={[styles.subRow, { borderTopColor: colors.border }]}>
+                <SwitchRow
+                  title={t('Split money card')}
+                  subtitle={t('Who owes whom, next to Planned')}
+                  value={settings.showSplitOnHome}
+                  onValueChange={(showSplitOnHome) => updateSettings(db, { showSplitOnHome })}
+                />
+              </View>
+            ) : null}
           </View>
-          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            <Text variant="label" tone="secondary">
-              {t('Top card shows')}
-            </Text>
-            <SegmentedControl
-              options={[
-                { value: 'expenses', label: t('Month’s spending') },
-                { value: 'balance', label: t('Total balance') },
-              ]}
-              value={settings.homeView}
-              onChange={(homeView) => updateSettings(db, { homeView })}
-            />
-            <View style={[styles.group, { borderColor: colors.border }]}>
-              <SwitchRow
-                title={t('Income and spending stats')}
-                subtitle={
-                  settings.homeView === 'balance'
-                    ? t('This month’s income and expenses under the balance')
-                    : t('This month’s income and your total balance under the spending')
-                }
-                value={settings.showBalanceStats}
-                onValueChange={(showBalanceStats) => updateSettings(db, { showBalanceStats })}
-              />
-            </View>
+        );
+      }}
+    />
+  );
+}
 
-            <Text variant="label" tone="secondary" style={styles.sectionsLabel}>
-              {t('Sections · hold ≡ to reorder')}
-            </Text>
-            <View style={[styles.group, { borderColor: colors.border }]}>
-              <DraggableList
-                flush
-                items={order}
-                keyOf={(s) => s}
-                labelOf={(s) => t(SECTION_TEXT[s].title)}
-                onReorder={reorder}
-                renderItem={(section, i, handle) => (
-                  <View style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
-                    <SwitchRow
-                      leading={handle}
-                      title={t(SECTION_TEXT[section].title)}
-                      subtitle={t(SECTION_TEXT[section].subtitle)}
-                      value={homeSectionVisible(settings, section)}
-                      onValueChange={(visible) => setVisible(section, visible)}
-                    />
-                    {section === 'shortcuts' && homeSectionVisible(settings, 'shortcuts') ? (
-                      <View style={styles.subRow}>
-                        <SwitchRow
-                          divider
-                          title={t('Split money card')}
-                          subtitle={t('Who owes whom, next to Planned')}
-                          value={settings.showSplitOnHome}
-                          onValueChange={(showSplitOnHome) => updateSettings(db, { showSplitOnHome })}
-                        />
-                      </View>
-                    ) : null}
-                  </View>
-                )}
-              />
-            </View>
-            <Text variant="caption" tone="secondary">
-              {t('Changes are saved as you make them.')}
-            </Text>
-          </ScrollView>
-        </View>
+/** Floats over the tab bar while Home is being customized, in place of the + button. */
+export function HomeEditBar() {
+  const colors = useTheme();
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const side = Math.max(0, (width - MaxContentWidth) / 2) + Spacing.lg;
+  return (
+    <Animated.View
+      entering={FadeInDown.duration(250)}
+      exiting={FadeOutDown.duration(200)}
+      style={[styles.editBar, { left: side, right: side, backgroundColor: colors.primary }]}>
+      <View style={styles.flex}>
+        <Text variant="bodyStrong" tone="onPrimary">
+          {t('Customizing Home')}
+        </Text>
+        <Text variant="caption" tone="onPrimary" style={styles.dim}>
+          {t('Hold ≡ to move a section. Changes save as you go.')}
+        </Text>
       </View>
-    </Modal>
+      <Pressable
+        accessibilityRole="button"
+        onPress={closeHomeCustomizer}
+        hitSlop={8}
+        style={({ pressed }) => [styles.done, { backgroundColor: colors.onPrimary }, pressed && styles.pressed]}>
+        <Text variant="bodyStrong" style={{ color: colors.primary }}>
+          {t('Done')}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(20, 16, 60, 0.08)',
-  },
-  sheet: {
-    maxHeight: '62%',
-    borderTopLeftRadius: Radius.xl,
-    borderTopRightRadius: Radius.xl,
-    borderCurve: 'continuous',
-    paddingTop: Spacing.sm,
-    boxShadow: '0 -10px 32px rgba(0, 0, 0, 0.18)',
-  },
-  grab: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: Spacing.sm,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
   flex: {
     flex: 1,
   },
-  content: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
-    gap: Spacing.sm,
-  },
-  // Lines the Split money switch up under its section's title, past the ≡ handle (36) and the row gap.
-  subRow: {
-    paddingLeft: 36 + Spacing.md,
-  },
-  sectionsLabel: {
-    marginTop: Spacing.md,
-  },
-  group: {
-    borderWidth: StyleSheet.hairlineWidth,
+  frame: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
     borderRadius: Radius.lg,
     borderCurve: 'continuous',
-    overflow: 'hidden',
-    marginTop: Spacing.xs,
+  },
+  panel: {
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  // SwitchRow brings its own padding; pull it out to the panel's edges.
+  panelSwitch: {
+    marginHorizontal: -Spacing.md,
+    marginBottom: -Spacing.md,
+  },
+  sectionFrame: {
+    paddingHorizontal: Spacing.sm,
+    paddingBottom: Spacing.sm,
+    marginBottom: Spacing.lg,
+  },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  preview: {
+    gap: Spacing.md,
+  },
+  note: {
+    paddingHorizontal: Spacing.sm,
+    paddingBottom: Spacing.xs,
+  },
+  subRow: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: Spacing.sm,
+    marginHorizontal: -Spacing.sm,
+    marginBottom: -Spacing.sm,
+  },
+  editBar: {
+    position: 'absolute',
+    bottom: BottomTabInset + Spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.md,
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.md,
+    borderRadius: Radius.lg,
+    borderCurve: 'continuous',
+    boxShadow: '0 8px 24px rgba(108, 92, 231, 0.35)',
+  },
+  dim: {
+    opacity: 0.85,
+  },
+  done: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.pill,
+  },
+  pressed: {
+    opacity: 0.7,
   },
 });

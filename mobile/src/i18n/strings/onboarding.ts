@@ -5,7 +5,6 @@ const onboarding: StringTable = {
   hi: {
     // Tour
     'App tour': 'ऐप टूर',
-    'A quick look at what SpendTrak can do': 'SpendTrak क्या-क्या कर सकता है, एक झलक',
     'Log money in seconds': 'सेकंडों में हिसाब दर्ज करें',
     'Tap + to add an expense, income or transfer, with a category, note and date.': 'श्रेणी, नोट और तारीख के साथ खर्च, आय या ट्रांसफ़र जोड़ने के लिए + दबाएँ।',
     'Add from your home screen with widgets': 'विजेट से होम स्क्रीन से ही जोड़ें',
@@ -52,7 +51,6 @@ const onboarding: StringTable = {
     'Or explore first with sample data': 'या पहले सैंपल डेटा से आज़माएँ',
 
     // Currency and language
-    'Your currency': 'आपकी मुद्रा',
     'Currency: {name}. Change': 'मुद्रा: {name}। बदलें',
     'More languages coming soon': 'और भाषाएँ जल्द आ रही हैं',
     'Tell us which language you’d like next': 'हमें बताएँ कि आगे आप कौन-सी भाषा चाहते हैं',
@@ -63,7 +61,6 @@ const onboarding: StringTable = {
   ta: {
     // Tour
     'App tour': 'ஆப் சுற்றுலா',
-    'A quick look at what SpendTrak can do': 'SpendTrak என்னென்ன செய்யும் என ஒரு பார்வை',
     'Log money in seconds': 'நொடிகளில் பதிவு செய்யுங்கள்',
     'Tap + to add an expense, income or transfer, with a category, note and date.': 'வகை, குறிப்பு, தேதியுடன் செலவு, வருமானம் அல்லது பரிமாற்றத்தைச் சேர்க்க + ஐத் தட்டுங்கள்.',
     'Add from your home screen with widgets': 'விட்ஜெட்கள் மூலம் ஹோம் ஸ்கிரீனிலிருந்தே சேர்க்கலாம்',
@@ -110,7 +107,6 @@ const onboarding: StringTable = {
     'Or explore first with sample data': 'அல்லது முதலில் மாதிரித் தரவுடன் பாருங்கள்',
 
     // Currency and language
-    'Your currency': 'உங்கள் நாணயம்',
     'Currency: {name}. Change': 'நாணயம்: {name}. மாற்று',
     'More languages coming soon': 'மேலும் மொழிகள் விரைவில்',
     'Tell us which language you’d like next': 'அடுத்து எந்த மொழி வேண்டும் எனச் சொல்லுங்கள்',

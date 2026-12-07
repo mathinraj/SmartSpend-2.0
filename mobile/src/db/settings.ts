@@ -53,6 +53,8 @@ const DEFAULT_SETTINGS: Settings = {
   lastBackupAt: null,
   backupClockStart: null,
   backupFolderUri: null,
+  autoBackup: true,
+  autoBackupAt: null,
   smsImportEnabled: false,
   smsNotify: true,
   smsAutoAdd: false,

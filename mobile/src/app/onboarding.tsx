@@ -1,15 +1,13 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarPicker } from '@/components/avatar-picker';
 import { CurrencyChip, CurrencyPickerModal } from '@/components/currency-chip';
 import { FeatureTour } from '@/components/feature-tour';
 import { Chip } from '@/components/ui/chip';
-import { Icon, type IconName } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -17,38 +15,31 @@ import { defaultCurrency } from '@/constants/currencies';
 import { Radius, Spacing, contentWidth } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
-import { LANGUAGES, currentLanguage, tKey, useT } from '@/i18n';
+import { LANGUAGES, currentLanguage, useT } from '@/i18n';
 import { AnalyticsChoice } from '@/components/analytics-choice';
 import { analyticsAvailable, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
 import { deleteProfilePhoto, pickProfilePhoto } from '@/lib/profile-photo';
 
-type Step = 'welcome' | 'name' | 'avatar' | 'tour';
+type Step = 'tour' | 'name' | 'avatar';
 type AvatarChoice = 'avatar' | 'photo' | null;
 
 /** The Ribbon S on its own (transparent), the same image the launch animation ends on. */
 const MARK = require('@/assets/images/splash-icon.png');
 
-const PREVIOUS: Record<Step, Step | null> = { welcome: null, name: 'welcome', avatar: 'name', tour: 'avatar' };
-
-const FEATURES: { icon: IconName; color: string; title: string; text: string }[] = [
-  { icon: 'receipt', color: '#6C5CE7', title: tKey('Track every expense'), text: tKey('Expenses, income, and transfers across all your accounts.') },
-  { icon: 'chart', color: '#00B894', title: tKey('See where it goes'), text: tKey('Category breakdowns and monthly summaries.') },
-  { icon: 'lock', color: '#0984E3', title: tKey('Private by design'), text: tKey('No sign-up. Your money data stays on this phone.') },
-];
+const PREVIOUS: Record<Step, Step | null> = { tour: null, name: 'tour', avatar: 'name' };
 
 export default function OnboardingScreen() {
   const db = useSQLiteContext();
   const colors = useTheme();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<Step>('welcome');
+  const [step, setStep] = useState<Step>('tour');
   const [name, setName] = useState('');
   const [avatarId, setAvatarId] = useState<string | null>(null);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [photoSelected, setPhotoSelected] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [avatarChoice, setAvatarChoice] = useState<AvatarChoice>(null);
-  // Picked from the phone's time zone and region; the chip on each step lets a new user change it.
+  // Picked from the phone's time zone and region; the chip on the name and avatar steps changes it.
   const [currency, setCurrency] = useState(() => defaultCurrency());
   const [pickingCurrency, setPickingCurrency] = useState(false);
 
@@ -62,14 +53,16 @@ export default function OnboardingScreen() {
     return () => subscription.remove();
   }, [step]);
 
-  function toTour(choice: AvatarChoice) {
-    track('onboarding_step', { step: choice ? (choice === 'photo' ? 'own_photo' : 'avatar') : 'avatar_skipped' });
-    setAvatarChoice(choice);
-    setStep('tour');
+  function toName() {
+    // The usage notice is on the tour's first page; moving on from the tour is the go-ahead to share.
+    if (analyticsAvailable && analytics === 'undecided') setAnalyticsConsent(true, 'onboarding');
+    track('onboarding_step', { step: 'started' });
+    setStep('name');
   }
 
   // Finishing flips the `onboarded` guard in the root layout, which swaps this screen for the tabs.
-  function finish() {
+  function finish(avatarChoice: AvatarChoice) {
+    track('onboarding_step', { step: avatarChoice ? (avatarChoice === 'photo' ? 'own_photo' : 'avatar') : 'avatar_skipped' });
     const keepPhoto = avatarChoice === 'photo' && photoUri ? photoUri : null;
     if (photoUri && !keepPhoto) deleteProfilePhoto(photoUri);
     track('onboarding_done', { currency, currency_changed: currency !== defaultCurrency() });
@@ -112,79 +105,47 @@ export default function OnboardingScreen() {
     <CurrencyPickerModal selected={currency} onSelect={setCurrency} onClose={() => setPickingCurrency(false)} />
   ) : null;
 
-  if (step === 'welcome') {
+  if (step === 'tour') {
     return (
-      <ScrollView
-        style={{ backgroundColor: colors.background }}
-        contentContainerStyle={[
-          styles.welcome,
-          styles.narrow,
-          { paddingTop: insets.top + Spacing.xxl, paddingBottom: insets.bottom + Spacing.xl },
-        ]}>
-        <View style={styles.topRow}>
-          <View style={styles.languages} accessibilityRole="radiogroup">
-            {LANGUAGES.map((l) => (
-              <Chip
-                key={l.code}
-                label={l.native}
-                selected={language === l.code}
-                onPress={() => updateSettings(db, { language: l.code })}
-              />
-            ))}
-          </View>
-          <Text variant="caption" tone="muted" style={styles.center}>
-            {t('More languages coming soon')}
-          </Text>
-        </View>
-        <View style={styles.hero}>
-          <View style={styles.brand}>
-            <Image source={MARK} style={styles.logo} accessibilityIgnoresInvertColors />
-            <Text variant="display">SpendTrak</Text>
-            <Text tone="secondary" style={styles.center}>
-              {t('The simple way to track spending and take control of your money.')}
-            </Text>
-            <View style={styles.currencyRow}>
-              <Text variant="caption" tone="secondary">
-                {t('Your currency')}
-              </Text>
-              {currencyChip}
-            </View>
-          </View>
-          <Card style={styles.features}>
-            {FEATURES.map((f) => (
-              <View key={f.title} style={styles.feature}>
-                <View style={[styles.featureIcon, { backgroundColor: `${f.color}1F` }]}>
-                  <Icon name={f.icon} size={22} color={f.color} />
-                </View>
-                <View style={styles.flex}>
-                  <Text variant="bodyStrong">{t(f.title)}</Text>
-                  <Text variant="caption" tone="secondary">
-                    {t(f.text)}
-                  </Text>
-                </View>
+      <View style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: colors.background }]}>
+        <FeatureTour
+          from="onboarding"
+          doneLabel={t('Get started')}
+          onDone={toName}
+          intro={
+            <View style={[styles.welcome, styles.narrow]}>
+              <View style={styles.brand}>
+                <Image source={MARK} style={styles.logo} accessibilityIgnoresInvertColors />
+                <Text variant="display">SpendTrak</Text>
+                <Text tone="secondary" style={styles.center}>
+                  {t('The simple way to track spending and take control of your money.')}
+                </Text>
               </View>
-            ))}
-          </Card>
-        </View>
-        <View style={styles.start}>
-          {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice /> : null}
-          <Button
-            label={t('Get started')}
-            onPress={() => {
-              // Continuing past the notice is the go-ahead to share.
-              if (analyticsAvailable && analytics === 'undecided') setAnalyticsConsent(true, 'onboarding');
-              track('onboarding_step', { step: 'started' });
-              setStep('name');
-            }}
-          />
-          {analyticsAvailable && analytics === 'denied' ? (
-            <Text variant="caption" tone="secondary" style={styles.center}>
-              {t('Usage sharing is off. You can change this in Settings.')}
-            </Text>
-          ) : null}
-        </View>
-        {currencyPicker}
-      </ScrollView>
+              <View style={styles.languageGroup}>
+                <View style={styles.languages} accessibilityRole="radiogroup">
+                  {LANGUAGES.map((l) => (
+                    <Chip
+                      key={l.code}
+                      label={l.native}
+                      selected={language === l.code}
+                      onPress={() => updateSettings(db, { language: l.code })}
+                    />
+                  ))}
+                </View>
+                <Text variant="caption" tone="muted" style={styles.center}>
+                  {t('More languages coming soon')}
+                </Text>
+              </View>
+              {analyticsAvailable && analytics === 'undecided' ? <AnalyticsChoice /> : null}
+              {analyticsAvailable && analytics === 'denied' ? (
+                <Text variant="caption" tone="secondary" style={styles.center}>
+                  {t('Usage sharing is off. You can change this in Settings.')}
+                </Text>
+              ) : null}
+            </View>
+          }
+        />
+      </View>
     );
   }
 
@@ -226,36 +187,17 @@ export default function OnboardingScreen() {
     );
   }
 
-  if (step === 'tour') {
-    return (
-      <View style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: colors.background }]}>
-        <FeatureTour
-          from="onboarding"
-          doneLabel={t('Start tracking')}
-          onDone={finish}
-          header={
-            <View style={styles.tourHeader}>
-              <Progress step={3} />
-              {currencyChip}
-            </View>
-          }
-        />
-        {currencyPicker}
-      </View>
-    );
-  }
-
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
       <FormScreen
         footer={
           <>
             <Button
-              label={t('Continue')}
+              label={t('Start tracking')}
               disabled={!avatarId && !photoSelected}
-              onPress={() => toTour(photoSelected ? 'photo' : 'avatar')}
+              onPress={() => finish(photoSelected ? 'photo' : 'avatar')}
             />
-            <Pressable accessibilityRole="button" onPress={() => toTour(null)} hitSlop={8} style={styles.skip}>
+            <Pressable accessibilityRole="button" onPress={() => finish(null)} hitSlop={8} style={styles.skip}>
               <Text variant="bodyStrong" tone="secondary">
                 {t('Skip for now')}
               </Text>
@@ -286,7 +228,7 @@ export default function OnboardingScreen() {
   );
 }
 
-const STEPS = 3;
+const STEPS = 2;
 
 function Progress({ step }: { step: number }) {
   const colors = useTheme();
@@ -324,72 +266,36 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
   },
-  start: {
-    gap: Spacing.md,
-  },
   welcome: {
-    flexGrow: 1,
-    paddingHorizontal: Spacing.lg,
-    gap: Spacing.xl,
+    alignSelf: 'stretch',
+    gap: Spacing.xxl,
   },
   narrow: {
     ...contentWidth,
     maxWidth: 520,
-  },
-  // Logo, name and features stay together, centred in the space above the button.
-  languages: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-  },
-  hero: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: Spacing.xxl,
   },
   brand: {
     alignItems: 'center',
     gap: Spacing.sm,
   },
   logo: {
-    width: 56,
-    height: (56 * 616) / 488,
+    width: 64,
+    height: (64 * 616) / 488,
     marginBottom: Spacing.sm,
   },
-  features: {
-    gap: Spacing.lg,
+  languageGroup: {
+    gap: Spacing.sm,
   },
-  feature: {
+  languages: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
-  featureIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    alignItems: 'center',
     justifyContent: 'center',
-  },
-  topRow: {
     gap: Spacing.sm,
-  },
-  currencyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    marginTop: Spacing.sm,
   },
   stepTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
     marginBottom: Spacing.xl,
-  },
-  tourHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
   },
   stepHeader: {
     gap: Spacing.xs,
