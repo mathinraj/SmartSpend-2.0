@@ -78,10 +78,25 @@ let retryIndex = 0;
 let lastRunAt = 0;
 /** Database writes made by sync itself don't schedule another sync until this time. */
 let quietUntil = 0;
+/**
+ * The connection `useDriveSync` is mounted with. The app's root can unmount while JavaScript keeps
+ * running (Android destroying the activity), which closes that connection; timers and retries must not
+ * use it after that.
+ */
+let activeDb: SQLiteDatabase | null = null;
+
+/** Starts automatic syncing on `db`. Returns the function that stops it. */
+export function startSync(db: SQLiteDatabase): () => void {
+  activeDb = db;
+  return () => {
+    if (activeDb === db) activeDb = null;
+    stopTimers();
+  };
+}
 
 /** Called on every change to synced tables: syncs once things settle. */
 export function scheduleSync(db: SQLiteDatabase) {
-  if (Date.now() < quietUntil) return;
+  if (db !== activeDb || Date.now() < quietUntil) return;
   clearTimeout(changeTimer);
   changeTimer = setTimeout(() => void syncNow(db), CHANGE_DELAY);
 }
@@ -103,6 +118,7 @@ export function syncOnResume(db: SQLiteDatabase) {
 export function syncNow(db: SQLiteDatabase, { manual = false } = {}): Promise<void> {
   clearTimeout(changeTimer);
   changeTimer = undefined;
+  if (db !== activeDb) return Promise.resolve();
   if (running) {
     rerun = true;
     return running;
@@ -215,12 +231,12 @@ async function mergeRemote(db: SQLiteDatabase, remote: Snapshot, firstSync: bool
 }
 
 async function runSync(db: SQLiteDatabase, manual: boolean) {
-  const state = await getSyncState(db);
-  if (!state.account || (state.mode === 'manual' && !manual)) return;
-  clearTimeout(retryTimer);
-  lastRunAt = Date.now();
-  setStatus('syncing');
   try {
+    const state = await getSyncState(db);
+    if (!state.account || (state.mode === 'manual' && !manual)) return;
+    clearTimeout(retryTimer);
+    lastRunAt = Date.now();
+    setStatus('syncing');
     const drive = await openDrive();
     const files = await drive((t) => listFiles(t));
     const main = files.find((f) => f.name === SYNC_FILE);
@@ -262,7 +278,10 @@ async function runSync(db: SQLiteDatabase, manual: boolean) {
     retryIndex = 0;
     setStatus('idle');
   } catch (error) {
-    if (error instanceof GoogleSignInRequiredError || error instanceof DriveAuthError) {
+    if (db !== activeDb) {
+      // Stopped while it ran, usually because its connection closed with the app's root.
+      setStatus('idle');
+    } else if (error instanceof GoogleSignInRequiredError || error instanceof DriveAuthError) {
       setStatus('signin', t('Sign in to Google again to keep syncing.'));
     } else if (error instanceof InvalidBackupError || error instanceof SyntaxError) {
       setStatus(

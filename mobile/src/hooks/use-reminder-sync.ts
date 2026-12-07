@@ -23,7 +23,7 @@ export function useReminderSync(settings: Settings) {
   // The backup reminder counts from the first time the app has data, until the first backup.
   useEffect(() => {
     if (hasData && settings.onboarded && !settings.lastBackupAt && !settings.backupClockStart) {
-      updateSettings(db, { backupClockStart: toDateKey(new Date()) });
+      updateSettings(db, { backupClockStart: toDateKey(new Date()) }).catch((error) => console.warn('Could not start the backup reminder', error));
     }
   }, [db, hasData, settings.onboarded, settings.lastBackupAt, settings.backupClockStart]);
 
