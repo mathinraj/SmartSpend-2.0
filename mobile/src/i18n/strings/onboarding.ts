@@ -48,7 +48,6 @@ const onboarding: StringTable = {
     'To your own Google Drive or a file': 'अपनी Google Drive या किसी फ़ाइल में',
     '{done} of {total} done': '{total} में से {done} पूरे',
     'Hide the guide': 'गाइड छिपाएँ',
-    'Or explore first with sample data': 'या पहले सैंपल डेटा से आज़माएँ',
 
     // Currency and language
     'Currency: {name}. Change': 'मुद्रा: {name}। बदलें',
@@ -104,7 +103,6 @@ const onboarding: StringTable = {
     'To your own Google Drive or a file': 'உங்கள் Google Drive அல்லது ஒரு கோப்பில்',
     '{done} of {total} done': '{total}-இல் {done} முடிந்தது',
     'Hide the guide': 'வழிகாட்டியை மறை',
-    'Or explore first with sample data': 'அல்லது முதலில் மாதிரித் தரவுடன் பாருங்கள்',
 
     // Currency and language
     'Currency: {name}. Change': 'நாணயம்: {name}. மாற்று',

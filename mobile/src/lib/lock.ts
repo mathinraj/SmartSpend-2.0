@@ -36,6 +36,19 @@ export async function verifyPin(pin: string): Promise<boolean> {
   return (await hashPin(pin, stored.salt)) === stored.hash;
 }
 
+/**
+ * Whether a PIN or password is saved. A data restore (new phone, reinstall) brings back the lock
+ * setting but never the PIN, which stays in the old phone's keystore. A read error counts as saved,
+ * so a glitch can't unlock the app.
+ */
+export async function hasPin(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(PIN_KEY)) !== null;
+  } catch {
+    return true;
+  }
+}
+
 export async function clearPin() {
   await SecureStore.deleteItemAsync(PIN_KEY);
 }

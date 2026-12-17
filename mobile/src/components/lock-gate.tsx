@@ -1,3 +1,4 @@
+import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { AppState, BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,10 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Input } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
-import { useT } from '@/i18n';
+import { t, useT } from '@/i18n';
+import { showDialog } from '@/lib/dialog';
 import { useLaunchPlaying } from '@/lib/launch';
-import { authenticateWithBiometrics, biometricsAvailable, isLockSuppressed, verifyPin } from '@/lib/lock';
+import { authenticateWithBiometrics, biometricsAvailable, hasPin, isLockSuppressed, verifyPin } from '@/lib/lock';
 import type { Settings } from '@/types/models';
 
 export interface LockGateProps {
@@ -23,8 +26,29 @@ export interface LockGateProps {
  * `lockTimeout` seconds. The app stays mounted underneath so navigation state survives.
  */
 export function LockGate({ settings, children }: LockGateProps) {
+  const db = useSQLiteContext();
   const [locked, setLocked] = useState(settings.lockEnabled);
   const backgroundedAt = useRef<number | null>(null);
+
+  // Restored data can have the lock on without a PIN to unlock it; turn it off rather than lock the user out.
+  useEffect(() => {
+    if (!settings.lockEnabled) return;
+    let active = true;
+    hasPin().then((saved) => {
+      if (saved || !active) return;
+      setLocked(false);
+      void updateSettings(db, { lockEnabled: false, lockBiometric: false });
+      showDialog(
+        t('App lock is off'),
+        t('Your data was restored, but the PIN stays on the phone where it was set. Set a new one in Settings → App lock.'),
+        undefined,
+        { icon: 'lock' }
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [db, settings.lockEnabled]);
 
   const onAppStateChange = useEffectEvent((state: string) => {
     if (state === 'background') {

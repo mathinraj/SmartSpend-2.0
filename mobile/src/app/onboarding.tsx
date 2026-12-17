@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { CurrencyChip, CurrencyPickerModal } from '@/components/currency-chip';
 import { FeatureTour } from '@/components/feature-tour';
+import { RestoreStep } from '@/components/restore-step';
 import { Chip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { FormScreen } from '@/components/ui/form-screen';
@@ -21,13 +22,13 @@ import { analyticsAvailable, setAnalyticsConsent, track, useAnalyticsChoice } fr
 import { showDialog } from '@/lib/dialog';
 import { deleteProfilePhoto, pickProfilePhoto } from '@/lib/profile-photo';
 
-type Step = 'tour' | 'name' | 'avatar';
+type Step = 'tour' | 'restore' | 'name' | 'avatar';
 type AvatarChoice = 'avatar' | 'photo' | null;
 
 /** The Ribbon S on its own (transparent), the same image the launch animation ends on. */
 const MARK = require('@/assets/images/splash-icon.png');
 
-const PREVIOUS: Record<Step, Step | null> = { tour: null, name: 'tour', avatar: 'name' };
+const PREVIOUS: Record<Step, Step | null> = { tour: null, restore: 'tour', name: 'restore', avatar: 'name' };
 
 export default function OnboardingScreen() {
   const db = useSQLiteContext();
@@ -53,11 +54,11 @@ export default function OnboardingScreen() {
     return () => subscription.remove();
   }, [step]);
 
-  function toName() {
+  function toRestore() {
     // The usage notice is on the tour's first page; moving on from the tour is the go-ahead to share.
     if (analyticsAvailable && analytics === 'undecided') setAnalyticsConsent(true, 'onboarding');
     track('onboarding_step', { step: 'started' });
-    setStep('name');
+    setStep('restore');
   }
 
   // Finishing flips the `onboarded` guard in the root layout, which swaps this screen for the tabs.
@@ -111,7 +112,7 @@ export default function OnboardingScreen() {
         <FeatureTour
           from="onboarding"
           doneLabel={t('Get started')}
-          onDone={toName}
+          onDone={toRestore}
           intro={
             <View style={[styles.welcome, styles.narrow]}>
               <View style={styles.brand}>
@@ -146,6 +147,17 @@ export default function OnboardingScreen() {
           }
         />
       </View>
+    );
+  }
+
+  if (step === 'restore') {
+    return (
+      <RestoreStep
+        onSkip={() => {
+          track('onboarding_step', { step: 'restore_skipped' });
+          setStep('name');
+        }}
+      />
     );
   }
 

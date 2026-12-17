@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -8,10 +9,12 @@ export interface FabProps {
   onPress: () => void;
   accessibilityLabel: string;
   icon?: IconName;
+  /** Text next to the icon, turning the round button into a wider pill, e.g. for new users. */
+  label?: string;
 }
 
 /** Floating action button for tab screens; positioned clear of the tab bar. */
-export function Fab({ onPress, accessibilityLabel, icon = 'add' }: FabProps) {
+export function Fab({ onPress, accessibilityLabel, icon = 'add', label }: FabProps) {
   const colors = useTheme();
   const { width } = useWindowDimensions();
 
@@ -32,8 +35,13 @@ export function Fab({ onPress, accessibilityLabel, icon = 'add' }: FabProps) {
         accessibilityLabel={accessibilityLabel}
         onPress={onPress}
         android_ripple={{ color: 'rgba(255, 255, 255, 0.3)' }}
-        style={styles.button}>
+        style={[styles.button, label ? styles.extended : null]}>
         <Icon name={icon} size={28} color={colors.onPrimary} />
+        {label ? (
+          <Text variant="bodyStrong" tone="onPrimary">
+            {label}
+          </Text>
+        ) : null}
       </Pressable>
     </View>
   );
@@ -54,5 +62,12 @@ const styles = StyleSheet.create({
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  extended: {
+    width: 'auto',
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    paddingLeft: Spacing.md,
+    paddingRight: Spacing.lg,
   },
 });

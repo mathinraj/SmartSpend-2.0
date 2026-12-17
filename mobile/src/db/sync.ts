@@ -1,7 +1,6 @@
 import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite';
 
 import { announceCommit } from '@/db/commits';
-import { SAMPLE_PEOPLE } from '@/db/sample-data';
 import { getSettings } from '@/db/settings';
 import {
   EPOCH,
@@ -37,7 +36,8 @@ async function samplePeopleInUse(db: SQLiteDatabase): Promise<string[]> {
   const real = new Set(
     (await db.getAllAsync<{ person: string }>(`SELECT DISTINCT person FROM split_entries WHERE ${NOT_SAMPLE}`)).map((r) => r.person)
   );
-  return SAMPLE_PEOPLE.filter((p) => !real.has(p));
+  const sample = await db.getAllAsync<{ person: string }>("SELECT DISTINCT person FROM split_entries WHERE id LIKE 'sample\\_%' ESCAPE '\\'");
+  return sample.map((r) => r.person).filter((p) => !real.has(p));
 }
 
 /** Everything sync and backups carry, as rows. Sample data is left out unless `includeSample`. */

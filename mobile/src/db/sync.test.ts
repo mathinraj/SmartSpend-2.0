@@ -11,7 +11,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { createAccount } from '@/db/accounts';
 import { importBackup } from '@/db/backup';
 import { deleteCategory, updateCategory } from '@/db/categories';
-import { loadSampleData } from '@/db/sample-data';
+import { loadSampleData, sampleFor } from '@/db/sample-data';
 import { getSettings, updateSettings } from '@/db/settings';
 import { mergeIntoDb, readSnapshot } from '@/db/sync';
 import { migratedTestDb } from '@/db/test-db';
@@ -130,7 +130,8 @@ describe('two devices syncing through one file', () => {
     const settings = await getSettings(web);
     assert.equal(settings.profileName, 'Mathi');
     assert.equal(settings.currency, 'USD');
-    assert.ok(!settings.splitPeople.includes('Asha'));
+    const samplePerson = sampleFor('USD').people[0];
+    assert.ok(!settings.splitPeople.includes(samplePerson));
     const meals = await web.getFirstAsync<{ name: string }>("SELECT name FROM categories WHERE id = 'food'");
     assert.equal(meals?.name, 'Meals');
     const subs = await web.getAllAsync("SELECT id FROM subcategories WHERE category_id = 'food'");
@@ -142,7 +143,7 @@ describe('two devices syncing through one file', () => {
     await mergeIntoDb(phone, await upload(web), false);
     const kept = await phone.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM transactions WHERE id LIKE 'sample%'");
     assert.ok((kept?.n ?? 0) > 0);
-    assert.ok((await getSettings(phone)).splitPeople.includes('Asha'));
+    assert.ok((await getSettings(phone)).splitPeople.includes(samplePerson));
   });
 
   test('restoring an older copy wins over newer changes on the other device', async () => {

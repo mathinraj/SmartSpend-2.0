@@ -4,6 +4,7 @@
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { AVATARS } from '@/constants/avatars';
 import { CURRENCIES } from '@/constants/currencies';
 import { createAccount } from '@/db/accounts';
 import { announceCommit } from '@/db/commits';
@@ -301,6 +302,7 @@ export async function importBackup(db: SQLiteDatabase, data: unknown, mode: 'rep
       await writeSettings(txn, {
         currency,
         profileName: text(settingsData.profileName) ?? current.profileName,
+        avatarId: AVATARS.some((av) => av.id === settingsData.avatarId) ? (settingsData.avatarId as string) : current.avatarId,
         splitPeople,
         splitBankDeduction: oneOf(settingsData.splitBankDeduction, SPLIT_MODES) ?? current.splitBankDeduction,
         splitExpenseRecord: oneOf(settingsData.splitExpenseRecord, SPLIT_MODES) ?? current.splitExpenseRecord,

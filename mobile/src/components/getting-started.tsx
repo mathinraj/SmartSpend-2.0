@@ -36,7 +36,7 @@ const STEPS: Step[] = [
 const TABLES = ['accounts', 'transactions', 'budgets', 'planned_payments', 'sync_state', 'settings'] as const;
 
 /** A checklist on Home for a new user's first steps. Hidden once every step is done, or when closed. */
-export function GettingStarted({ settings, isEmpty }: { settings: Settings; isEmpty: boolean }) {
+export function GettingStarted({ settings }: { settings: Settings }) {
   const db = useSQLiteContext();
   const colors = useTheme();
   const t = useT();
@@ -101,15 +101,41 @@ export function GettingStarted({ settings, isEmpty }: { settings: Settings; isEm
           </Pressable>
         );
       })}
-      {isEmpty ? (
-        <Pressable accessibilityRole="button" onPress={() => loadSample(db, 'guide')} style={[styles.sample, { borderTopColor: colors.border }]}>
-          <Icon name="sparkles" size={18} color={colors.primary} />
-          <Text variant="caption" tone="primary" style={styles.sampleText}>
-            {t('Or explore first with sample data')}
-          </Text>
-        </Pressable>
-      ) : null}
     </Card>
+  );
+}
+
+/** A short note under Home's top card telling a new user, before they add anything, that sample data is there to explore. */
+export function SampleDataHint() {
+  const db = useSQLiteContext();
+  const colors = useTheme();
+  const t = useT();
+  return (
+    <View style={[styles.hint, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}33` }]}>
+      <Icon name="sparkles" size={20} color={colors.primary} />
+      <Text variant="caption" style={styles.flex}>
+        {t('New here? Explore SpendTrak with sample data first. You can remove it anytime.')}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => loadSample(db, 'guide')}
+        hitSlop={6}
+        style={({ pressed }) => [styles.hintButton, { backgroundColor: colors.primary }, pressed && styles.pressed]}>
+        <Text variant="caption" tone="onPrimary" style={styles.bold}>
+          {t('Try it')}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('Close')}
+        onPress={() => {
+          track('sample_hint', { action: 'closed' });
+          void updateSettings(db, { sampleHintDismissed: true });
+        }}
+        hitSlop={10}>
+        <Icon name="close" size={18} color={colors.textSecondary} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -154,15 +180,25 @@ const styles = StyleSheet.create({
   doneText: {
     textDecorationLine: 'line-through',
   },
-  sample: {
+  hint: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
+    gap: Spacing.md,
     paddingVertical: Spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.lg,
+    borderCurve: 'continuous',
+    borderWidth: 1,
   },
-  sampleText: {
+  hintButton: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs + 2,
+    borderRadius: Radius.pill,
+  },
+  bold: {
     fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.7,
   },
 });

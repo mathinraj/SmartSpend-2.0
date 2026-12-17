@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   onboardedAt: null,
   guideDismissed: false,
+  sampleHintDismissed: false,
   theme: 'system',
   homeView: 'expenses',
   showBalanceStats: true,

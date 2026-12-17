@@ -65,10 +65,10 @@ function hideNativeSplash() {
 }
 
 /** How long the app must be away before returning to it replays the animation. */
-const REPLAY_AFTER_MS = 30_000;
+const REPLAY_AFTER_MS = 48_000;
 
 /**
- * Plays the animated logo at cold start, and again when the app comes back after at least 30 seconds
+ * Plays the animated logo at cold start, and again when the app comes back after at least 48 seconds
  * away (not after the file picker, share sheet, biometric prompt and similar, see `withLockSuppressed`).
  */
 export function LaunchAnimation() {

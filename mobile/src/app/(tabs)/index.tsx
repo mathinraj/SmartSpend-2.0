@@ -5,7 +5,7 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, View, type ScrollViewIn
 
 import { BudgetRow } from '@/components/budget-row';
 import { CurrencyChip } from '@/components/currency-chip';
-import { GettingStarted } from '@/components/getting-started';
+import { GettingStarted, SampleDataHint } from '@/components/getting-started';
 import { HomeEditBar, HomeSectionsEditor, TopCardEditor } from '@/components/home-customizer';
 import { PeekButton } from '@/components/peek-button';
 import { PlannedRow } from '@/components/planned-row';
@@ -29,7 +29,7 @@ import { loadSample } from '@/lib/analytics';
 import { countPendingSms } from '@/db/sms';
 import { getPersonBalances } from '@/db/splits';
 import { getSyncState } from '@/db/sync';
-import { getPeriodSummary, listTransactions } from '@/db/transactions';
+import { countOwnTransactions, getPeriodSummary, listTransactions } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -63,6 +63,7 @@ export default function HomeScreen() {
   const syncState = useDbQuery(getSyncState, ['sync_state']);
   const updateAvailable = useUpdateState().phase === 'available';
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
+  const ownTransactions = useDbQuery(countOwnTransactions, ['transactions']);
   const budgets = useDbQuery(listBudgets, ['budgets', 'transactions', 'categories', 'settings']);
   // The overall budget, then the category budgets closest to (or past) their limit.
   const homeBudgets = budgets
@@ -248,7 +249,9 @@ export default function HomeScreen() {
           </Card>
         ) : null}
 
-        {showGuide && settings && !customizing ? <GettingStarted settings={settings} isEmpty={isEmpty} /> : null}
+        {showGuide && isEmpty && !settings?.sampleHintDismissed && !customizing ? <SampleDataHint /> : null}
+
+        {showGuide && settings && !customizing ? <GettingStarted settings={settings} /> : null}
 
         {isEmpty && !showGuide && !customizing ? (
           <EmptyState
@@ -288,7 +291,16 @@ export default function HomeScreen() {
           </Pressable>
         )}
       </Screen>
-      {customizing ? <HomeEditBar /> : <Fab accessibilityLabel={t('Add transaction')} onPress={addTransaction} />}
+      {customizing ? (
+        <HomeEditBar />
+      ) : (
+        <Fab
+          accessibilityLabel={accounts?.length === 0 ? t('Add account') : t('Add transaction')}
+          // Spelled out until the user has added a transaction of their own.
+          label={ownTransactions === 0 ? (accounts?.length === 0 ? t('Add account') : t('Add transaction')) : undefined}
+          onPress={addTransaction}
+        />
+      )}
     </View>
   );
 }

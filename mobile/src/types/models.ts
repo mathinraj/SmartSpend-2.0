@@ -199,6 +199,8 @@ export interface Settings {
   onboardedAt: string | null;
   /** The "Get started" guide on Home was closed. Phone-only. */
   guideDismissed: boolean;
+  /** The "explore with sample data" hint on Home was closed. Phone-only. */
+  sampleHintDismissed: boolean;
   theme: ThemePreference;
   homeView: HomeView;
   /** Home card: the income/expense (or income/balance) pair under the headline amount. */

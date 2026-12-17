@@ -64,6 +64,10 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+export function currentSyncStatus(): SyncStatus {
+  return status;
+}
+
 export function useSyncStatus(): SyncStatus {
   return useSyncExternalStore(subscribe, () => status);
 }
@@ -104,6 +108,11 @@ export function scheduleSync(db: SQLiteDatabase) {
 /** On leaving the app: send a pending change right away instead of waiting. */
 export function flushSync(db: SQLiteDatabase) {
   if (changeTimer) void syncNow(db);
+}
+
+/** Resolves once the sync that's running (if any) has finished. */
+export function waitForSync(): Promise<void> {
+  return running ?? Promise.resolve();
 }
 
 /** On launch or returning to the app: pick up changes from other devices. */
