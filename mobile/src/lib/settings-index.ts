@@ -53,6 +53,26 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { key: 'web', title: tKey('Use on the web'), section: ABOUT, icon: 'globe', keywords: 'web browser computer website laptop', action: 'web' },
 ];
 
+/** Entries suggested as chips under the search box, a few at a time. */
+const SUGGESTED = ['currency', 'lock', 'backup', 'theme', 'sms', 'budgets', 'reminders', 'drive', 'categories', 'language', 'hide', 'apps', 'planned', 'splits', 'home', 'tour'];
+
+/** `count` suggestions in a random order, so the row changes from visit to visit. */
+export function pickSuggestions(entries: SettingsEntry[], count: number, random: () => number = Math.random): SettingsEntry[] {
+  const pool = entries.filter((e) => SUGGESTED.includes(e.key));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+/** The recent searches with `query` added first: no repeats (ignoring case), newest `max` kept. */
+export function rememberSearch(recent: string[], query: string, max = 5): string[] {
+  const text = query.trim();
+  if (!text) return recent;
+  return [text, ...recent.filter((r) => r.toLowerCase() !== text.toLowerCase())].slice(0, max);
+}
+
 /**
  * Entries matching every word of `query`, best first: titles that start with it, then titles that
  * contain it, then matches in the section or keywords. `translate` gives the title in the app's language.

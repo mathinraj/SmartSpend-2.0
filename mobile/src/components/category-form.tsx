@@ -3,13 +3,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Icon } from '@/components/ui/icon';
-import { Avatar } from '@/components/ui/list-row';
 import { DraggableList } from '@/components/ui/draggable-list';
 import { Text } from '@/components/ui/text';
-import { Field, Input, TextField } from '@/components/ui/text-field';
+import { Expandable } from '@/components/ui/expandable';
+import { Field, Input } from '@/components/ui/text-field';
 import { CATEGORY_COLORS, CATEGORY_ICONS } from '@/constants/categories';
 import { Radius, Spacing } from '@/constants/theme';
 import {
@@ -58,6 +57,8 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
   );
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [customEmoji, setCustomEmoji] = useState<string | null>(null);
+  const [iconsOpen, setIconsOpen] = useState(false);
+  const [colorsOpen, setColorsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   if (!siblings) return null;
@@ -95,6 +96,7 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
     if (!emojiValid) return;
     setIcon(typedEmoji);
     setCustomEmoji(null);
+    setIconsOpen(false);
   }
 
   function addSub() {
@@ -170,83 +172,93 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
           onPress={save}
         />
       }>
-      <Card style={styles.preview}>
-        <Avatar emoji={icon} color={color} />
-        <View style={styles.flex}>
-          <Text variant="bodyStrong" numberOfLines={1}>
-            {name.trim() || t('Category name')}
-          </Text>
-          <Text variant="caption" tone="secondary">
-            {kind === 'expense' ? t('Expense category') : t('Income category')}
-          </Text>
+      <Field label={t('Name and icon')}>
+        <View style={styles.nameRow}>
+          <Input
+            style={styles.flex}
+            value={name}
+            onChangeText={setName}
+            placeholder={kind === 'expense' ? t('e.g. Pets') : t('e.g. Dividends')}
+            autoFocus={!initial}
+            maxLength={30}
+            accessibilityLabel={t('Name')}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Icon {emoji}', { emoji: icon })}
+            accessibilityState={{ expanded: iconsOpen }}
+            onPress={() => setIconsOpen(!iconsOpen)}
+            style={[styles.iconButton, { backgroundColor: `${color}26`, borderColor: iconsOpen ? colors.primary : colors.border }]}>
+            <Text style={styles.iconEmoji}>{icon}</Text>
+            <Icon name={iconsOpen ? 'chevronUp' : 'chevronDown'} size={18} color={colors.textSecondary} />
+          </Pressable>
         </View>
-      </Card>
-
-      <TextField
-        label={t('Name')}
-        value={name}
-        onChangeText={setName}
-        placeholder={kind === 'expense' ? t('e.g. Pets') : t('e.g. Dividends')}
-        autoFocus={!initial}
-        maxLength={30}
-      />
-
-      <Field label={t('Icon')}>
-        <View style={styles.grid}>
-          {icons.map((emoji) => {
-            const selected = emoji === icon;
-            return (
+        {iconsOpen ? (
+          <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.grid}>
+              {icons.map((emoji) => {
+                const selected = emoji === icon;
+                return (
+                  <Pressable
+                    key={emoji}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Icon {emoji}', { emoji })}
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setIcon(emoji);
+                      setIconsOpen(false);
+                    }}
+                    style={[
+                      styles.iconCell,
+                      {
+                        backgroundColor: selected ? `${colors.primary}1F` : colors.background,
+                        borderColor: selected ? colors.primary : colors.border,
+                      },
+                    ]}>
+                    <Text style={styles.iconEmoji}>{emoji}</Text>
+                  </Pressable>
+                );
+              })}
               <Pressable
-                key={emoji}
                 accessibilityRole="button"
-                accessibilityLabel={t('Icon {emoji}', { emoji })}
-                accessibilityState={{ selected }}
-                onPress={() => setIcon(emoji)}
+                accessibilityLabel={t('Use another emoji')}
+                onPress={() => setCustomEmoji(customEmoji === null ? '' : null)}
                 style={[
                   styles.iconCell,
                   {
-                    backgroundColor: selected ? `${colors.primary}1F` : colors.card,
-                    borderColor: selected ? colors.primary : colors.border,
+                    backgroundColor: customEmoji !== null ? `${colors.primary}1F` : colors.background,
+                    borderColor: customEmoji !== null ? colors.primary : colors.border,
+                    borderStyle: 'dashed',
                   },
                 ]}>
-                <Text style={styles.iconEmoji}>{emoji}</Text>
+                <Icon name="add" size={22} color={colors.primary} />
               </Pressable>
-            );
-          })}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Use another emoji')}
-            onPress={() => setCustomEmoji(customEmoji === null ? '' : null)}
-            style={[
-              styles.iconCell,
-              {
-                backgroundColor: customEmoji !== null ? `${colors.primary}1F` : colors.card,
-                borderColor: customEmoji !== null ? colors.primary : colors.border,
-                borderStyle: 'dashed',
-              },
-            ]}>
-            <Icon name="add" size={22} color={colors.primary} />
-          </Pressable>
-        </View>
-        {customEmoji !== null ? (
-          <View style={styles.subRow}>
-            <Input
-              style={styles.flex}
-              value={customEmoji}
-              onChangeText={setCustomEmoji}
-              placeholder={t('Type or paste an emoji')}
-              autoFocus
-              maxLength={16}
-              returnKeyType="done"
-              onSubmitEditing={useCustomEmoji}
-              accessibilityLabel={t('Custom emoji')}
-            />
-            <Button label={t('Use')} icon="check" size="small" disabled={!emojiValid} onPress={useCustomEmoji} />
+            </View>
+            {customEmoji !== null ? (
+              <View style={styles.subRow}>
+                <Input
+                  style={styles.flex}
+                  value={customEmoji}
+                  onChangeText={setCustomEmoji}
+                  placeholder={t('Type or paste an emoji')}
+                  autoFocus
+                  maxLength={16}
+                  returnKeyType="done"
+                  onSubmitEditing={useCustomEmoji}
+                  accessibilityLabel={t('Custom emoji')}
+                />
+                <Button label={t('Use')} icon="check" size="small" disabled={!emojiValid} onPress={useCustomEmoji} />
+              </View>
+            ) : null}
           </View>
         ) : null}
       </Field>
 
-      <Field label={t('Color')}>
+      <Expandable
+        title={t('Color')}
+        leading={<View style={[styles.swatchPreview, { backgroundColor: color }]} />}
+        open={colorsOpen}
+        onToggle={() => setColorsOpen(!colorsOpen)}>
         <View style={styles.grid}>
           {CATEGORY_COLORS.map((c) => {
             const selected = c === color;
@@ -256,14 +268,17 @@ export function CategoryForm({ kind, initial }: CategoryFormProps) {
                 accessibilityRole="button"
                 accessibilityLabel={t('Color {color}', { color: c })}
                 accessibilityState={{ selected }}
-                onPress={() => setColor(c)}
+                onPress={() => {
+                  setColor(c);
+                  setColorsOpen(false);
+                }}
                 style={[styles.swatch, { backgroundColor: c }, selected && { borderColor: colors.text }]}>
                 {selected ? <Icon name="check" size={18} color="#FFFFFF" /> : null}
               </Pressable>
             );
           })}
         </View>
-      </Field>
+      </Expandable>
 
       {kind === 'expense' ? (
         <Field
@@ -316,10 +331,32 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  preview: {
+  nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  iconButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    height: 50,
+    paddingLeft: Spacing.md,
+    paddingRight: Spacing.sm,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+  },
+  panel: {
+    marginTop: Spacing.sm,
+    padding: Spacing.md,
     gap: Spacing.md,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  swatchPreview: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.pill,
   },
   grid: {
     flexDirection: 'row',

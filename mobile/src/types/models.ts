@@ -201,6 +201,8 @@ export interface Settings {
   guideDismissed: boolean;
   /** The "explore with sample data" hint on Home was closed. Phone-only. */
   sampleHintDismissed: boolean;
+  /** Recent Settings searches, newest first, shown as chips under the search box. Phone-only. */
+  recentSettingsSearches: string[];
   theme: ThemePreference;
   homeView: HomeView;
   /** Home card: the income/expense (or income/balance) pair under the headline amount. */

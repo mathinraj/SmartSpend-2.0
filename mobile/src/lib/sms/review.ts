@@ -5,7 +5,7 @@ import { addSmsTransaction, getSmsMessage, listSmsReview, markSmsAdded, remember
 import { getTransaction, type NewTransaction } from '@/db/transactions';
 import { tKey } from '@/i18n';
 import { merchantKey } from '@/lib/sms/categorize';
-import { autoAddReady, buildChoice, suggestFor, type SmsSuggestion } from '@/lib/sms/ingest';
+import { autoAddReady, buildChoice, suggestFor, type SmsDraft, type SmsSuggestion } from '@/lib/sms/ingest';
 
 export interface SmsDuplicateInfo {
   kind: 'sms' | 'txn';
@@ -50,6 +50,46 @@ export async function loadSmsReview(db: SQLiteDatabase): Promise<SmsReviewItem[]
 }
 
 /** Adds every item that needs nothing more from the user. Returns how many were added. */
+/** An account or category picked for several messages at once in the review list. */
+export interface SmsOverride {
+  accountId?: string;
+  categoryId?: string;
+}
+
+/** What a message becomes: the account and category picked for it in bulk, else the suggestion. */
+export function draftFor(item: SmsReviewItem, override?: SmsOverride): SmsDraft {
+  return {
+    accountId: override?.accountId ?? item.suggestion.accountId,
+    otherAccountId: item.suggestion.otherAccountId,
+    categoryId: override?.categoryId ?? item.suggestion.categoryId,
+    subcategoryId: override?.categoryId ? null : item.suggestion.subcategoryId,
+  };
+}
+
+/**
+ * The kind of category one pick can set for all of `items`: `expense` or `income` when they're all that
+ * kind, otherwise null (a mix, or transfers and unread messages, which take no category).
+ */
+export function bulkCategoryKind(items: SmsReviewItem[]): 'expense' | 'income' | null {
+  const kinds = new Set(items.map((i) => i.message.parsed?.kind ?? 'none'));
+  if (kinds.size !== 1) return null;
+  const [kind] = kinds;
+  return kind === 'expense' || kind === 'income' ? kind : null;
+}
+
+/** Adds each item that's complete with its bulk picks. Returns how many were added and how many still need something. */
+export async function addSelected(db: SQLiteDatabase, items: SmsReviewItem[], overrides: Record<string, SmsOverride>) {
+  let added = 0;
+  for (const item of items) {
+    const choice = buildChoice(item.message, draftFor(item, overrides[item.message.id]));
+    if (!choice) continue;
+    await addSmsTransaction(db, item.message.id, choice);
+    added += 1;
+  }
+  if (added > 0) await autoAddReady(db);
+  return { added, incomplete: items.length - added };
+}
+
 export async function addAllReady(db: SQLiteDatabase, items: SmsReviewItem[]): Promise<number> {
   let added = 0;
   for (const item of items) {

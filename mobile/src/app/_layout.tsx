@@ -28,6 +28,9 @@ import { markAppReady, useIntroStarted } from '@/lib/launch';
 import { useBindRouter } from '@/lib/router';
 import type { Settings } from '@/types/models';
 
+// A screen opened from a notification, widget or shortcut gets Home underneath it, so back returns to the app.
+export const unstable_settings = { initialRouteName: '(tabs)' };
+
 // LaunchAnimation hides the native splash itself, on the frame it takes over.
 SplashScreen.preventAutoHideAsync();
 startCrashReports();

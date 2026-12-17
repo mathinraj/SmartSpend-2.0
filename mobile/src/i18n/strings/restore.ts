@@ -34,10 +34,8 @@ const restore: StringTable = {
     'Search settings': 'सेटिंग्स खोजें',
     'Excel, PDF and CSV reports': 'Excel, PDF और CSV रिपोर्ट',
     'No settings match “{query}”': '“{query}” से मेल खाती कोई सेटिंग नहीं',
-    Never: 'कभी नहीं',
     'Google Drive': 'Google Drive',
-    'Free, private and without ads. Send it to friends and family who want to keep an eye on their money.':
-      'मुफ़्त, निजी और बिना विज्ञापन। इसे उन दोस्तों और परिवार को भेजें जो अपने पैसों पर नज़र रखना चाहते हैं।',
+    'Free, private and ad-free. Send it to a friend.': 'मुफ़्त, निजी और बिना विज्ञापन। किसी दोस्त को भेजें।',
 
     // Home
     'New here? Explore SpendTrak with sample data first. You can remove it anytime.':
@@ -76,10 +74,8 @@ const restore: StringTable = {
     'Search settings': 'அமைப்புகளைத் தேடு',
     'Excel, PDF and CSV reports': 'Excel, PDF, CSV அறிக்கைகள்',
     'No settings match “{query}”': '“{query}”-க்குப் பொருந்தும் அமைப்பு இல்லை',
-    Never: 'ஒருபோதும் இல்லை',
     'Google Drive': 'Google Drive',
-    'Free, private and without ads. Send it to friends and family who want to keep an eye on their money.':
-      'இலவசம், தனிப்பட்டது, விளம்பரம் இல்லை. தங்கள் பணத்தைக் கவனிக்க விரும்பும் நண்பர்களுக்கும் குடும்பத்தினருக்கும் அனுப்புங்கள்.',
+    'Free, private and ad-free. Send it to a friend.': 'இலவசம், தனிப்பட்டது, விளம்பரம் இல்லை. நண்பருக்கு அனுப்புங்கள்.',
 
     // Home
     'New here? Explore SpendTrak with sample data first. You can remove it anytime.':

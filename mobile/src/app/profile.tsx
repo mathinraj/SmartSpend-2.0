@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { Button } from '@/components/ui/button';
+import { Expandable } from '@/components/ui/expandable';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -28,6 +29,7 @@ function ProfileForm({ settings }: { settings: Settings }) {
   const t = useT();
   const [name, setName] = useState(settings.profileName ?? '');
   const [busy, setBusy] = useState(false);
+  const [avatarsOpen, setAvatarsOpen] = useState(false);
 
   async function save() {
     await updateSettings(db, { profileName: name.trim() || null });
@@ -91,15 +93,24 @@ function ProfileForm({ settings }: { settings: Settings }) {
           ) : null}
         </View>
         <Text variant="caption" tone="secondary" style={styles.center}>
-          {t("Large photos are resized automatically. The photo stays on this phone and isn't included in backups.")}
+          {t("Large photos are resized automatically. The photo isn't part of data backups or Google Drive sync.")}
         </Text>
       </View>
-      <View style={styles.avatars}>
-        <Text variant="label" tone="secondary">
-          {t('Or pick an avatar')}
-        </Text>
-        <AvatarPicker size={56} selected={settings.profilePhotoUri ? null : settings.avatarId} onSelect={pickAvatar} />
-      </View>
+      <Expandable
+        title={t('Avatar')}
+        subtitle={settings.profilePhotoUri ? t('Pick one to use instead of your photo') : t('Pick a picture for your profile')}
+        leading={<ProfileAvatar size={36} avatarId={settings.avatarId} />}
+        open={avatarsOpen}
+        onToggle={() => setAvatarsOpen(!avatarsOpen)}>
+        <AvatarPicker
+          size={52}
+          selected={settings.profilePhotoUri ? null : settings.avatarId}
+          onSelect={(id) => {
+            void pickAvatar(id);
+            setAvatarsOpen(false);
+          }}
+        />
+      </Expandable>
       <TextField
         label={t('Your name')}
         hint={t('Shown in the greeting on the Home screen.')}
@@ -126,9 +137,5 @@ const styles = StyleSheet.create({
   },
   center: {
     textAlign: 'center',
-  },
-  avatars: {
-    gap: Spacing.md,
-    paddingBottom: Spacing.md,
   },
 });

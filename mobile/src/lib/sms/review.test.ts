@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { createAccount } from '@/db/accounts';
+import { listSmsReview } from '@/db/sms';
+import { migratedTestDb } from '@/db/test-db';
+import { listTransactions } from '@/db/transactions';
+import { ingestMessages } from '@/lib/sms/ingest';
+import { addSelected, bulkCategoryKind, draftFor, loadSmsReview } from '@/lib/sms/review';
+
+const options = { ignoredSenders: [], autoAdd: false };
+const at = (h: number, m = 0) => new Date(2026, 10, 18, h, m).getTime();
+
+// Synthetic alerts from two banks the phone has no accounts for yet, so nothing can be added on its own.
+const SWIGGY = 'INR 450.00 debited A/c no. XX4821 18-11-26, 14:07:51 UPI/P2M/600000000303/SWIGGY Not you? SMS BLOCKUPI Cust ID to 919951860002 Axis Bank';
+const ZOMATO = 'INR 320.00 debited A/c no. XX4821 18-11-26, 20:11:02 UPI/P2M/600000000404/ZOMATO Not you? SMS BLOCKUPI Cust ID to 919951860002 Axis Bank';
+const SALARY = 'INR 50,000.00 credited to A/c no. XX4821 on 18-11-26 by NEFT from ACME PVT LTD. Axis Bank';
+
+test('picking an account and a category for several messages at once adds them together', async () => {
+  const db = await migratedTestDb();
+  await ingestMessages(
+    db,
+    [
+      { id: 1, address: 'JD-AXISBK-S', body: SWIGGY, date: at(14, 8) },
+      { id: 2, address: 'JD-AXISBK-S', body: ZOMATO, date: at(20, 12) },
+      { id: 3, address: 'JD-AXISBK-S', body: SALARY, date: at(9, 30) },
+    ],
+    options
+  );
+  const items = await loadSmsReview(db);
+  const spending = items.filter((i) => i.message.parsed?.kind === 'expense');
+  assert.equal(spending.length, 2);
+  assert.equal(bulkCategoryKind(spending), 'expense');
+  assert.equal(bulkCategoryKind(items), null, 'spending and income together take no single category');
+
+  // With no accounts yet, nothing is complete.
+  assert.deepEqual(await addSelected(db, spending, {}), { added: 0, incomplete: 2 });
+
+  const bank = await createAccount(db, {
+    name: 'Axis Savings', type: 'bank', subType: null, balance: 10000, icon: null, color: null, creditLimit: null, billingDay: null, dueDay: null, customTypeId: null, logoUrl: null,
+  });
+  const overrides = Object.fromEntries(spending.map((i) => [i.message.id, { accountId: bank, categoryId: 'food' }]));
+  assert.equal(draftFor(spending[0], overrides[spending[0].message.id]).categoryId, 'food');
+
+  const result = await addSelected(db, spending, overrides);
+  assert.equal(result.added, 2);
+  assert.equal(result.incomplete, 0);
+  const added = await listTransactions(db, {});
+  assert.deepEqual(added.map((t) => t.categoryId).sort(), ['food', 'food']);
+  assert.equal((await listSmsReview(db)).filter((m) => m.status === 'pending').length, 1, 'the salary is still waiting');
+});

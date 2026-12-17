@@ -7,8 +7,9 @@ import { ProfileAvatar } from '@/components/profile-avatar';
 import { BetaBadge } from '@/components/sms/beta-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { Icon } from '@/components/ui/icon';
 import { ListRow } from '@/components/ui/list-row';
+import { Chip, ChipRow } from '@/components/ui/chip';
 import { SearchField } from '@/components/ui/search-field';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -17,6 +18,7 @@ import { getCurrency } from '@/constants/currencies';
 import { CONTRIBUTE_URL } from '@/constants/projects';
 import { Radius, Spacing } from '@/constants/theme';
 import { resetAllData } from '@/db/reset';
+import { updateSettings } from '@/db/settings';
 import { hasSampleData } from '@/db/sample-data';
 import { countPendingSms } from '@/db/sms';
 import { getSyncState } from '@/db/sync';
@@ -33,7 +35,7 @@ import { openHomeCustomizer } from '@/lib/home-customizer';
 import { clearPin } from '@/lib/lock';
 import { smsImportAvailable } from '@/lib/sms/scan';
 import { deleteProfilePhoto } from '@/lib/profile-photo';
-import { SETTINGS_INDEX, searchSettings, type SettingsEntry } from '@/lib/settings-index';
+import { SETTINGS_INDEX, pickSuggestions, rememberSearch, searchSettings, type SettingsEntry } from '@/lib/settings-index';
 import { describeSync, formatSyncTime } from '@/lib/sync-status';
 import { PLAY_BUILD, PLAY_STORE_URL } from '@/lib/distribution';
 import { checkForUpdatesWithDialog, downloadUpdate } from '@/lib/update-prompts';
@@ -44,15 +46,6 @@ import { router } from '@/lib/router';
 const THEME_LABELS = { system: tKey('System'), light: tKey('Light'), dark: tKey('Dark') } as const;
 const APP_ICON = require('@/assets/images/app-icon-small.png');
 const PRIVACY_URL = `${WEB_APP_URL}/privacy`;
-
-/** The last backup in a word or two, for the quick tile. */
-function lastBackupShort(date: string | null): string {
-  if (!date) return t('Never');
-  const today = new Date();
-  if (date === toDateKey(today)) return t('Today');
-  if (date === toDateKey(addDays(today, -1))) return t('Yesterday');
-  return formatShortDate(date);
-}
 
 function lastBackupText(date: string | null): string {
   if (!date) return t('never backed up');
@@ -77,8 +70,13 @@ export default function SettingsScreen() {
   const [query, setQuery] = useState('');
   const entries = SETTINGS_INDEX.filter((e) => (e.key !== 'updates' || !PLAY_BUILD) && (e.key !== 'sms' || smsImportAvailable));
   const results = searchSettings(entries, query, t);
+  // Picked once per visit, so the chips change from visit to visit but not while you look at them.
+  const [suggestions] = useState(() => pickSuggestions(entries, 6));
 
   function openEntry(entry: SettingsEntry) {
+    if (query.trim() && settings) {
+      void updateSettings(db, { recentSettingsSearches: rememberSearch(settings.recentSettingsSearches, query) });
+    }
     if (entry.href) {
       router.push(entry.href as Href);
       return;
@@ -183,12 +181,14 @@ export default function SettingsScreen() {
         )
       ) : (
         <>
-          <View style={styles.tiles}>
-            <QuickTile icon="backup" label={t('Backup')} status={lastBackupShort(settings?.lastBackupAt ?? null)} onPress={() => router.push('/backup')} />
-            <QuickTile icon="lock" label={t('App lock')} status={settings?.lockEnabled ? t('On') : t('Off')} onPress={() => router.push('/security')} />
-            <QuickTile icon="currency" label={t('Currency')} status={currency ? `${currency.flag} ${currency.code}` : ''} onPress={() => router.push('/currency')} />
-            <QuickTile icon="palette" label={t('Theme')} status={settings ? t(THEME_LABELS[settings.theme]) : ''} onPress={() => router.push('/customize')} />
-          </View>
+          <ChipRow>
+            {(settings?.recentSettingsSearches ?? []).map((recent) => (
+              <Chip key={`recent-${recent}`} size="small" icon="history" label={recent} onPress={() => setQuery(recent)} />
+            ))}
+            {suggestions.map((entry) => (
+              <Chip key={entry.key} size="small" icon={entry.icon} label={t(entry.title)} onPress={() => openEntry(entry)} />
+            ))}
+          </ChipRow>
 
           <SectionHeader title={t('Preferences')} />
           <Card flush>
@@ -400,8 +400,7 @@ export default function SettingsScreen() {
               divider
               leading={<Icon name="share" color={colors.primary} />}
               title={t('Share SpendTrak')}
-              subtitle={t('Free, private and without ads. Send it to friends and family who want to keep an eye on their money.')}
-              subtitleLines={3}
+              subtitle={t('Free, private and ad-free. Send it to a friend.')}
               onPress={() => void shareApp('settings')}
             />
             <ListRow
@@ -428,29 +427,6 @@ export default function SettingsScreen() {
         </>
       )}
     </Screen>
-  );
-}
-
-/** A small shortcut at the top of Settings: icon, name and current state. */
-function QuickTile({ icon, label, status, onPress }: { icon: IconName; label: string; status: string; onPress: () => void }) {
-  const colors = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, ${status}`}
-      onPress={onPress}
-      android_ripple={{ color: colors.border }}
-      style={({ pressed }) => [styles.tile, { backgroundColor: colors.card, boxShadow: colors.shadow }, pressed && styles.pressed]}>
-      <View style={[styles.tileIcon, { backgroundColor: `${colors.primary}14` }]}>
-        <Icon name={icon} size={20} color={colors.primary} />
-      </View>
-      <Text variant="caption" style={styles.tileLabel} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text variant="caption" tone="secondary" numberOfLines={1}>
-        {status}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -533,30 +509,5 @@ const styles = StyleSheet.create({
   noResults: {
     textAlign: 'center',
     paddingVertical: Spacing.xl,
-  },
-  tiles: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-  },
-  tile: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.xs,
-    borderRadius: Radius.lg,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-  },
-  tileIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.xs,
-  },
-  tileLabel: {
-    fontWeight: '700',
   },
 });

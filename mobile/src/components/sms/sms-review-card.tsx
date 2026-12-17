@@ -26,7 +26,7 @@ import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { formatCurrency, formatShortDate, formatTime } from '@/lib/format';
 import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
-import type { SmsReviewItem } from '@/lib/sms/review';
+import type { SmsOverride, SmsReviewItem } from '@/lib/sms/review';
 import type { Account, Category, Settings } from '@/types/models';
 import { router } from '@/lib/router';
 
@@ -36,11 +36,13 @@ export interface SmsReviewCardProps {
   expenseCategories: Category[];
   incomeCategories: Category[];
   settings: Settings;
+  /** An account or category picked for this message together with others. Picks made on the card win. */
+  override?: SmsOverride;
 }
 
 const MODE_LABEL: Record<string, string> = { upi: 'UPI', card: tKey('Card'), atm: 'ATM', neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS', netbanking: tKey('Net banking'), wallet: tKey('Wallet') };
 
-export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategories, settings }: SmsReviewCardProps) {
+export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategories, settings, override }: SmsReviewCardProps) {
   const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
@@ -128,10 +130,10 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
 
   const kind = txn.kind;
   const isTransfer = kind === 'card-payment' || kind === 'atm';
-  const resolvedAccount = accountId ?? suggestion.accountId;
+  const resolvedAccount = accountId ?? override?.accountId ?? suggestion.accountId;
   const resolvedOther = otherAccountId ?? suggestion.otherAccountId;
-  const resolvedCategory = categoryId ?? suggestion.categoryId;
-  const resolvedSub = categoryId ? subcategoryId : suggestion.subcategoryId;
+  const resolvedCategory = categoryId ?? override?.categoryId ?? suggestion.categoryId;
+  const resolvedSub = categoryId ? subcategoryId : override?.categoryId ? null : suggestion.subcategoryId;
   const categories = kind === 'income' ? incomeCategories : expenseCategories;
   const category = categories.find((c) => c.id === resolvedCategory);
   const account = accounts.find((a) => a.id === resolvedAccount);

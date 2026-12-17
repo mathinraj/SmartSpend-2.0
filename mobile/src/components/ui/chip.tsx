@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Icon } from '@/components/ui/icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -10,13 +10,17 @@ import { useT } from '@/i18n';
 export interface ChipProps {
   label: string;
   emoji?: string;
+  /** A small leading icon, instead of an emoji. */
+  icon?: IconName;
   selected?: boolean;
+  /** `small` is a compact chip for suggestion rows. */
+  size?: 'regular' | 'small';
   /** Shows a trailing close icon; `onPress` should remove whatever the chip represents. */
   removable?: boolean;
   onPress: () => void;
 }
 
-export function Chip({ label, emoji, selected, removable, onPress }: ChipProps) {
+export function Chip({ label, emoji, icon, selected, removable, size = 'regular', onPress }: ChipProps) {
   const t = useT();
   const colors = useTheme();
   const foreground = selected ? colors.primary : colors.text;
@@ -35,9 +39,10 @@ export function Chip({ label, emoji, selected, removable, onPress }: ChipProps) 
         accessibilityHint={removable ? t('Removes this filter') : undefined}
         onPress={onPress}
         android_ripple={{ color: colors.border }}
-        style={styles.chip}>
+        style={[styles.chip, size === 'small' && styles.small]}>
         {emoji ? <Text style={styles.emoji}>{emoji}</Text> : null}
-        <Text variant="bodyStrong" style={{ color: foreground }} numberOfLines={1}>
+        {icon ? <Icon name={icon} size={16} color={selected ? colors.primary : colors.textSecondary} /> : null}
+        <Text variant={size === 'small' ? 'caption' : 'bodyStrong'} style={[{ color: foreground }, size === 'small' && styles.smallText]} numberOfLines={1}>
           {label}
         </Text>
         {removable ? <Icon name="close" size={16} color={foreground} /> : null}
@@ -76,6 +81,13 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     minHeight: 40,
     paddingHorizontal: Spacing.md,
+  },
+  small: {
+    minHeight: 32,
+    paddingHorizontal: Spacing.sm + 2,
+  },
+  smallText: {
+    fontWeight: '600',
   },
   emoji: {
     fontSize: 16,

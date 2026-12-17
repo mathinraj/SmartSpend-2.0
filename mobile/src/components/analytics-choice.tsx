@@ -16,7 +16,7 @@ export function AnalyticsChoice() {
       <Text variant="bodyStrong">{t('Help improve SpendTrak')}</Text>
       <Text variant="caption" tone="secondary">
         {t(
-          'SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.'
+          'SpendTrak shares anonymous usage and crash reports. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.'
         )}
       </Text>
     </Card>

@@ -63,7 +63,7 @@ const SLIDES: Slide[] = [
     color: '#0984E3',
     title: tKey('Bank SMS import'),
     text: tKey('SpendTrak can read payment messages from your bank on this phone and turn them into entries you review.'),
-    points: [tKey('Personal messages are never read'), tKey('Nothing leaves your phone'), tKey('Turn it on anytime in Settings')],
+    points: [tKey('Personal messages are never read'), tKey('Nothing leaves your phone'), tKey('Turn it on or off anytime in Settings')],
   },
   {
     key: 'plan',

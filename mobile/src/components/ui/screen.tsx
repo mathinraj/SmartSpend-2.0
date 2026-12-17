@@ -33,6 +33,8 @@ export function Screen({ variant = 'tab', title, subtitle, headerRight, headerLe
   return (
     <ScrollView
       ref={scrollRef}
+      // A tap on a button or search result works straight away instead of only closing the keyboard.
+      keyboardShouldPersistTaps="handled"
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={[
         styles.content,

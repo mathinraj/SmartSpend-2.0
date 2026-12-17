@@ -160,7 +160,6 @@ const planning: StringTable = {
     'Pick an avatar': 'एक अवतार चुनें',
     'It’s your profile picture. You can change it, or use a photo, later in Settings.':
       'यह आपकी प्रोफ़ाइल तस्वीर है। आप इसे बाद में सेटिंग्स में बदल सकते हैं या कोई फ़ोटो लगा सकते हैं।',
-    'Or pick an avatar': 'या एक अवतार चुनें',
     'Your avatar will be shown instead.': 'इसकी जगह आपका अवतार दिखेगा।',
     'Avatar {number}': 'अवतार {number}',
     'Add your own photo': 'अपनी फ़ोटो जोड़ें',
@@ -171,8 +170,8 @@ const planning: StringTable = {
 
     // Usage analytics notice
     'Help improve SpendTrak': 'SpendTrak को बेहतर बनाने में मदद करें',
-    'SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.':
-      'SpendTrak गुमनाम इस्तेमाल और क्रैश रिपोर्ट भेजता है, जैसे कौन-सी सुविधाएँ इस्तेमाल होती हैं। राशि, नाम, नोट या मैसेज कभी नहीं। आप इसे कभी भी सेटिंग्स → प्रायोगिक सुविधाएँ में बंद कर सकते हैं।',
+    'SpendTrak shares anonymous usage and crash reports. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.':
+      'SpendTrak गुमनाम इस्तेमाल और क्रैश रिपोर्ट भेजता है। राशि, नाम, नोट या मैसेज कभी नहीं। आप इसे कभी भी सेटिंग्स → प्रायोगिक सुविधाएँ में बंद कर सकते हैं।',
 
     // Home-screen widgets
     'Add an expense in SpendTrak': 'SpendTrak में खर्च जोड़ें',
@@ -344,7 +343,6 @@ const planning: StringTable = {
     'Pick an avatar': 'ஒரு அவதாரத்தைத் தேர்ந்தெடுங்கள்',
     'It’s your profile picture. You can change it, or use a photo, later in Settings.':
       'இது உங்கள் சுயவிவரப் படம். பின்னர் அமைப்புகளில் இதை மாற்றலாம் அல்லது ஒரு புகைப்படத்தைப் பயன்படுத்தலாம்.',
-    'Or pick an avatar': 'அல்லது ஒரு அவதாரத்தைத் தேர்ந்தெடுங்கள்',
     'Your avatar will be shown instead.': 'அதற்குப் பதிலாக உங்கள் அவதாரம் காட்டப்படும்.',
     'Avatar {number}': 'அவதாரம் {number}',
     'Add your own photo': 'உங்கள் சொந்தப் புகைப்படத்தைச் சேர்க்கவும்',
@@ -355,8 +353,8 @@ const planning: StringTable = {
 
     // Usage analytics notice
     'Help improve SpendTrak': 'SpendTrak-ஐ மேம்படுத்த உதவுங்கள்',
-    'SpendTrak shares anonymous usage and crash reports, like which features get used. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.':
-      'எந்த அம்சங்கள் பயன்படுத்தப்படுகின்றன என்பது போன்ற அநாமதேயப் பயன்பாட்டுத் தகவலையும் கிராஷ் அறிக்கைகளையும் SpendTrak பகிர்கிறது. தொகைகள், பெயர்கள், குறிப்புகள், செய்திகள் ஒருபோதும் பகிரப்படாது. இதை எப்போது வேண்டுமானாலும் அமைப்புகள் → சோதனை அம்சங்கள் பகுதியில் அணைக்கலாம்.',
+    'SpendTrak shares anonymous usage and crash reports. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.':
+      'அநாமதேயப் பயன்பாட்டுத் தகவலையும் கிராஷ் அறிக்கைகளையும் SpendTrak பகிர்கிறது. தொகைகள், பெயர்கள், குறிப்புகள், செய்திகள் ஒருபோதும் பகிரப்படாது. இதை எப்போது வேண்டுமானாலும் அமைப்புகள் → சோதனை அம்சங்கள் பகுதியில் அணைக்கலாம்.',
 
     // Home-screen widgets
     'Add an expense in SpendTrak': 'SpendTrak-இல் செலவைச் சேர்',

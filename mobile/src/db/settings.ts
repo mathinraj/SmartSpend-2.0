@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS: Settings = {
   onboardedAt: null,
   guideDismissed: false,
   sampleHintDismissed: false,
+  recentSettingsSearches: [],
   theme: 'system',
   homeView: 'expenses',
   showBalanceStats: true,
