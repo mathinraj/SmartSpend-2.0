@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createAccount } from '@/db/accounts';
-import { listSmsReview } from '@/db/sms';
+import { listSmsReview, setMerchantCategory } from '@/db/sms';
 import { migratedTestDb } from '@/db/test-db';
 import { listTransactions } from '@/db/transactions';
-import { ingestMessages } from '@/lib/sms/ingest';
+import { merchantKey } from '@/lib/sms/categorize';
+import { ingestMessages, suggestFor } from '@/lib/sms/ingest';
 import { addSelected, bulkCategoryKind, draftFor, loadSmsReview } from '@/lib/sms/review';
 
 const options = { ignoredSenders: [], autoAdd: false };
@@ -48,4 +49,18 @@ test('picking an account and a category for several messages at once adds them t
   const added = await listTransactions(db, {});
   assert.deepEqual(added.map((t) => t.categoryId).sort(), ['food', 'food']);
   assert.equal((await listSmsReview(db)).filter((m) => m.status === 'pending').length, 1, 'the salary is still waiting');
+});
+
+test('your own rule beats a learned merchant, and with auto-categorize off nothing is suggested', async () => {
+  const db = await migratedTestDb();
+  await ingestMessages(db, [{ id: 1, address: 'JD-AXISBK-S', body: SWIGGY, date: at(14, 8) }], options);
+  const [message] = await listSmsReview(db);
+  const on = { enabled: true, rules: [], overrides: {} };
+
+  assert.equal((await suggestFor(db, message, [], on)).categoryId, 'food', 'the built-in group');
+  await setMerchantCategory(db, merchantKey('Swiggy'), 'shopping', null);
+  assert.equal((await suggestFor(db, message, [], on)).categoryId, 'shopping', 'what you picked before');
+  const rules = [{ id: 'r1', keyword: 'swiggy', categoryId: 'bills', subcategoryId: null }];
+  assert.equal((await suggestFor(db, message, [], { ...on, rules })).categoryId, 'bills', 'your rule');
+  assert.equal((await suggestFor(db, message, [], { ...on, rules, enabled: false })).categoryId, null);
 });

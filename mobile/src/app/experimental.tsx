@@ -11,13 +11,13 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { hasSampleData, removeSampleData } from '@/db/sample-data';
+import { hasSampleData } from '@/db/sample-data';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
-import { analyticsAvailable, analyticsIdentity, loadSample, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
-import { showDialog } from '@/lib/dialog';
+import { analyticsAvailable, analyticsIdentity, loadSample, setAnalyticsConsent, useAnalyticsChoice } from '@/lib/analytics';
+import { confirmRemoveSample } from '@/lib/sample-data-actions';
 import { smsImportAvailable } from '@/lib/sms/scan';
 import { router } from '@/lib/router';
 
@@ -29,24 +29,6 @@ export default function ExperimentalScreen() {
   const settings = useSettings();
   const sampleLoaded = useDbQuery(hasSampleData, ['accounts']);
   const analytics = useAnalyticsChoice();
-
-  function confirmRemoveSample() {
-    showDialog(
-      t('Remove sample data?'),
-      t('The demo accounts, transactions, planned payments, and split entries will be deleted. Your own data stays.'),
-      [
-        { text: t('Cancel'), style: 'cancel' },
-        {
-          text: t('Remove'),
-          style: 'destructive',
-          onPress: () => {
-            track('sample_data', { action: 'removed' });
-            void removeSampleData(db);
-          },
-        },
-      ]
-    );
-  }
 
   return (
     <Screen variant="stack">
@@ -64,7 +46,7 @@ export default function ExperimentalScreen() {
           )}
         </Text>
         {sampleLoaded ? (
-          <Button label={t('Remove sample data')} icon="delete" variant="secondary" size="small" onPress={confirmRemoveSample} />
+          <Button label={t('Remove sample data')} icon="delete" variant="secondary" size="small" onPress={() => confirmRemoveSample(db, 'settings')} />
         ) : (
           <Button label={t('Load sample data')} icon="sparkles" size="small" onPress={() => loadSample(db, 'experimental')} />
         )}

@@ -5,7 +5,7 @@ import { addSmsTransaction, getSmsMessage, listSmsReview, markSmsAdded, remember
 import { getTransaction, type NewTransaction } from '@/db/transactions';
 import { tKey } from '@/i18n';
 import { merchantKey } from '@/lib/sms/categorize';
-import { autoAddReady, buildChoice, suggestFor, type SmsDraft, type SmsSuggestion } from '@/lib/sms/ingest';
+import { autoAddReady, buildChoice, categorizeOptions, suggestFor, type SmsDraft, type SmsSuggestion } from '@/lib/sms/ingest';
 
 export interface SmsDuplicateInfo {
   kind: 'sms' | 'txn';
@@ -24,10 +24,10 @@ export interface SmsReviewItem {
 
 /** The review list with account/category suggestions and what each possible duplicate matches. */
 export async function loadSmsReview(db: SQLiteDatabase): Promise<SmsReviewItem[]> {
-  const [messages, accounts] = await Promise.all([listSmsReview(db), listAccounts(db)]);
+  const [messages, accounts, categorize] = await Promise.all([listSmsReview(db), listAccounts(db), categorizeOptions(db)]);
   const items: SmsReviewItem[] = [];
   for (const message of messages) {
-    const suggestion = await suggestFor(db, message, accounts);
+    const suggestion = await suggestFor(db, message, accounts, categorize);
     let duplicate: SmsDuplicateInfo | null = null;
     if (message.duplicateOf?.startsWith('txn:')) {
       const txn = await getTransaction(db, message.duplicateOf.slice(4));

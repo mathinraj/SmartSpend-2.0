@@ -13,6 +13,8 @@ export interface AnalyticsScope {
   /** Empty means all accounts. */
   accountIds: string[];
   currency: string;
+  /** The period just before, for "vs last period" comparisons. */
+  previous: { from: string; to: string };
 }
 
 /** The Analytics date range. Custom `from`/`to` are inclusive `YYYY-MM-DD` keys. */
@@ -49,6 +51,18 @@ export function periodRange(period: AnalyticsPeriod, today = new Date()): { from
     case 'custom':
       return { from: period.from, to: toDateKey(addDays(parseDateKey(period.to), 1)) };
   }
+}
+
+/**
+ * The period just before, to compare against: the month before a month, the year before a year, and
+ * otherwise the same number of days just before.
+ */
+export function previousRange(period: AnalyticsPeriod, today = new Date()): { from: string; to: string } {
+  if (period.kind === 'month') return monthRange(shiftMonth(parseDateKey(`${period.month}-01`), -1));
+  if (period.kind === 'this_year') return { from: `${today.getFullYear() - 1}-01-01`, to: `${today.getFullYear()}-01-01` };
+  const { from, to } = periodRange(period, today);
+  const days = Math.round((parseDateKey(to).getTime() - parseDateKey(from).getTime()) / 86_400_000);
+  return { from: toDateKey(addDays(parseDateKey(from), -days)), to: from };
 }
 
 export function periodLabel(period: AnalyticsPeriod, today = new Date()): string {

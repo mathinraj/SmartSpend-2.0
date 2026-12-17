@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { guessCategory, merchantKey } from '@/lib/sms/categorize';
+import { BUILT_IN_RULES, builtInRuleFor, guessCategory, merchantKey, userRuleFor } from '@/lib/sms/categorize';
 import { duplicateScore, MERGE_SCORE, POSSIBLE_SCORE } from '@/lib/sms/dedup';
 import { SMS_FIXTURES } from '@/lib/sms/fixtures';
 import { parseSms, type ParsedSms } from '@/lib/sms/parser';
@@ -103,4 +103,18 @@ describe('redaction for reports', () => {
     assert.equal(original.kind, 'parsed');
     assert.match(redacted, /spent on your BOBCARD ending \{acct\} at Upi-cred on \{date\}/);
   });
+});
+
+test('built-in merchant groups can be pointed at another category, and the user\'s rules match words in the name', () => {
+  const uber = txn({ merchant: 'UBER INDIA SYSTEMS' });
+  assert.equal(builtInRuleFor('UBER INDIA SYSTEMS')?.id, 'rides');
+  const overrides = { rides: { categoryId: 'commute', subcategoryId: null } };
+  assert.deepEqual(guessCategory(uber, null, { rules: [], overrides }), { categoryId: 'commute', subcategoryId: null });
+  assert.deepEqual(guessCategory(uber, null), { categoryId: 'transport', subcategoryId: 'transport_taxi' });
+
+  const rules = [{ id: 'r1', keyword: 'Uber', categoryId: 'commute', subcategoryId: 'commute_office' }];
+  assert.deepEqual(userRuleFor('UBER INDIA SYSTEMS', rules), { categoryId: 'commute', subcategoryId: 'commute_office' });
+  assert.equal(userRuleFor('Uberoi Sweets', rules), null, 'a keyword matches whole words only');
+  assert.equal(userRuleFor('Anything', [{ id: 'r2', keyword: '  ', categoryId: 'x', subcategoryId: null }]), null);
+  assert.equal(new Set(BUILT_IN_RULES.map((r) => r.id)).size, BUILT_IN_RULES.length, 'group ids are unique');
 });

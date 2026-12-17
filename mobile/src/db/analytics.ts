@@ -137,3 +137,73 @@ export async function getAccountActivity(
   );
   return row ?? { count: 0, transfersIn: 0, transfersOut: 0 };
 }
+
+const inCategory = (categoryId: string | null) => (categoryId === null ? ' AND t.category_id IS NULL' : ' AND t.category_id = ?');
+const categoryParam = (categoryId: string | null) => (categoryId === null ? [] : [categoryId]);
+
+export interface SubcategoryTotal {
+  subcategoryId: string | null;
+  /** Empty for transactions without a subcategory. */
+  name: string;
+  total: number;
+}
+
+/** How a category's total splits across its subcategories for `[from, to)`, largest first. */
+export async function getSubcategoryTotals(
+  db: SQLiteDatabase,
+  type: 'expense' | 'income',
+  categoryId: string | null,
+  from: string,
+  to: string,
+  record: SplitAmountMode,
+  accountIds: string[] = []
+): Promise<SubcategoryTotal[]> {
+  return db.getAllAsync<SubcategoryTotal>(
+    `SELECT t.subcategory_id AS subcategoryId,
+            COALESCE(s.name, '') AS name,
+            SUM(${type === 'expense' ? spentSql(record) : 't.amount'}) AS total
+       FROM transactions t
+       LEFT JOIN subcategories s ON s.id = t.subcategory_id
+      WHERE t.type = ? AND t.date >= ? AND t.date < ?${inCategory(categoryId)}${accountSql(accountIds)}
+      GROUP BY t.subcategory_id
+      ORDER BY total DESC`,
+    type,
+    from,
+    to,
+    ...categoryParam(categoryId),
+    ...accountIds
+  );
+}
+
+/** A category's total per month for `[fromMonth, toMonth]`, oldest first, including empty months. */
+export async function getCategoryMonthlyTotals(
+  db: SQLiteDatabase,
+  type: 'expense' | 'income',
+  categoryId: string | null,
+  fromMonth: string,
+  toMonth: string,
+  record: SplitAmountMode,
+  accountIds: string[] = []
+): Promise<{ month: string; total: number }[]> {
+  const rows = await db.getAllAsync<{ month: string; total: number }>(
+    `SELECT substr(t.date, 1, 7) AS month,
+            SUM(${type === 'expense' ? spentSql(record) : 't.amount'}) AS total
+       FROM transactions t
+      WHERE t.type = ? AND substr(t.date, 1, 7) BETWEEN ? AND ?${inCategory(categoryId)}${accountSql(accountIds)}
+      GROUP BY month`,
+    type,
+    fromMonth,
+    toMonth,
+    ...categoryParam(categoryId),
+    ...accountIds
+  );
+  const byMonth = new Map(rows.map((r) => [r.month, r.total]));
+  const result: { month: string; total: number }[] = [];
+  for (let d = parseDateKey(`${fromMonth}-01`); toMonthKeyOf(d) <= toMonth; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    const key = toMonthKeyOf(d);
+    result.push({ month: key, total: byMonth.get(key) ?? 0 });
+  }
+  return result;
+}
+
+const toMonthKeyOf = (d: Date) => toDateKey(d).slice(0, 7);

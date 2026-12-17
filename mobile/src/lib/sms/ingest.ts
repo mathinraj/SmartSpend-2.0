@@ -20,7 +20,7 @@ import {
   type SmsMessage,
 } from '@/db/sms';
 import type { NewTransaction } from '@/db/transactions';
-import { guessCategory, merchantKey } from '@/lib/sms/categorize';
+import { guessCategory, merchantKey, userRuleFor, type CategorizeOptions } from '@/lib/sms/categorize';
 import { duplicateScore, isCardPaymentPair, MERGE_SCORE, POSSIBLE_SCORE } from '@/lib/sms/dedup';
 import type { InboxSms } from '@/lib/sms/native';
 import { parseSms, READY_CONFIDENCE, SMS_PARSER_VERSION, type ParsedSms } from '@/lib/sms/parser';
@@ -161,7 +161,18 @@ export interface SmsSuggestion {
 }
 
 /** Fills in account and category from what the user taught before, then from account names and keywords. */
-export async function suggestFor(db: SQLiteDatabase, m: SmsMessage, accounts?: Account[]): Promise<SmsSuggestion> {
+/** How categories are suggested, from Settings. */
+export async function categorizeOptions(db: SQLiteDatabase): Promise<CategorizeOptions & { enabled: boolean }> {
+  const s = await getSettings(db);
+  return { enabled: s.smsAutoCategorize, rules: s.smsCategoryRules, overrides: s.smsRuleOverrides };
+}
+
+export async function suggestFor(
+  db: SQLiteDatabase,
+  m: SmsMessage,
+  accounts?: Account[],
+  categorize?: CategorizeOptions & { enabled: boolean }
+): Promise<SmsSuggestion> {
   const txn = m.parsed;
   const empty: SmsSuggestion = { accountId: null, otherAccountId: null, categoryId: null, subcategoryId: null, ready: false };
   if (!txn) return empty;
@@ -181,9 +192,12 @@ export async function suggestFor(db: SQLiteDatabase, m: SmsMessage, accounts?: A
 
   let categoryId: string | null = null;
   let subcategoryId: string | null = null;
-  if (txn.kind === 'expense' || txn.kind === 'income') {
-    const learned = txn.merchant ? await getMerchantCategory(db, merchantKey(txn.merchant)) : null;
-    const guess = learned ?? guessCategory(txn, m.body);
+  const options = categorize ?? (await categorizeOptions(db));
+  if (options.enabled && (txn.kind === 'expense' || txn.kind === 'income')) {
+    // The user's rules win, then what they picked before for this merchant, then the built-in groups.
+    const own = txn.merchant && txn.kind === 'expense' ? userRuleFor(txn.merchant, options.rules) : null;
+    const learned = !own && txn.merchant ? await getMerchantCategory(db, merchantKey(txn.merchant)) : null;
+    const guess = own ?? learned ?? guessCategory(txn, m.body, options);
     if (guess) {
       const categories = await listCategories(db, txn.kind);
       const category = categories.find((c) => c.id === guess.categoryId);

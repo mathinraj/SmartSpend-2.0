@@ -1,16 +1,20 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { StatCard, StatRow } from '@/components/analytics/stat-card';
+import { BarChart } from '@/components/charts/bar-chart';
 import { ChartLegend, MonthBars } from '@/components/charts/month-bars';
+import { Chip, ChipRow } from '@/components/ui/chip';
 import { Card } from '@/components/ui/card';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { getMonthlyTotals } from '@/db/transactions';
+import { getCategoryMonthlyTotals } from '@/db/analytics';
+import { getCategoryTotals, getMonthlyTotals } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
-import { useT } from '@/i18n';
-import { formatCurrency, formatMonth, parseDateKey, shiftMonth, toMonthKey } from '@/lib/format';
+import { localeTag, translateBuiltIn, useT } from '@/i18n';
+import { formatCurrency, formatMonth, monthRange, parseDateKey, shiftMonth, toMonthKey } from '@/lib/format';
 import type { SplitAmountMode } from '@/types/models';
 
 export interface TrendsSectionProps {
@@ -61,6 +65,8 @@ export function TrendsSection({ record, accountIds, currency, onSelectMonth }: T
         <StatCard label={t('Avg spent / month')} value={format(avgExpense)} tone="danger" />
       </StatRow>
 
+      <CategoryTrend record={record} accountIds={accountIds} currency={currency} />
+
       <SectionHeader title={t('Month by month')} />
       {active.length === 0 ? <Text tone="secondary">{t('No income or spending in the last 12 months.')}</Text> : null}
       <Card flush>
@@ -83,6 +89,69 @@ export function TrendsSection({ record, accountIds, currency, onSelectMonth }: T
             </View>
           );
         })}
+      </Card>
+    </>
+  );
+}
+
+/** One expense category's last 12 months, picked from chips. */
+function CategoryTrend({ record, accountIds, currency }: { record: SplitAmountMode; accountIds: string[]; currency: string }) {
+  const colors = useTheme();
+  const t = useT();
+  const first = toMonthKey(shiftMonth(new Date(), -11));
+  const last = toMonthKey(new Date());
+  const categories = useDbQuery(
+    getCategoryTotals,
+    ['transactions', 'categories'],
+    'expense',
+    `${first}-01`,
+    monthRange(parseDateKey(`${last}-01`)).to,
+    record,
+    accountIds
+  );
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = categories?.find((c) => c.categoryId === picked) ?? categories?.find((c) => c.categoryId !== null);
+  const months = useDbQuery(getCategoryMonthlyTotals, ['transactions'], 'expense', chosen?.categoryId ?? '', first, last, record, accountIds);
+  if (!categories || !months || !chosen) return null;
+
+  const active = months.filter((m) => m.total > 0);
+  const average = active.length ? active.reduce((sum, m) => sum + m.total, 0) / active.length : 0;
+  const peak = active.length ? active.reduce((a, b) => (b.total > a.total ? b : a)) : null;
+  const format = (value: number) => formatCurrency(value, currency);
+
+  return (
+    <>
+      <SectionHeader title={t('Category over time')} />
+      <ChipRow>
+        {categories
+          .filter((c) => c.categoryId !== null)
+          .map((c) => (
+            <Chip key={c.categoryId} size="small" emoji={c.icon} label={translateBuiltIn(c.name)} selected={c.categoryId === chosen.categoryId} onPress={() => setPicked(c.categoryId)} />
+          ))}
+      </ChipRow>
+      <Card style={styles.chart}>
+        <BarChart
+          color={chosen.color || colors.primary}
+          formatValue={format}
+          data={months.map((m) => {
+            const date = parseDateKey(`${m.month}-01`);
+            return {
+              key: m.month,
+              value: m.total,
+              label: date.toLocaleDateString(localeTag(), { month: 'narrow' }),
+              title: date.toLocaleDateString(localeTag(), { month: 'long', year: 'numeric' }),
+            };
+          })}
+        />
+        <Text variant="caption" tone="secondary">
+          {peak
+            ? t('Average {average} a month. Most in {month}: {amount}.', {
+                average: format(average),
+                month: formatMonth(parseDateKey(`${peak.month}-01`)),
+                amount: format(peak.total),
+              })
+            : t('No spending here in the last 12 months.')}
+        </Text>
       </Card>
     </>
   );

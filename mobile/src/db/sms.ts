@@ -341,6 +341,17 @@ export async function listMerchantMemory(db: SQLiteDatabase): Promise<MerchantMe
   );
 }
 
+/** Points a learned merchant at another category. */
+export async function setMerchantCategory(db: SQLiteDatabase, key: string, categoryId: string, subcategoryId: string | null) {
+  await db.runAsync(
+    'INSERT OR REPLACE INTO merchant_categories (merchant_key, category_id, subcategory_id, updated_at) VALUES (?, ?, ?, ?)',
+    key,
+    categoryId,
+    subcategoryId,
+    new Date().toISOString()
+  );
+}
+
 export async function deleteMerchantMemory(db: SQLiteDatabase, key: string) {
   await db.runAsync('DELETE FROM merchant_categories WHERE merchant_key = ?', key);
 }

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { DonutChart } from '@/components/charts/donut-chart';
 import { Card } from '@/components/ui/card';
@@ -14,47 +14,61 @@ export interface CategoryBreakdownProps {
   currency: string;
   /** Caption inside the donut, above the total. */
   centerLabel: string;
+  /** The tapped category (`categoryId`, or `none` for uncategorized), highlighted in the donut. */
+  selectedKey?: string | null;
+  onSelect?: (key: string | null) => void;
 }
 
 /** Donut of category shares with a ranked list and bars below. */
-export function CategoryBreakdown({ categories, currency, centerLabel }: CategoryBreakdownProps) {
+export function CategoryBreakdown({ categories, currency, centerLabel, selectedKey, onSelect }: CategoryBreakdownProps) {
   const colors = useTheme();
   const total = categories.reduce((sum, c) => sum + c.total, 0);
   const largest = categories[0]?.total ?? 0;
+  const selected = categories.find((c) => (c.categoryId ?? 'none') === selectedKey);
 
   return (
     <Card style={styles.card}>
       <View style={styles.donut}>
-        <DonutChart segments={categories.map((c) => ({ key: c.categoryId ?? 'none', value: c.total, color: c.color }))}>
-          <Text variant="caption" tone="secondary">
-            {centerLabel}
+        <DonutChart selectedKey={selectedKey} segments={categories.map((c) => ({ key: c.categoryId ?? 'none', value: c.total, color: c.color }))}>
+          <Text variant="caption" tone="secondary" numberOfLines={1} style={styles.donutTotal}>
+            {selected ? `${selected.icon} ${translateBuiltIn(selected.name)}` : centerLabel}
           </Text>
           <Text variant="heading" numeric numberOfLines={1} adjustsFontSizeToFit style={styles.donutTotal}>
-            {formatCurrency(total, currency)}
+            {formatCurrency(selected ? selected.total : total, currency)}
           </Text>
         </DonutChart>
       </View>
-      {categories.map((c) => (
-        <View key={c.categoryId ?? 'none'} style={styles.row}>
-          <View style={styles.label}>
-            <Text>{c.icon}</Text>
-            <Text variant="bodyStrong" style={styles.flex} numberOfLines={1}>
-              {translateBuiltIn(c.name)}
-            </Text>
-            <Text variant="caption" tone="secondary" numeric>
-              {total > 0 ? `${Math.round((c.total / total) * 100)}%` : ''}
-            </Text>
-            <Text variant="bodyStrong" numeric>
-              {formatCurrency(c.total, currency)}
-            </Text>
-          </View>
-          <View style={[styles.track, { backgroundColor: colors.cardMuted }]}>
-            <View
-              style={[styles.bar, { backgroundColor: c.color, width: `${largest > 0 ? (c.total / largest) * 100 : 0}%` }]}
-            />
-          </View>
-        </View>
-      ))}
+      {categories.map((c) => {
+        const key = c.categoryId ?? 'none';
+        const isSelected = key === selectedKey;
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
+            disabled={!onSelect}
+            onPress={() => onSelect?.(isSelected ? null : key)}
+            style={[styles.row, isSelected && { backgroundColor: `${c.color}1F` }, selectedKey && !isSelected && styles.faded]}>
+            <View style={styles.label}>
+              <Text>{c.icon}</Text>
+              <Text variant="bodyStrong" style={styles.flex} numberOfLines={1}>
+                {translateBuiltIn(c.name)}
+              </Text>
+              <Text variant="caption" tone="secondary" numeric>
+                {total > 0 ? `${Math.round((c.total / total) * 100)}%` : ''}
+              </Text>
+              <Text variant="bodyStrong" numeric>
+                {formatCurrency(c.total, currency)}
+              </Text>
+            </View>
+            <View style={[styles.track, { backgroundColor: colors.cardMuted }]}>
+              <View
+                style={[styles.bar, { backgroundColor: c.color, width: `${largest > 0 ? (c.total / largest) * 100 : 0}%` }]}
+              />
+            </View>
+            </Pressable>
+        );
+      })}
     </Card>
   );
 }
@@ -75,6 +89,12 @@ const styles = StyleSheet.create({
   },
   row: {
     gap: Spacing.sm,
+    marginHorizontal: -Spacing.sm,
+    padding: Spacing.sm,
+    borderRadius: Radius.md,
+  },
+  faded: {
+    opacity: 0.55,
   },
   label: {
     flexDirection: 'row',

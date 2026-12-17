@@ -26,6 +26,7 @@ import {
   periodLabel,
   periodRange,
   presetOf,
+  previousRange,
   type AnalyticsPeriod,
   type AnalyticsScope,
 } from '@/lib/analytics-period';
@@ -81,6 +82,7 @@ export default function AnalyticsScreen() {
     record: settings?.splitExpenseRecord ?? 'my_share',
     accountIds,
     currency,
+    previous: previousRange(period),
   };
 
   const selectMonth = (month: string) => setPeriod({ kind: 'month', month });

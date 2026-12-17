@@ -16,12 +16,14 @@ export interface DonutChartProps {
   thickness?: number;
   /** Rendered in the hole, e.g. the total. */
   children?: ReactNode;
+  /** Highlights one segment by fading the others. */
+  selectedKey?: string | null;
 }
 
 /** Gap between segments, in px along the ring. */
 const GAP = 3;
 
-export function DonutChart({ segments, size = 200, thickness = 24, children }: DonutChartProps) {
+export function DonutChart({ segments, size = 200, thickness = 24, children, selectedKey }: DonutChartProps) {
   const colors = useTheme();
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -45,6 +47,7 @@ export function DonutChart({ segments, size = 200, thickness = 24, children }: D
             strokeWidth={thickness}
             strokeDasharray={`${dash} ${circumference - dash}`}
             strokeDashoffset={-offset}
+            opacity={selectedKey && selectedKey !== s.key ? 0.25 : 1}
           />
         );
         offset += length;

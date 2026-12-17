@@ -15,11 +15,11 @@ import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { updateSettings } from '@/db/settings';
-import { clearSmsData, countPendingSms, deleteAccountHint, deleteMerchantMemory, listAccountHints, listMerchantMemory } from '@/db/sms';
+import { clearSmsData, countPendingSms, deleteAccountHint, listAccountHints } from '@/db/sms';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
-import { tKey, translateBuiltIn, useT } from '@/i18n';
+import { tKey, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { autoAddReady } from '@/lib/sms/ingest';
@@ -49,7 +49,6 @@ export default function SmsSettingsScreen() {
   const settings = useSettings();
   const pending = useDbQuery(countPendingSms, ['sms_messages']);
   const hints = useDbQuery(listAccountHints, ['sms_account_hints', 'accounts']);
-  const merchants = useDbQuery(listMerchantMemory, ['merchant_categories', 'categories']);
   const [days, setDays] = useState<HistoryDays>('30');
   const [guide, setGuide] = useState(false);
   const [declined, setDeclined] = useState(false);
@@ -259,6 +258,19 @@ export default function SmsSettingsScreen() {
           subtitle={t('Battery and autostart settings some phones need')}
           onPress={() => router.push('/sms/reliable')}
         />
+        <ListRow
+          divider
+          leading={<Icon name="category" color={colors.primary} />}
+          title={t('Auto-categorize')}
+          subtitle={
+            settings.smsAutoCategorize
+              ? settings.smsCategoryRules.length === 1
+                ? t('On · 1 rule of your own')
+                : t('On · {count} rules of your own', { count: settings.smsCategoryRules.length })
+              : t('Off')
+          }
+          onPress={() => router.push('/sms/rules')}
+        />
       </Card>
 
       {hints && hints.length > 0 ? (
@@ -276,29 +288,6 @@ export default function SmsSettingsScreen() {
                   showDialog(t('Forget this account?'), t('Messages about {account} will ask for the account again.', { account: `${h.institution} ••${h.digits}` }), [
                     { text: t('Cancel'), style: 'cancel' },
                     { text: t('Forget'), style: 'destructive', onPress: () => void deleteAccountHint(db, h.institution, h.digits) },
-                  ])
-                }
-              />
-            ))}
-          </Card>
-        </>
-      ) : null}
-
-      {merchants && merchants.length > 0 ? (
-        <>
-          <SectionHeader title={t('Merchant categories')} />
-          <Card flush>
-            {merchants.map((m, i) => (
-              <ListRow
-                key={m.key}
-                divider={i > 0}
-                title={m.key}
-                subtitle={m.categoryName ? `${m.categoryIcon ?? ''} ${translateBuiltIn(m.categoryName)}` : t('Deleted category')}
-                showChevron={false}
-                onPress={() =>
-                  showDialog(t('Forget this merchant?'), t('SpendTrak will suggest a category for "{merchant}" again.', { merchant: m.key }), [
-                    { text: t('Cancel'), style: 'cancel' },
-                    { text: t('Forget'), style: 'destructive', onPress: () => void deleteMerchantMemory(db, m.key) },
                   ])
                 }
               />

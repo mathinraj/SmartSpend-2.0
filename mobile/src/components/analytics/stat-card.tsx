@@ -5,7 +5,20 @@ import { Card } from '@/components/ui/card';
 import { Text, type TextTone } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 
-export function StatCard({ label, value, tone = 'default' }: { label: string; value: string; tone?: TextTone }) {
+export function StatCard({
+  label,
+  value,
+  tone = 'default',
+  hint,
+  hintTone = 'secondary',
+}: {
+  label: string;
+  value: string;
+  tone?: TextTone;
+  /** A short line under the value, e.g. the change since last month. */
+  hint?: string;
+  hintTone?: TextTone;
+}) {
   return (
     <Card style={styles.stat}>
       <Text variant="label" tone="secondary" numberOfLines={1}>
@@ -14,6 +27,11 @@ export function StatCard({ label, value, tone = 'default' }: { label: string; va
       <Text variant="bodyStrong" tone={tone} numeric numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
+      {hint ? (
+        <Text variant="caption" tone={hintTone} numberOfLines={1}>
+          {hint}
+        </Text>
+      ) : null}
     </Card>
   );
 }

@@ -18,9 +18,10 @@ export interface ChipProps {
   /** Shows a trailing close icon; `onPress` should remove whatever the chip represents. */
   removable?: boolean;
   onPress: () => void;
+  onLongPress?: () => void;
 }
 
-export function Chip({ label, emoji, icon, selected, removable, size = 'regular', onPress }: ChipProps) {
+export function Chip({ label, emoji, icon, selected, removable, size = 'regular', onPress, onLongPress }: ChipProps) {
   const t = useT();
   const colors = useTheme();
   const foreground = selected ? colors.primary : colors.text;
@@ -38,6 +39,7 @@ export function Chip({ label, emoji, icon, selected, removable, size = 'regular'
         accessibilityState={{ selected }}
         accessibilityHint={removable ? t('Removes this filter') : undefined}
         onPress={onPress}
+        onLongPress={onLongPress}
         android_ripple={{ color: colors.border }}
         style={[styles.chip, size === 'small' && styles.small]}>
         {emoji ? <Text style={styles.emoji}>{emoji}</Text> : null}

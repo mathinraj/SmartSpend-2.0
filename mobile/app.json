@@ -3,7 +3,7 @@
     "name": "SpendTrak",
     "slug": "spendtrak",
     "version": "2.4.0",
-    "orientation": "default",
+    "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "spendtrak",
     "userInterfaceStyle": "automatic",

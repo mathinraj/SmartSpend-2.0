@@ -22,10 +22,12 @@ export interface BarChartProps {
   height?: number;
   /** `ends` labels only the first, middle, and last bars, for long series like days. */
   labels?: 'all' | 'ends';
+  /** Called with the tapped bar's key, or null when it's tapped again to clear. */
+  onSelect?: (key: string | null) => void;
 }
 
 /** One bar per datum; tapping a bar shows its value above the chart. */
-export function BarChart({ data, color, formatValue, height = 120, labels = 'all' }: BarChartProps) {
+export function BarChart({ data, color, formatValue, height = 120, labels = 'all', onSelect }: BarChartProps) {
   const colors = useTheme();
   const t = useT();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -47,7 +49,10 @@ export function BarChart({ data, color, formatValue, height = 120, labels = 'all
               key={d.key}
               accessibilityRole="button"
               accessibilityLabel={`${d.title}: ${formatValue(d.value)}`}
-              onPress={() => setSelectedKey(isSelected ? null : d.key)}
+              onPress={() => {
+                setSelectedKey(isSelected ? null : d.key);
+                onSelect?.(isSelected ? null : d.key);
+              }}
               style={styles.column}>
               <View
                 style={[

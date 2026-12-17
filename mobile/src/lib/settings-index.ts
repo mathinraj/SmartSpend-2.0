@@ -37,6 +37,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { key: 'categories', title: tKey('Categories'), section: TOOLS, icon: 'category', keywords: 'category subcategory reorder icons', href: '/categories' },
   { key: 'splits', title: tKey('Split money'), section: TOOLS, icon: 'people', keywords: 'split friends owe settle share bill', href: '/splits' },
   { key: 'sms', title: tKey('Bank SMS import'), section: TOOLS, icon: 'sms', keywords: 'sms message bank import automatic auto', href: '/sms/settings' },
+  { key: 'autocat', title: tKey('Auto-categorize'), section: TOOLS, icon: 'category', keywords: 'auto categorize category rules merchant uber zomato swiggy sms', href: '/sms/rules' },
   { key: 'lock', title: tKey('App lock'), section: SECURITY, icon: 'lock', keywords: 'lock pin password fingerprint biometric security', href: '/security' },
   { key: 'reminders', title: tKey('Reminders'), section: SECURITY, icon: 'bell', keywords: 'reminder notification alert daily log due monthly summary quiet', href: '/reminders' },
   { key: 'drive', title: tKey('Google Drive'), section: BACKUP, icon: 'cloud', keywords: 'google drive sync cloud web backup', href: '/drive' },

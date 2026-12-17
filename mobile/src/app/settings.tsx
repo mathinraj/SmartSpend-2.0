@@ -68,10 +68,22 @@ export default function SettingsScreen() {
   const drive = syncState?.account ? describeSync(syncState, syncStatus) : null;
   const update = useUpdateState();
   const [query, setQuery] = useState('');
-  const entries = SETTINGS_INDEX.filter((e) => (e.key !== 'updates' || !PLAY_BUILD) && (e.key !== 'sms' || smsImportAvailable));
+  const entries = SETTINGS_INDEX.filter((e) => (e.key !== 'updates' || !PLAY_BUILD) && (!['sms', 'autocat'].includes(e.key) || smsImportAvailable));
   const results = searchSettings(entries, query, t);
   // Picked once per visit, so the chips change from visit to visit but not while you look at them.
   const [suggestions] = useState(() => pickSuggestions(entries, 6));
+
+  function forgetSearch(recent: string) {
+    showDialog(t('Remove “{search}”?', { search: recent }), t('It won’t show in your recent searches.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: t('Remove'),
+        style: 'destructive',
+        onPress: () =>
+          void updateSettings(db, { recentSettingsSearches: (settings?.recentSettingsSearches ?? []).filter((r) => r !== recent) }),
+      },
+    ]);
+  }
 
   function openEntry(entry: SettingsEntry) {
     if (query.trim() && settings) {
@@ -183,7 +195,14 @@ export default function SettingsScreen() {
         <>
           <ChipRow>
             {(settings?.recentSettingsSearches ?? []).map((recent) => (
-              <Chip key={`recent-${recent}`} size="small" icon="history" label={recent} onPress={() => setQuery(recent)} />
+              <Chip
+                key={`recent-${recent}`}
+                size="small"
+                icon="history"
+                label={recent}
+                onPress={() => setQuery(recent)}
+                onLongPress={() => forgetSearch(recent)}
+              />
             ))}
             {suggestions.map((entry) => (
               <Chip key={entry.key} size="small" icon={entry.icon} label={t(entry.title)} onPress={() => openEntry(entry)} />

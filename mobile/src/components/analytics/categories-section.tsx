@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CategoryBreakdown } from '@/components/charts/category-breakdown';
+import { TransactionRow } from '@/components/transaction-row';
 import { MonthPicker } from '@/components/month-picker';
-import { IconButton } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
@@ -11,12 +12,15 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
-import { getCategoryTotals, type CategoryTotal } from '@/db/transactions';
+import { getSubcategoryTotals } from '@/db/analytics';
+import { getCategoryTotals, listTransactions, type CategoryTotal } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
 import { localeTag, tKey, translateBuiltIn, useT } from '@/i18n';
 import type { AnalyticsScope } from '@/lib/analytics-period';
-import { formatCurrency, formatMonth, monthRange, parseDateKey, shiftMonth, toMonthKey } from '@/lib/format';
+import { addDays, formatCurrency, formatMonth, monthRange, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
+import { EMPTY_HISTORY_FILTERS, setHistoryFilters } from '@/lib/history-filters';
+import { router } from '@/lib/router';
 
 type Kind = 'expense' | 'income';
 
@@ -29,11 +33,20 @@ export function CategoriesSection({ scope }: { scope: AnalyticsScope }) {
   const { from, to, record, accountIds, currency } = scope;
   const t = useT();
   const [kind, setKind] = useState<Kind>('expense');
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const categories = useDbQuery(getCategoryTotals, ['transactions', 'categories'], kind, from, to, record, accountIds);
+  const selected = categories?.find((c) => (c.categoryId ?? 'none') === selectedKey);
 
   return (
     <>
-      <SegmentedControl options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={kind} onChange={setKind} />
+      <SegmentedControl
+        options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+        value={kind}
+        onChange={(value) => {
+          setKind(value);
+          setSelectedKey(null);
+        }}
+      />
       {categories?.length === 0 ? (
         <EmptyState
           emoji="📊"
@@ -41,15 +54,100 @@ export function CategoriesSection({ scope }: { scope: AnalyticsScope }) {
           message={t('Nothing recorded for {period}.', { period: scope.label })}
         />
       ) : categories ? (
-        <CategoryBreakdown
-          categories={categories}
-          currency={currency}
-          centerLabel={kind === 'expense' ? t('Spent') : t('Earned')}
-        />
+        <>
+          <CategoryBreakdown
+            categories={categories}
+            currency={currency}
+            centerLabel={kind === 'expense' ? t('Spent') : t('Earned')}
+            selectedKey={selectedKey}
+            onSelect={setSelectedKey}
+          />
+          {selected ? (
+            <CategoryDetail category={selected} kind={kind} scope={scope} />
+          ) : (
+            <Text variant="caption" tone="muted" style={styles.center}>
+              {t('Tap a category to see what’s inside it.')}
+            </Text>
+          )}
+        </>
       ) : null}
 
       <SectionHeader title={t('Compare months')} />
       <MonthComparison scope={scope} />
+    </>
+  );
+}
+
+/** What's inside the tapped category: its subcategories and biggest transactions. */
+function CategoryDetail({ category, kind, scope }: { category: CategoryTotal; kind: Kind; scope: AnalyticsScope }) {
+  const { from, to, record, accountIds, currency } = scope;
+  const colors = useTheme();
+  const t = useT();
+  const subs = useDbQuery(getSubcategoryTotals, ['transactions', 'subcategories'], kind, category.categoryId, from, to, record, accountIds);
+  const list = useDbQuery(
+    listTransactions,
+    ['transactions', 'accounts', 'categories', 'subcategories'],
+    { from, to, type: kind, categoryIds: category.categoryId ? [category.categoryId] : [], accountIds }
+  );
+  if (!subs || !list) return null;
+  const biggest = category.categoryId ? [...list].sort((a, b) => b.amount - a.amount).slice(0, 5) : [];
+  const largest = subs[0]?.total ?? 0;
+  const name = translateBuiltIn(category.name);
+
+  function seeAll() {
+    if (!category.categoryId) return;
+    setHistoryFilters({
+      ...EMPTY_HISTORY_FILTERS,
+      categoryIds: [category.categoryId],
+      from,
+      to: toDateKey(addDays(parseDateKey(to), -1)),
+    });
+    router.navigate('/history');
+  }
+
+  return (
+    <>
+      <SectionHeader title={`${category.icon} ${name}`} />
+      {subs.length > 1 || (subs.length === 1 && subs[0].subcategoryId) ? (
+        <Card style={styles.detail}>
+          {subs.map((s) => (
+            <View key={s.subcategoryId ?? 'none'} style={styles.subRow}>
+              <View style={styles.subLabel}>
+                <Text style={styles.flex} numberOfLines={1}>
+                  {s.name ? translateBuiltIn(s.name) : t('No subcategory')}
+                </Text>
+                <Text variant="caption" tone="secondary" numeric>
+                  {category.total > 0 ? `${Math.round((s.total / category.total) * 100)}%` : ''}
+                </Text>
+                <Text variant="bodyStrong" numeric>
+                  {formatCurrency(s.total, currency)}
+                </Text>
+              </View>
+              <View style={[styles.track, { backgroundColor: colors.cardMuted }]}>
+                <View style={[styles.fill, { backgroundColor: category.color, width: `${largest > 0 ? (s.total / largest) * 100 : 0}%` }]} />
+              </View>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+      {biggest.length > 0 ? (
+        <>
+          <Text variant="label" tone="secondary">
+            {kind === 'expense' ? t('Biggest expenses') : t('Biggest income')}
+          </Text>
+          <Card flush>
+            {biggest.map((tx, i) => (
+              <TransactionRow key={tx.id} transaction={tx} currency={currency} divider={i > 0} />
+            ))}
+          </Card>
+          <Button
+            label={t('See all {count} in History', { count: list.length })}
+            icon="history"
+            variant="secondary"
+            onPress={seeAll}
+          />
+        </>
+      ) : null}
     </>
   );
 }
@@ -261,5 +359,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
+  },
+  detail: {
+    gap: Spacing.md,
+  },
+  subRow: {
+    gap: Spacing.xs,
+  },
+  subLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  track: {
+    height: 6,
+    borderRadius: Radius.pill,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: '100%',
+    borderRadius: Radius.pill,
   },
 });

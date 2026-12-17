@@ -61,6 +61,9 @@ const DEFAULT_SETTINGS: Settings = {
   smsNotify: true,
   smsAutoAdd: false,
   smsIgnoredSenders: [],
+  smsAutoCategorize: true,
+  smsCategoryRules: [],
+  smsRuleOverrides: {},
 };
 
 export async function getSettings(db: SQLiteDatabase): Promise<Settings> {

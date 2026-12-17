@@ -12,6 +12,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
 import { tKey, useT } from '@/i18n';
 import { loadSample, track } from '@/lib/analytics';
+import { confirmRemoveSample } from '@/lib/sample-data-actions';
 import { router } from '@/lib/router';
 import { smsImportAvailable } from '@/lib/sms/scan';
 import type { Settings } from '@/types/models';
@@ -102,6 +103,30 @@ export function GettingStarted({ settings }: { settings: Settings }) {
         );
       })}
     </Card>
+  );
+}
+
+/** Shown on Home while sample data is loaded, so it's one tap to remove instead of a trip to Settings. */
+export function SampleDataBanner() {
+  const db = useSQLiteContext();
+  const colors = useTheme();
+  const t = useT();
+  return (
+    <View style={[styles.hint, { backgroundColor: `${colors.warning}1F`, borderColor: `${colors.warning}66` }]}>
+      <Icon name="sparkles" size={20} color={colors.text} />
+      <Text variant="caption" style={styles.flex}>
+        {t('You’re looking at sample data. Remove it when you’re ready to add your own.')}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => confirmRemoveSample(db, 'home')}
+        hitSlop={6}
+        style={({ pressed }) => [styles.hintButton, { backgroundColor: colors.card, borderColor: colors.border }, styles.outlined, pressed && styles.pressed]}>
+        <Text variant="caption" style={styles.bold}>
+          {t('Remove')}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -197,6 +222,9 @@ const styles = StyleSheet.create({
   },
   bold: {
     fontWeight: '700',
+  },
+  outlined: {
+    borderWidth: 1,
   },
   pressed: {
     opacity: 0.7,

@@ -5,7 +5,7 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, View, type ScrollViewIn
 
 import { BudgetRow } from '@/components/budget-row';
 import { CurrencyChip } from '@/components/currency-chip';
-import { GettingStarted, SampleDataHint } from '@/components/getting-started';
+import { GettingStarted, SampleDataBanner, SampleDataHint } from '@/components/getting-started';
 import { HomeEditBar, HomeSectionsEditor, TopCardEditor } from '@/components/home-customizer';
 import { PeekButton } from '@/components/peek-button';
 import { PlannedRow } from '@/components/planned-row';
@@ -26,6 +26,7 @@ import { listAccounts } from '@/db/accounts';
 import { budgetUsed, listBudgets } from '@/db/budgets';
 import { listPlanned } from '@/db/planned';
 import { loadSample } from '@/lib/analytics';
+import { hasSampleData } from '@/db/sample-data';
 import { countPendingSms } from '@/db/sms';
 import { getPersonBalances } from '@/db/splits';
 import { getSyncState } from '@/db/sync';
@@ -64,6 +65,7 @@ export default function HomeScreen() {
   const updateAvailable = useUpdateState().phase === 'available';
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
   const ownTransactions = useDbQuery(countOwnTransactions, ['transactions']);
+  const sampleLoaded = useDbQuery(hasSampleData, ['accounts']);
   const budgets = useDbQuery(listBudgets, ['budgets', 'transactions', 'categories', 'settings']);
   // The overall budget, then the category budgets closest to (or past) their limit.
   const homeBudgets = budgets
@@ -250,6 +252,7 @@ export default function HomeScreen() {
         ) : null}
 
         {showGuide && isEmpty && !settings?.sampleHintDismissed && !customizing ? <SampleDataHint /> : null}
+        {sampleLoaded && !customizing ? <SampleDataBanner /> : null}
 
         {showGuide && settings && !customizing ? <GettingStarted settings={settings} /> : null}
 

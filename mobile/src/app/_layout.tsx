@@ -148,6 +148,7 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="sms/messages" options={{ title: t('Messages looked at') }} />
           <Stack.Screen name="sms/report" options={{ title: t('Report a message'), presentation: 'modal' }} />
           <Stack.Screen name="sms/reliable" options={{ title: t('Reliable alerts') }} />
+          <Stack.Screen name="sms/rules" options={{ title: t('Auto-categorize') }} />
         </Stack.Protected>
         <Stack.Protected guard={!settings.onboarded}>
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />

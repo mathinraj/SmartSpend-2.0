@@ -1,48 +1,87 @@
+import type { CategoryRule } from '@/types/models';
+
 import type { ParsedSms } from './parser';
 
 /**
- * Category suggestions for merchants SpendTrak hasn't learned yet. IDs are the built-in category IDs
- * (`src/constants/categories.ts`); the caller checks they still exist.
+ * Category suggestions for bank messages. IDs are category IDs (built-in ones from
+ * `src/constants/categories.ts`); the caller checks they still exist.
  */
 export interface CategoryGuess {
   categoryId: string;
   subcategoryId: string | null;
 }
 
-const EXPENSE_KEYWORDS: [RegExp, string, string | null][] = [
-  [/\b(instamart|blinkit|zepto|bigbasket|dmart|jiomart|grocer|supermarket|kirana|reliance fresh|more retail)\b/i, 'food', 'food_groceries'],
-  [/\b(swiggy|zomato|eatsure|faasos|box8)\b/i, 'food', 'food_delivery'],
-  [/\b(starbucks|chaayos|cafe|coffee|ccd|third wave)\b/i, 'food', 'food_cafe'],
-  [/\b(restaurant|dhaba|kfc|mcdonald|burger king|pizza|domino|biryani|bakery|sweets)\b/i, 'food', 'food_restaurant'],
-  [/\b(uber|ola|rapido|namma yatri|bluesmart|meru)\b/i, 'transport', 'transport_taxi'],
-  [/\b(petrol|fuel|hpcl|bpcl|iocl|indian oil|bharat petroleum|hindustan petroleum|filling station|shell)\b/i, 'transport', 'transport_fuel'],
-  [/\b(fastag|parking)\b/i, 'transport', 'transport_parking'],
-  [/\b(irctc|redbus|metro|railway|abhibus|ksrtc|tnstc)\b/i, 'transport', 'transport_public'],
-  [/\b(indigo|air india|vistara|akasa|spicejet|makemytrip|goibibo|cleartrip|easemytrip|ixigo)\b/i, 'travel', 'travel_flights'],
-  [/\b(oyo|airbnb|booking\.com|treebo|fabhotel)\b/i, 'travel', 'travel_hotel'],
-  [/\b(myntra|ajio|zara|h&m|max fashion|pantaloons|westside|trends)\b/i, 'shopping', 'shopping_clothes'],
-  [/\b(croma|reliance digital|vijay sales|apple store)\b/i, 'shopping', 'shopping_electronics'],
-  [/\b(ikea|pepperfry|urban ladder|home centre)\b/i, 'shopping', 'shopping_home'],
-  [/\b(nykaa|purplle|lenskart)\b/i, 'shopping', 'shopping_personal'],
-  [/\b(amazon|flipkart|meesho|snapdeal|tata cliq)\b/i, 'shopping', null],
-  [/\b(electricity|bescom|tneb|tangedco|msedcl|tata power|adani electricity|power bill|eb bill)\b/i, 'bills', 'bills_electricity'],
-  [/\b(water bill|water board|jal board)\b/i, 'bills', 'bills_water'],
-  [/\b(airtel|vodafone|vi prepaid|jio recharge|bsnl|act fibernet|broadband|recharge|dth|tata play)\b/i, 'bills', 'bills_internet'],
-  [/\b(rent|nobroker|housing\.com)\b/i, 'bills', 'bills_rent'],
-  [/\b(insurance|lic|policybazaar|ergo|star health|acko|digit)\b/i, 'bills', 'bills_insurance'],
-  [/\b(pharmacy|pharmeasy|netmeds|1mg|medplus|apollo pharmacy|chemist|medical)\b/i, 'health', 'health_pharmacy'],
-  [/\b(hospital|clinic|diagnostic|lab|dental|apollo)\b/i, 'health', 'health_medical'],
-  [/\b(gym|cult|cultfit|fitness)\b/i, 'health', 'health_gym'],
-  [/\b(netflix|spotify|hotstar|prime video|youtube|google|apple\.com|zee5|sonyliv|jiocinema)\b/i, 'entertainment', 'ent_subscriptions'],
-  [/\b(bookmyshow|pvr|inox|cinepolis|district)\b/i, 'entertainment', 'ent_movies'],
-  [/\b(steam|playstation|xbox|play store)\b/i, 'entertainment', 'ent_games'],
-  [/\b(udemy|coursera|unacademy|byju|school|college|tuition)\b/i, 'education', null],
-  [/\b(annual fee|late fee|charges|penalty|gst on|finance charge|interest charged)\b/i, 'other', 'other_fees'],
-  [/\b(donation|temple|charity|trust)\b/i, 'other', 'other_donations'],
+/** A merchant group SpendTrak knows, e.g. ride apps → Transportation › Taxi. Checked in order. */
+export interface BuiltInRule {
+  id: string;
+  /** Matched as whole words in the merchant name, ignoring case. The first few are shown in Settings. */
+  names: string[];
+  categoryId: string;
+  subcategoryId: string | null;
+}
+
+export const BUILT_IN_RULES: BuiltInRule[] = [
+  { id: 'groceries', names: ['Instamart', 'Blinkit', 'Zepto', 'BigBasket', 'DMart', 'JioMart', 'grocer', 'supermarket', 'kirana', 'Reliance Fresh', 'More Retail'], categoryId: 'food', subcategoryId: 'food_groceries' },
+  { id: 'food_delivery', names: ['Swiggy', 'Zomato', 'EatSure', 'Faasos', 'Box8'], categoryId: 'food', subcategoryId: 'food_delivery' },
+  { id: 'cafe', names: ['Starbucks', 'Chaayos', 'cafe', 'coffee', 'CCD', 'Third Wave'], categoryId: 'food', subcategoryId: 'food_cafe' },
+  { id: 'restaurant', names: ['restaurant', 'dhaba', 'KFC', 'McDonald', 'Burger King', 'pizza', 'Domino', 'biryani', 'bakery', 'sweets'], categoryId: 'food', subcategoryId: 'food_restaurant' },
+  { id: 'rides', names: ['Uber', 'Ola', 'Rapido', 'Namma Yatri', 'BluSmart', 'Meru'], categoryId: 'transport', subcategoryId: 'transport_taxi' },
+  { id: 'fuel', names: ['petrol', 'fuel', 'HPCL', 'BPCL', 'IOCL', 'Indian Oil', 'Bharat Petroleum', 'Hindustan Petroleum', 'filling station', 'Shell'], categoryId: 'transport', subcategoryId: 'transport_fuel' },
+  { id: 'parking', names: ['FASTag', 'parking'], categoryId: 'transport', subcategoryId: 'transport_parking' },
+  { id: 'public_transport', names: ['IRCTC', 'redBus', 'metro', 'railway', 'AbhiBus', 'KSRTC', 'TNSTC'], categoryId: 'transport', subcategoryId: 'transport_public' },
+  { id: 'flights', names: ['IndiGo', 'Air India', 'Vistara', 'Akasa', 'SpiceJet', 'MakeMyTrip', 'Goibibo', 'Cleartrip', 'EaseMyTrip', 'ixigo'], categoryId: 'travel', subcategoryId: 'travel_flights' },
+  { id: 'hotels', names: ['OYO', 'Airbnb', 'Booking.com', 'Treebo', 'FabHotel'], categoryId: 'travel', subcategoryId: 'travel_hotel' },
+  { id: 'clothes', names: ['Myntra', 'AJIO', 'Zara', 'H&M', 'Max Fashion', 'Pantaloons', 'Westside', 'Trends'], categoryId: 'shopping', subcategoryId: 'shopping_clothes' },
+  { id: 'electronics', names: ['Croma', 'Reliance Digital', 'Vijay Sales', 'Apple Store'], categoryId: 'shopping', subcategoryId: 'shopping_electronics' },
+  { id: 'home', names: ['IKEA', 'Pepperfry', 'Urban Ladder', 'Home Centre'], categoryId: 'shopping', subcategoryId: 'shopping_home' },
+  { id: 'personal_care', names: ['Nykaa', 'Purplle', 'Lenskart'], categoryId: 'shopping', subcategoryId: 'shopping_personal' },
+  { id: 'online_shopping', names: ['Amazon', 'Flipkart', 'Meesho', 'Snapdeal', 'Tata CLiQ'], categoryId: 'shopping', subcategoryId: null },
+  { id: 'electricity', names: ['electricity', 'BESCOM', 'TNEB', 'TANGEDCO', 'MSEDCL', 'Tata Power', 'Adani Electricity', 'power bill', 'EB bill'], categoryId: 'bills', subcategoryId: 'bills_electricity' },
+  { id: 'water', names: ['water bill', 'water board', 'jal board'], categoryId: 'bills', subcategoryId: 'bills_water' },
+  { id: 'phone_internet', names: ['Airtel', 'Vodafone', 'Vi prepaid', 'Jio recharge', 'BSNL', 'ACT Fibernet', 'broadband', 'recharge', 'DTH', 'Tata Play'], categoryId: 'bills', subcategoryId: 'bills_internet' },
+  { id: 'rent', names: ['rent', 'NoBroker', 'Housing.com'], categoryId: 'bills', subcategoryId: 'bills_rent' },
+  { id: 'insurance', names: ['insurance', 'LIC', 'Policybazaar', 'ERGO', 'Star Health', 'Acko', 'Digit'], categoryId: 'bills', subcategoryId: 'bills_insurance' },
+  { id: 'pharmacy', names: ['pharmacy', 'PharmEasy', 'Netmeds', '1mg', 'MedPlus', 'Apollo Pharmacy', 'chemist', 'medical'], categoryId: 'health', subcategoryId: 'health_pharmacy' },
+  { id: 'medical', names: ['hospital', 'clinic', 'diagnostic', 'lab', 'dental', 'Apollo'], categoryId: 'health', subcategoryId: 'health_medical' },
+  { id: 'gym', names: ['gym', 'cult', 'Cult.fit', 'cultfit', 'fitness'], categoryId: 'health', subcategoryId: 'health_gym' },
+  { id: 'subscriptions', names: ['Netflix', 'Spotify', 'Hotstar', 'Prime Video', 'YouTube', 'Google', 'Apple.com', 'ZEE5', 'SonyLIV', 'JioCinema'], categoryId: 'entertainment', subcategoryId: 'ent_subscriptions' },
+  { id: 'movies', names: ['BookMyShow', 'PVR', 'INOX', 'Cinepolis', 'District'], categoryId: 'entertainment', subcategoryId: 'ent_movies' },
+  { id: 'games', names: ['Steam', 'PlayStation', 'Xbox', 'Play Store'], categoryId: 'entertainment', subcategoryId: 'ent_games' },
+  { id: 'education', names: ['Udemy', 'Coursera', 'Unacademy', "BYJU'S", 'Byju', 'school', 'college', 'tuition'], categoryId: 'education', subcategoryId: null },
+  { id: 'fees', names: ['annual fee', 'late fee', 'charges', 'penalty', 'GST on', 'finance charge', 'interest charged'], categoryId: 'other', subcategoryId: 'other_fees' },
+  { id: 'donations', names: ['donation', 'temple', 'charity', 'trust'], categoryId: 'other', subcategoryId: 'other_donations' },
 ];
 
-/** Guesses a category from the merchant (and, for income, the message wording). */
-export function guessCategory(txn: ParsedSms, body: string | null): CategoryGuess | null {
+export interface CategorizeOptions {
+  /** The user's rules, checked before anything else. */
+  rules: CategoryRule[];
+  /** Built-in groups the user pointed at another category, by `BuiltInRule.id`. */
+  overrides: Record<string, CategoryGuess>;
+}
+
+const NO_OPTIONS: CategorizeOptions = { rules: [], overrides: {} };
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wordsPattern = (words: string[]) => new RegExp(`\\b(${words.map(escape).join('|')})\\b`, 'i');
+const BUILT_IN_PATTERNS = new Map(BUILT_IN_RULES.map((r) => [r.id, wordsPattern(r.names)]));
+
+/** The first of the user's rules whose keyword is in the merchant name. */
+export function userRuleFor(merchant: string, rules: CategoryRule[]): CategoryGuess | null {
+  const rule = rules.find((r) => r.keyword.trim() && wordsPattern([r.keyword.trim()]).test(merchant));
+  return rule ? { categoryId: rule.categoryId, subcategoryId: rule.subcategoryId } : null;
+}
+
+/** The built-in group a merchant belongs to, if any. */
+export function builtInRuleFor(merchant: string): BuiltInRule | null {
+  return BUILT_IN_RULES.find((r) => BUILT_IN_PATTERNS.get(r.id)!.test(merchant)) ?? null;
+}
+
+/**
+ * Guesses a category from the merchant (and, for income, the message wording): the built-in groups,
+ * as the user may have re-pointed them. The user's own rules and learned merchants are checked by the
+ * caller first.
+ */
+export function guessCategory(txn: ParsedSms, body: string | null, options: CategorizeOptions = NO_OPTIONS): CategoryGuess | null {
   if (txn.kind === 'income') {
     if (txn.isRefund) return { categoryId: 'income_refund', subcategoryId: null };
     const text = `${txn.merchant ?? ''} ${body ?? ''}`;
@@ -52,8 +91,9 @@ export function guessCategory(txn: ParsedSms, body: string | null): CategoryGues
     return null;
   }
   if (txn.kind !== 'expense' || !txn.merchant) return null;
-  const hit = EXPENSE_KEYWORDS.find(([re]) => re.test(txn.merchant!));
-  return hit ? { categoryId: hit[1], subcategoryId: hit[2] } : null;
+  const rule = builtInRuleFor(txn.merchant);
+  if (!rule) return null;
+  return options.overrides[rule.id] ?? { categoryId: rule.categoryId, subcategoryId: rule.subcategoryId };
 }
 
 /** The key merchant → category memory is stored under: "SWIGGY BANGALORE 12345" and "Swiggy" match. */

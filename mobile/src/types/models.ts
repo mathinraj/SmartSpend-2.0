@@ -1,5 +1,13 @@
 export type AccountType = 'bank' | 'card' | 'cash' | 'wallet' | 'custom';
 
+/** The user's own SMS rule: merchant names containing `keyword` go to this category. */
+export interface CategoryRule {
+  id: string;
+  keyword: string;
+  categoryId: string;
+  subcategoryId: string | null;
+}
+
 export interface Account {
   id: string;
   name: string;
@@ -265,6 +273,12 @@ export interface Settings {
   smsNotify: boolean;
   /** Add messages read with high confidence without asking (Undo for 24 hours). */
   smsAutoAdd: boolean;
+  /** Suggest categories for bank messages from the merchant (rules, learned merchants, built-in groups). */
+  smsAutoCategorize: boolean;
+  /** The user's own merchant → category rules, checked first. */
+  smsCategoryRules: CategoryRule[];
+  /** Built-in merchant groups pointed at another category, by group id. */
+  smsRuleOverrides: Record<string, { categoryId: string; subcategoryId: string | null }>;
   /** Sender codes (e.g. `HDFCBK`) whose messages are skipped. */
   smsIgnoredSenders: string[];
 }
