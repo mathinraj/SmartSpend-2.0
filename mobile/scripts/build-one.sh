@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds a signed release for one store:
-#   scripts/build-android.sh play           Google Play bundle (.aab, every processor type; Play
+# Builds one signed release package. To build them all, use scripts/build-releases.sh.
+#   scripts/build-one.sh play               Google Play bundle (.aab, every processor type; Play
 #                                           serves each phone its own). No GitHub update check and
 #                                           no Contribute link (see src/lib/distribution.ts).
-#   scripts/build-android.sh github [abis]  GitHub release APK, arm64-v8a unless abis are given
+#   scripts/build-one.sh github [abis]      GitHub release APK, arm64-v8a unless abis are given
 #                                           (for example "armeabi-v7a", or "all" for the universal APK).
 # Needs JDK 21 and the SPENDTRAK_RELEASE_* keystore properties in ~/.gradle/gradle.properties.
 set -euo pipefail

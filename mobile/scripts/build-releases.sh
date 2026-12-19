@@ -6,7 +6,7 @@
 #   SpendTrak-<version>-play.aab        Google Play upload
 #   SHA256SUMS.txt                      file hashes (VirusTotal and Play Protect appeals ask for them)
 # The in-app updater picks a GitHub APK by the processor type or "universal" in its name, so keep
-# these names. Needs what scripts/build-android.sh needs (JDK 21, the release keystore).
+# these names. Needs what scripts/build-one.sh needs (JDK 21, the release keystore).
 set -euo pipefail
 
 scripts="$(cd "$(dirname "$0")" && pwd)"
@@ -22,15 +22,15 @@ apk=android/app/build/outputs/apk/release/app-release.apk
 aab=android/app/build/outputs/bundle/release/app-release.aab
 
 rm -f "$apk"
-"$scripts/build-android.sh" github arm64-v8a
+"$scripts/build-one.sh" github arm64-v8a
 cp "$apk" "$out/SpendTrak-$version-arm64-v8a.apk"
 
 rm -f "$apk"
-"$scripts/build-android.sh" github all
+"$scripts/build-one.sh" github all
 cp "$apk" "$out/SpendTrak-$version-universal.apk"
 
 rm -f "$aab"
-"$scripts/build-android.sh" play
+"$scripts/build-one.sh" play
 cp "$aab" "$out/SpendTrak-$version-play.aab"
 
 cd "$out"

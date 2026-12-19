@@ -8,7 +8,7 @@ node_modules/
 dist/
 web-build/
 
-# Release packages from scripts/build-release.sh
+# Release packages from scripts/build-releases.sh
 /releases/
 expo-env.d.ts
 
