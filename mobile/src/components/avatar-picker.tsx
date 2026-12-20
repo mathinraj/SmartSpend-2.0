@@ -67,6 +67,7 @@ export function AvatarPicker({ selected, onSelect, size = 64, onAddPhoto, photoU
   const circle = { width: size, height: size, borderRadius: size / 2, overflow: 'hidden' as const };
   // Opens on the current avatar's group, so the choice is in view.
   const [group, setGroup] = useState<GroupId>(() => groupOf(selected));
+  // Each animated avatar is a WebView; dozens at once under "All" make scrolling slow, so only a single group animates.
   const shown = AVATARS.filter((a) => group === 'all' || a.id.startsWith(`${group}-`));
   return (
     <View style={styles.root}>
@@ -105,7 +106,7 @@ export function AvatarPicker({ selected, onSelect, size = 64, onAddPhoto, photoU
                 onPress={() => onSelect(a.id)}
                 style={({ pressed }) => [styles.option, ring(on), pressed && styles.pressed]}>
                 <View style={circle}>
-                  <AvatarSvg xml={a.xml} size={size} />
+                  <AvatarSvg xml={a.xml} size={size} animate={group !== 'all'} />
                 </View>
               </Pressable>
             );
