@@ -196,6 +196,30 @@ const sms: StringTable = {
     '{count} waiting': '{count} बाकी',
     '{count} waiting for you': '{count} आपके इंतज़ार में',
     '{summary}. Change': '{summary}। बदलें',
+    'Developer options': 'डेवलपर विकल्प',
+    'Developer PIN': 'डेवलपर PIN',
+    'For fixing SpendTrak. Not needed for everyday use.': 'SpendTrak ठीक करने के लिए। रोज़ के इस्तेमाल में ज़रूरत नहीं।',
+    'Exports for fixing SpendTrak': 'SpendTrak ठीक करने के लिए एक्सपोर्ट',
+    'Nothing to export': 'एक्सपोर्ट करने को कुछ नहीं',
+    'SMS import has no messages like that on this phone.': 'इस फ़ोन पर SMS इंपोर्ट में ऐसे कोई मैसेज नहीं हैं।',
+    'Export unread messages': 'न पढ़े जा सके मैसेज एक्सपोर्ट करें',
+    "Messages SpendTrak couldn't read: sender and full text": 'जो मैसेज SpendTrak नहीं पढ़ सका: भेजने वाला और पूरा टेक्स्ट',
+    'Export all messages looked at': 'देखे गए सभी मैसेज एक्सपोर्ट करें',
+    'Full text, sender, and how it was read then and now. OTPs are left out.': 'पूरा टेक्स्ट, भेजने वाला, और तब व अब इसे कैसे पढ़ा गया। OTP शामिल नहीं होते।',
+    'Exports hold full message text. Share them only with yourself, and delete them once the fix is done.':
+      'एक्सपोर्ट में मैसेज का पूरा टेक्स्ट होता है। इन्हें सिर्फ़ खुद को भेजें, और सुधार होते ही हटा दें।',
+    'Skip the daily review': 'रोज़ की समीक्षा से बचें',
+    'Turn on “Add confident ones automatically” and messages with a known account and category are added by themselves. They stay here for a day, with Undo.':
+      '“पक्के वाले अपने आप जोड़ें” चालू करें, तो जिन मैसेज का खाता और श्रेणी पता है वे अपने आप जुड़ जाएँगे। वे एक दिन यहाँ रहते हैं, Undo के साथ।',
+    'Turn on': 'चालू करें',
+    Masked: 'छिपाया हुआ',
+    'Full message': 'पूरा मैसेज',
+    'Message (full)': 'मैसेज (पूरा)',
+    'The full message makes it much easier to fix how your bank’s messages are read. It goes only to the developer, is used only to improve SpendTrak, and is deleted as soon as the fix is made. It is never shared or used for anything else. Only this text, the sender code ({sender}) and your note are sent.':
+      'पूरे मैसेज से आपके बैंक के मैसेज पढ़ने का सुधार बहुत आसान हो जाता है। यह सिर्फ़ डेवलपर के पास जाता है, सिर्फ़ SpendTrak को बेहतर बनाने में इस्तेमाल होता है, और सुधार होते ही हटा दिया जाता है। इसे कभी साझा नहीं किया जाता या किसी और काम में नहीं लिया जाता। सिर्फ़ यह टेक्स्ट, सेंडर कोड ({sender}) और आपका नोट भेजा जाता है।',
+    'Put the rest in Uncategorized': 'बाकी को “बिना श्रेणी” में डालें',
+    'When no category is found, use “Uncategorized”, so every message is ready to add. Sort them out later.':
+      'जब कोई श्रेणी न मिले, तो “बिना श्रेणी” इस्तेमाल करें, ताकि हर मैसेज जोड़ने के लिए तैयार रहे। बाद में छाँट लें।',
   },
   ta: {
     '7 days': '7 நாட்கள்',
@@ -391,6 +415,30 @@ const sms: StringTable = {
     '{count} waiting': '{count} காத்திருக்கின்றன',
     '{count} waiting for you': '{count} உங்களுக்காகக் காத்திருக்கின்றன',
     '{summary}. Change': '{summary}. மாற்று',
+    'Developer options': 'டெவலப்பர் விருப்பங்கள்',
+    'Developer PIN': 'டெவலப்பர் PIN',
+    'For fixing SpendTrak. Not needed for everyday use.': 'SpendTrak-ஐ சரிசெய்ய. அன்றாடப் பயன்பாட்டுக்குத் தேவையில்லை.',
+    'Exports for fixing SpendTrak': 'SpendTrak-ஐ சரிசெய்வதற்கான ஏற்றுமதிகள்',
+    'Nothing to export': 'ஏற்றுமதி செய்ய எதுவும் இல்லை',
+    'SMS import has no messages like that on this phone.': 'இந்த ஃபோனில் SMS இறக்குமதியில் அப்படி எந்தச் செய்தியும் இல்லை.',
+    'Export unread messages': 'படிக்க முடியாத செய்திகளை ஏற்றுமதி செய்',
+    "Messages SpendTrak couldn't read: sender and full text": 'SpendTrak படிக்க முடியாத செய்திகள்: அனுப்புநர் மற்றும் முழு உரை',
+    'Export all messages looked at': 'பார்த்த எல்லாச் செய்திகளையும் ஏற்றுமதி செய்',
+    'Full text, sender, and how it was read then and now. OTPs are left out.': 'முழு உரை, அனுப்புநர், அப்போதும் இப்போதும் எப்படிப் படிக்கப்பட்டது. OTP-கள் சேர்க்கப்படாது.',
+    'Exports hold full message text. Share them only with yourself, and delete them once the fix is done.':
+      'ஏற்றுமதிகளில் செய்தியின் முழு உரை இருக்கும். அவற்றை உங்களுக்கு மட்டும் பகிருங்கள், சரிசெய்ததும் நீக்குங்கள்.',
+    'Skip the daily review': 'தினசரி மதிப்பாய்வைத் தவிர்க்கவும்',
+    'Turn on “Add confident ones automatically” and messages with a known account and category are added by themselves. They stay here for a day, with Undo.':
+      '“உறுதியானவற்றைத் தானாகச் சேர்” என்பதை இயக்கினால், கணக்கும் வகையும் தெரிந்த செய்திகள் தானாகச் சேர்க்கப்படும். அவை ஒரு நாள் இங்கே Undo உடன் இருக்கும்.',
+    'Turn on': 'இயக்கு',
+    Masked: 'மறைக்கப்பட்டது',
+    'Full message': 'முழுச் செய்தி',
+    'Message (full)': 'செய்தி (முழுமையாக)',
+    'The full message makes it much easier to fix how your bank’s messages are read. It goes only to the developer, is used only to improve SpendTrak, and is deleted as soon as the fix is made. It is never shared or used for anything else. Only this text, the sender code ({sender}) and your note are sent.':
+      'முழுச் செய்தி இருந்தால் உங்கள் வங்கிச் செய்திகளைப் படிப்பதைச் சரிசெய்வது மிக எளிது. அது டெவலப்பருக்கு மட்டுமே செல்லும், SpendTrak-ஐ மேம்படுத்த மட்டுமே பயன்படும், சரிசெய்ததும் நீக்கப்படும். வேறு யாருடனும் பகிரப்படாது, வேறு எதற்கும் பயன்படாது. இந்த உரை, அனுப்புநர் குறியீடு ({sender}) மற்றும் உங்கள் குறிப்பு மட்டுமே அனுப்பப்படும்.',
+    'Put the rest in Uncategorized': 'மீதியை “வகையில்லை” என்பதில் வை',
+    'When no category is found, use “Uncategorized”, so every message is ready to add. Sort them out later.':
+      'வகை கிடைக்காதபோது “வகையில்லை” பயன்படும், அதனால் ஒவ்வொரு செய்தியும் சேர்க்கத் தயாராக இருக்கும். பின்னர் வரிசைப்படுத்தலாம்.',
   },
 };
 

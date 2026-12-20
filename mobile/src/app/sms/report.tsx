@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Screen } from '@/components/ui/screen';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { getSmsMessage } from '@/db/sms';
@@ -23,7 +24,9 @@ export default function SmsReportScreen() {
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const message = useDbQuery(getSmsMessage, [], id);
-  const [text, setText] = useState<string | null>(null);
+  const [masked, setMasked] = useState<string | null>(null);
+  const [full, setFull] = useState('');
+  const [mode, setMode] = useState<'masked' | 'full'>('masked');
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -35,14 +38,18 @@ export default function SmsReportScreen() {
     load
       .catch(() => null)
       .then((body) => {
-        if (active) setText(body ? redactSms(body) : '');
+        if (!active) return;
+        setMasked(body ? redactSms(body) : '');
+        setFull(body ?? '');
       });
     return () => {
       active = false;
     };
   }, [message]);
 
-  if (message === undefined || text === null) return null;
+  if (message === undefined || masked === null) return null;
+  const text = mode === 'full' ? full : masked;
+  const setText = mode === 'full' ? setFull : setMasked;
 
   if (!feedbackAvailable) {
     return (
@@ -51,7 +58,7 @@ export default function SmsReportScreen() {
       </Screen>
     );
   }
-  if (!message || text === '') {
+  if (!message || full === '') {
     return (
       <Screen variant="stack">
         <EmptyState emoji="📭" title={t('Message not available')} message={t("The message is no longer on this phone, so it can't be reported.")} />
@@ -73,9 +80,10 @@ export default function SmsReportScreen() {
         `Sender: ${message!.senderCode ?? 'unknown'}`,
         outcome,
         `Parser version: ${SMS_PARSER_VERSION}`,
+        `Text: ${mode === 'full' ? 'FULL, delete once fixed' : 'masked'}`,
         `What went wrong: ${note.trim()}`,
         '',
-        text!.trim(),
+        text.trim(),
       ].join('\n');
       await sendFeedback('bug', report, '');
       showDialog(t('Thank you!'), t('The report was sent. Fixes come with app updates.'));
@@ -89,15 +97,35 @@ export default function SmsReportScreen() {
   return (
     <FormScreen
       footer={<Button label={problem ?? (sending ? t('Sending…') : t('Send report'))} icon={problem ? undefined : 'flag'} disabled={!!problem || sending} onPress={send} />}>
+      <SegmentedControl
+        options={[
+          { value: 'masked', label: t('Masked') },
+          { value: 'full', label: t('Full message') },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
       <Card>
         <Text variant="caption" tone="secondary">
-          {t(
-            'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the text below and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.',
-            { sender: message.senderCode ?? t('unknown') }
-          )}
+          {mode === 'full'
+            ? t(
+                'The full message makes it much easier to fix how your bank’s messages are read. It goes only to the developer, is used only to improve SpendTrak, and is deleted as soon as the fix is made. It is never shared or used for anything else. Only this text, the sender code ({sender}) and your note are sent.',
+                { sender: message.senderCode ?? t('unknown') }
+              )
+            : t(
+                'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the text below and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.',
+                { sender: message.senderCode ?? t('unknown') }
+              )}
         </Text>
       </Card>
-      <TextField label={t('Message (redacted)')} value={text} onChangeText={setText} multiline style={{ minHeight: 140, textAlignVertical: 'top' }} maxLength={1000} />
+      <TextField
+        label={mode === 'full' ? t('Message (full)') : t('Message (redacted)')}
+        value={text}
+        onChangeText={setText}
+        multiline
+        style={{ minHeight: 140, textAlignVertical: 'top' }}
+        maxLength={1000}
+      />
       <TextField
         label={t('What went wrong?')}
         value={note}

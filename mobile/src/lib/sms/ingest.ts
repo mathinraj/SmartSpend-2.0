@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { listAccounts } from '@/db/accounts';
-import { listCategories } from '@/db/categories';
+import { isUncategorized, listCategories, UNCATEGORIZED_IDS } from '@/db/categories';
 import { getSettings } from '@/db/settings';
 import {
   addSmsTransaction,
@@ -20,7 +20,7 @@ import {
   type SmsMessage,
 } from '@/db/sms';
 import type { NewTransaction } from '@/db/transactions';
-import { guessCategory, merchantKey, userRuleFor, type CategorizeOptions } from '@/lib/sms/categorize';
+import { guessCategory, merchantKey, userRuleFor, type CategorizeOptions, type CategoryGuess } from '@/lib/sms/categorize';
 import { duplicateScore, isCardPaymentPair, MERGE_SCORE, POSSIBLE_SCORE } from '@/lib/sms/dedup';
 import type { InboxSms } from '@/lib/sms/native';
 import { parseSms, READY_CONFIDENCE, SMS_PARSER_VERSION, type ParsedSms } from '@/lib/sms/parser';
@@ -162,17 +162,15 @@ export interface SmsSuggestion {
 
 /** Fills in account and category from what the user taught before, then from account names and keywords. */
 /** How categories are suggested, from Settings. */
-export async function categorizeOptions(db: SQLiteDatabase): Promise<CategorizeOptions & { enabled: boolean }> {
+export async function categorizeOptions(db: SQLiteDatabase): Promise<SuggestOptions> {
   const s = await getSettings(db);
-  return { enabled: s.smsAutoCategorize, rules: s.smsCategoryRules, overrides: s.smsRuleOverrides };
+  return { enabled: s.smsAutoCategorize, fallback: s.smsUncategorizedFallback, rules: s.smsCategoryRules, overrides: s.smsRuleOverrides };
 }
 
-export async function suggestFor(
-  db: SQLiteDatabase,
-  m: SmsMessage,
-  accounts?: Account[],
-  categorize?: CategorizeOptions & { enabled: boolean }
-): Promise<SmsSuggestion> {
+/** `fallback`: use "Uncategorized" when nothing else gives a category. */
+type SuggestOptions = CategorizeOptions & { enabled: boolean; fallback?: boolean };
+
+export async function suggestFor(db: SQLiteDatabase, m: SmsMessage, accounts?: Account[], categorize?: SuggestOptions): Promise<SmsSuggestion> {
   const txn = m.parsed;
   const empty: SmsSuggestion = { accountId: null, otherAccountId: null, categoryId: null, subcategoryId: null, ready: false };
   if (!txn) return empty;
@@ -193,17 +191,21 @@ export async function suggestFor(
   let categoryId: string | null = null;
   let subcategoryId: string | null = null;
   const options = categorize ?? (await categorizeOptions(db));
-  if (options.enabled && (txn.kind === 'expense' || txn.kind === 'income')) {
-    // The user's rules win, then what they picked before for this merchant, then the built-in groups.
-    const own = txn.merchant && txn.kind === 'expense' ? userRuleFor(txn.merchant, options.rules) : null;
-    const learned = !own && txn.merchant ? await getMerchantCategory(db, merchantKey(txn.merchant)) : null;
-    const guess = own ?? learned ?? guessCategory(txn, m.body, options);
-    if (guess) {
+  if (txn.kind === 'expense' || txn.kind === 'income') {
+    let guess: CategoryGuess | null = null;
+    if (options.enabled) {
+      // The user's rules win, then what they picked before for this merchant, then the built-in groups.
+      const own = txn.merchant && txn.kind === 'expense' ? userRuleFor(txn.merchant, options.rules) : null;
+      const learned = !own && txn.merchant ? await getMerchantCategory(db, merchantKey(txn.merchant)) : null;
+      guess = own ?? learned ?? guessCategory(txn, m.body, options);
+    }
+    if (guess || options.fallback) {
       const categories = await listCategories(db, txn.kind);
-      const category = categories.find((c) => c.id === guess.categoryId);
+      const fallbackId = UNCATEGORIZED_IDS[txn.kind];
+      const category = categories.find((c) => c.id === guess?.categoryId) ?? (options.fallback ? categories.find((c) => c.id === fallbackId) : undefined);
       if (category) {
         categoryId = category.id;
-        subcategoryId = category.subcategories.some((s) => s.id === guess.subcategoryId) ? guess.subcategoryId : null;
+        subcategoryId = guess && category.subcategories.some((s) => s.id === guess.subcategoryId) ? guess.subcategoryId : null;
       }
     }
   }
@@ -271,7 +273,7 @@ export function buildChoice(m: SmsMessage, draft: SmsDraft): SmsChoice | null {
     transaction,
     // No digits in the message: remember the account for that bank's digit-less messages.
     hint: institution ? { institution, digits: txn.accountHint ?? '', accountId: draft.accountId } : null,
-    merchant: txn.merchant && draft.categoryId ? { key: merchantKey(txn.merchant), categoryId: draft.categoryId, subcategoryId: draft.subcategoryId } : null,
+    merchant: txn.merchant && draft.categoryId && !isUncategorized(draft.categoryId) ? { key: merchantKey(txn.merchant), categoryId: draft.categoryId, subcategoryId: draft.subcategoryId } : null,
   };
 }
 

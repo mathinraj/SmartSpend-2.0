@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { listAccounts } from '@/db/accounts';
+import { isUncategorized } from '@/db/categories';
 import { addSmsTransaction, getSmsMessage, listSmsReview, markSmsAdded, rememberChoice, type SmsMessage } from '@/db/sms';
 import { getTransaction, type NewTransaction } from '@/db/transactions';
 import { tKey } from '@/i18n';
@@ -130,7 +131,7 @@ export async function finishSmsDraft(db: SQLiteDatabase, message: SmsMessage, tr
     await markSmsAdded(db, message.id, transactionId);
     await rememberChoice(db, {
       hint: institution && accountId ? { institution, digits: t.accountHint ?? '', accountId } : null,
-      merchant: t.merchant && txn.categoryId ? { key: merchantKey(t.merchant), categoryId: txn.categoryId, subcategoryId: txn.subcategoryId } : null,
+      merchant: t.merchant && txn.categoryId && !isUncategorized(txn.categoryId) ? { key: merchantKey(t.merchant), categoryId: txn.categoryId, subcategoryId: txn.subcategoryId } : null,
     });
   });
   await autoAddReady(db);

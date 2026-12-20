@@ -130,6 +130,24 @@ export async function createCategory(db: SQLiteDatabase, kind: CategoryKind, inp
   return id;
 }
 
+/** Where bank messages with no known category go. Fixed IDs, so the one made on two phones merges as one when they sync. */
+export const UNCATEGORIZED_IDS: Record<CategoryKind, string> = { expense: 'uncategorized', income: 'income_uncategorized' };
+
+export const isUncategorized = (id: string | null) => id === UNCATEGORIZED_IDS.expense || id === UNCATEGORIZED_IDS.income;
+
+/** Adds the "Uncategorized" expense and income categories unless they exist. */
+export async function ensureUncategorized(db: SQLiteDatabase) {
+  for (const [kind, id] of Object.entries(UNCATEGORIZED_IDS)) {
+    await db.runAsync(
+      `INSERT OR IGNORE INTO categories (id, kind, name, icon, color, sort_order)
+       VALUES (?, ?, 'Uncategorized', '❔', '#B2BEC3', (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM categories WHERE kind = ?))`,
+      id,
+      kind,
+      kind
+    );
+  }
+}
+
 export async function updateCategory(db: SQLiteDatabase, id: string, input: CategoryInput) {
   await db.withTransactionAsync(async () => {
     await db.runAsync(

@@ -9,6 +9,7 @@ import { BetaBadge } from '@/components/sms/beta-badge';
 import { BulkPicker } from '@/components/sms/bulk-picker';
 import { SmsReviewCard } from '@/components/sms/sms-review-card';
 import { Button, IconButton } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
@@ -24,7 +25,9 @@ import { accountEmoji } from '@/lib/accounts';
 import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { bucket } from '@/lib/analytics-core';
+import { updateSettings } from '@/db/settings';
 import { dismissSms } from '@/db/sms';
+import { autoAddReady } from '@/lib/sms/ingest';
 import { addAllReady, addSelected, bulkCategoryKind, loadSmsReview, type SmsOverride } from '@/lib/sms/review';
 import { scanSmsInbox } from '@/lib/sms/scan';
 import { router } from '@/lib/router';
@@ -33,6 +36,7 @@ import { router } from '@/lib/router';
 export default function SmsReviewScreen() {
   const t = useT();
   const db = useSQLiteContext();
+  const colors = useTheme();
   const settings = useSettings();
   const items = useDbQuery(loadSmsReview, ['sms_messages', 'accounts', 'categories', 'subcategories', 'sms_account_hints', 'merchant_categories', 'transactions']);
   const accounts = useDbQuery(listAccounts, ['accounts']);
@@ -44,6 +48,8 @@ export default function SmsReviewScreen() {
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [overrides, setOverrides] = useState<Record<string, SmsOverride>>({});
+  // The picks from before this selection started, restored by Cancel.
+  const [savedOverrides, setSavedOverrides] = useState<Record<string, SmsOverride>>({});
   const [picker, setPicker] = useState<'account' | 'category' | null>(null);
 
   useEffect(() => {
@@ -90,7 +96,20 @@ export default function SmsReviewScreen() {
     });
   }
 
+  function cancelSelecting() {
+    setOverrides(savedOverrides);
+    track('sms_review_action', { action: 'bulk_cancelled' });
+    stopSelecting();
+  }
+
+  async function turnOnAutoAdd() {
+    await updateSettings(db, { smsAutoAdd: true });
+    track('sms_review_action', { action: 'auto_add_tip_on' });
+    await autoAddReady(db);
+  }
+
   function startSelecting(id?: string) {
+    setSavedOverrides(overrides);
     setSelecting(true);
     setSelected(new Set(id ? [id] : []));
   }
@@ -202,6 +221,22 @@ export default function SmsReviewScreen() {
           </View>
         )}
 
+        {!settings.smsAutoAdd && !settings.smsAutoAddTipDismissed && waiting > 0 && !selecting ? (
+          <Card style={styles.tip}>
+            <View style={styles.heading}>
+              <Icon name="sparkles" color={colors.primary} />
+              <Text variant="bodyStrong" style={styles.flex}>
+                {t('Skip the daily review')}
+              </Text>
+              <IconButton icon="close" accessibilityLabel={t('Close')} onPress={() => void updateSettings(db, { smsAutoAddTipDismissed: true })} />
+            </View>
+            <Text variant="caption" tone="secondary">
+              {t('Turn on “Add confident ones automatically” and messages with a known account and category are added by themselves. They stay here for a day, with Undo.')}
+            </Text>
+            <Button label={t('Turn on')} icon="sparkles" size="small" variant="secondary" onPress={() => void turnOnAutoAdd()} />
+          </Card>
+        ) : null}
+
         {ready.length > 1 && !selecting ? (
           <Button label={adding ? t('Adding…') : t('Add all ready ({count})', { count: ready.length })} icon="check" disabled={adding} onPress={addAll} />
         ) : null}
@@ -245,6 +280,7 @@ export default function SmsReviewScreen() {
       {selecting ? (
         <SelectionBar
           disabled={chosen.length === 0 || adding}
+          onCancel={cancelSelecting}
           onIgnore={ignoreChosen}
           onCategory={pickCategory}
           onAccount={() => (accounts.length === 0 ? router.push('/account/new') : setPicker('account'))}
@@ -329,12 +365,15 @@ function Selectable({
 
 function SelectionBar({
   disabled,
+  onCancel,
   onIgnore,
   onCategory,
   onAccount,
   onAdd,
 }: {
+  /** Switches off every action except Cancel. */
   disabled: boolean;
+  onCancel: () => void;
   onIgnore: () => void;
   onCategory: () => void;
   onAccount: () => void;
@@ -343,11 +382,12 @@ function SelectionBar({
   const colors = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
-  const actions: { icon: IconName; label: string; onPress: () => void }[] = [
-    { icon: 'close', label: t('Ignore'), onPress: onIgnore },
-    { icon: 'category', label: t('Category'), onPress: onCategory },
-    { icon: 'wallet', label: t('Account'), onPress: onAccount },
-    { icon: 'check', label: t('Add'), onPress: onAdd },
+  const actions: { icon: IconName; label: string; onPress: () => void; disabled: boolean }[] = [
+    { icon: 'close', label: t('Cancel'), onPress: onCancel, disabled: false },
+    { icon: 'eyeOff', label: t('Ignore'), onPress: onIgnore, disabled },
+    { icon: 'category', label: t('Category'), onPress: onCategory, disabled },
+    { icon: 'wallet', label: t('Account'), onPress: onAccount, disabled },
+    { icon: 'check', label: t('Add'), onPress: onAdd, disabled },
   ];
   return (
     <Animated.View
@@ -358,10 +398,10 @@ function SelectionBar({
         <Pressable
           key={a.label}
           accessibilityRole="button"
-          accessibilityState={{ disabled }}
-          disabled={disabled}
+          accessibilityState={{ disabled: a.disabled }}
+          disabled={a.disabled}
           onPress={a.onPress}
-          style={({ pressed }) => [styles.barAction, (pressed || disabled) && styles.pressed]}>
+          style={({ pressed }) => [styles.barAction, (pressed || a.disabled) && styles.pressed]}>
           <Icon name={a.icon} size={22} color={colors.onPrimary} />
           <Text variant="caption" tone="onPrimary" style={styles.barLabel}>
             {a.label}
@@ -386,6 +426,9 @@ const styles = StyleSheet.create({
   },
   dimmed: {
     opacity: 0.4,
+  },
+  tip: {
+    gap: Spacing.sm,
   },
   unselected: {
     opacity: 0.75,

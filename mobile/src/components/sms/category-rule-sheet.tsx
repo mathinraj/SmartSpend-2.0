@@ -4,6 +4,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
+import { Chip, ChipGroup } from '@/components/ui/chip';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Field, Input } from '@/components/ui/text-field';
@@ -38,22 +39,35 @@ export function CategoryRuleSheet({ title, categories, value, keyword, onSave, e
   const [text, setText] = useState(keyword ?? '');
   const askKeyword = keyword !== undefined;
   const canSave = choice !== null && (!askKeyword || text.trim().length > 0);
+  const picked = categories.find((c) => c.id === choice?.categoryId);
 
-  const option = (c: Category, subId: string | null, label: string, sub: boolean) => {
-    const selected = choice?.categoryId === c.id && choice.subcategoryId === subId;
+  const tile = (c: Category) => {
+    const selected = c.id === choice?.categoryId;
     return (
-      <Pressable
-        key={`${c.id}|${subId ?? ''}`}
-        accessibilityRole="radio"
-        accessibilityState={{ selected }}
-        onPress={() => setChoice({ categoryId: c.id, subcategoryId: subId })}
-        style={[styles.option, sub && styles.sub, selected && { backgroundColor: `${colors.primary}1A` }]}>
-        {sub ? null : <Text style={styles.emoji}>{c.icon}</Text>}
-        <Text variant={sub ? 'body' : 'bodyStrong'} style={styles.flex} numberOfLines={1}>
-          {label}
-        </Text>
-        {selected ? <Icon name="check" size={20} color={colors.primary} /> : null}
-      </Pressable>
+      <View key={c.id} style={styles.cell}>
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected }}
+          accessibilityLabel={translateBuiltIn(c.name)}
+          onPress={() => setChoice(selected ? choice : { categoryId: c.id, subcategoryId: null })}
+          style={({ pressed }) => [
+            styles.tile,
+            { borderColor: selected ? colors.primary : 'transparent', backgroundColor: selected ? `${colors.primary}14` : 'transparent' },
+            pressed && styles.pressed,
+          ]}>
+          <View style={[styles.bubble, { backgroundColor: `${c.color}33` }]}>
+            <Text style={styles.emoji}>{c.icon}</Text>
+            {selected ? (
+              <View style={[styles.tick, { backgroundColor: colors.primary, borderColor: colors.card }]}>
+                <Icon name="check" size={12} color={colors.onPrimary} />
+              </View>
+            ) : null}
+          </View>
+          <Text variant="caption" tone={selected ? 'primary' : 'default'} style={styles.tileLabel} numberOfLines={2}>
+            {translateBuiltIn(c.name)}
+          </Text>
+        </Pressable>
+      </View>
     );
   };
 
@@ -84,12 +98,27 @@ export function CategoryRuleSheet({ title, categories, value, keyword, onSave, e
             {t('Category')}
           </Text>
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled">
-            {categories.map((c) => (
-              <View key={c.id}>
-                {option(c, null, translateBuiltIn(c.name), false)}
-                {c.subcategories.map((s) => option(c, s.id, translateBuiltIn(s.name), true))}
+            <View accessibilityRole="radiogroup" style={styles.grid}>
+              {categories.map(tile)}
+            </View>
+            {picked && picked.subcategories.length > 0 ? (
+              <View style={styles.subs}>
+                <Text variant="label" tone="secondary">
+                  {t('Subcategory')}
+                </Text>
+                <ChipGroup>
+                  <Chip label={t('All')} emoji={picked.icon} selected={choice?.subcategoryId === null} onPress={() => setChoice({ categoryId: picked.id, subcategoryId: null })} />
+                  {picked.subcategories.map((s) => (
+                    <Chip
+                      key={s.id}
+                      label={translateBuiltIn(s.name)}
+                      selected={choice?.subcategoryId === s.id}
+                      onPress={() => setChoice({ categoryId: picked.id, subcategoryId: s.id })}
+                    />
+                  ))}
+                </ChipGroup>
               </View>
-            ))}
+            ) : null}
           </ScrollView>
           <View style={[styles.padded, styles.footer]}>
             <Button label={t('Save')} icon="check" disabled={!canSave} onPress={() => choice && onSave(choice, text.trim())} />
@@ -140,25 +169,58 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   listContent: {
-    paddingHorizontal: Spacing.sm,
-  },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    minHeight: 46,
     paddingHorizontal: Spacing.md,
-    borderRadius: Radius.md,
+    paddingBottom: Spacing.sm,
+    gap: Spacing.md,
   },
-  sub: {
-    minHeight: 40,
-    paddingLeft: Spacing.md + 32 + Spacing.md,
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  cell: {
+    width: '25%',
+    padding: Spacing.xs,
+  },
+  tile: {
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.xs,
+    borderWidth: 2,
+    borderRadius: Radius.lg,
+    borderCurve: 'continuous',
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  bubble: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emoji: {
-    fontSize: 20,
-    lineHeight: 26,
-    width: 32,
+    fontSize: 24,
+    lineHeight: 30,
+  },
+  tick: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileLabel: {
     textAlign: 'center',
+  },
+  subs: {
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.xs,
   },
   footer: {
     gap: Spacing.sm,

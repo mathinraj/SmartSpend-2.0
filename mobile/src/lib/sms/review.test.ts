@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createAccount } from '@/db/accounts';
+import { ensureUncategorized, UNCATEGORIZED_IDS } from '@/db/categories';
 import { listSmsReview, setMerchantCategory } from '@/db/sms';
 import { migratedTestDb } from '@/db/test-db';
 import { listTransactions } from '@/db/transactions';
 import { merchantKey } from '@/lib/sms/categorize';
-import { ingestMessages, suggestFor } from '@/lib/sms/ingest';
+import { buildChoice, ingestMessages, suggestFor } from '@/lib/sms/ingest';
 import { addSelected, bulkCategoryKind, draftFor, loadSmsReview } from '@/lib/sms/review';
 
 const options = { ignoredSenders: [], autoAdd: false };
@@ -63,4 +64,19 @@ test('your own rule beats a learned merchant, and with auto-categorize off nothi
   const rules = [{ id: 'r1', keyword: 'swiggy', categoryId: 'bills', subcategoryId: null }];
   assert.equal((await suggestFor(db, message, [], { ...on, rules })).categoryId, 'bills', 'your rule');
   assert.equal((await suggestFor(db, message, [], { ...on, rules, enabled: false })).categoryId, null);
+});
+
+test('with the Uncategorized fallback on, a message with no known category goes there and teaches nothing', async () => {
+  const db = await migratedTestDb();
+  await ingestMessages(db, [{ id: 1, address: 'JD-AXISBK-S', body: SALARY.replace('ACME PVT LTD', 'JOHN'), date: at(9, 30) }], options);
+  const [message] = await listSmsReview(db);
+  const fallback = { enabled: true, fallback: true, rules: [], overrides: {} };
+
+  assert.equal((await suggestFor(db, message, [], fallback)).categoryId, null, 'nothing until the category exists');
+  await ensureUncategorized(db);
+  await ensureUncategorized(db);
+  const suggestion = await suggestFor(db, message, [], fallback);
+  assert.equal(suggestion.categoryId, UNCATEGORIZED_IDS.income);
+  assert.equal((await suggestFor(db, message, [], { ...fallback, fallback: false })).categoryId, null);
+  assert.equal(buildChoice(message, { ...suggestion, accountId: 'a1' })?.merchant, null);
 });

@@ -115,6 +115,8 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="account/pay-bill" options={{ title: t('Pay card bill'), presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ title: t('Settings') }} />
           <Stack.Screen name="experimental" options={{ title: t('Experimental features') }} />
+          <Stack.Screen name="dev-unlock" options={{ title: t('Developer options'), presentation: 'modal' }} />
+          <Stack.Screen name="dev-options" options={{ title: t('Developer options') }} />
           <Stack.Screen name="customize" options={{ title: t('Customize') }} />
           <Stack.Screen name="feedback" options={{ title: t('Send feedback'), presentation: 'modal' }} />
           <Stack.Screen name="more-apps" options={{ title: t('More apps') }} />

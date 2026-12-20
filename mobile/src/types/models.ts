@@ -281,4 +281,10 @@ export interface Settings {
   smsRuleOverrides: Record<string, { categoryId: string; subcategoryId: string | null }>;
   /** Sender codes (e.g. `HDFCBK`) whose messages are skipped. */
   smsIgnoredSenders: string[];
+  /** Messages with no category found go to "Uncategorized" (created when this is turned on). */
+  smsUncategorizedFallback: boolean;
+  /** The "add confident ones automatically" tip on the review list was closed. */
+  smsAutoAddTipDismissed: boolean;
+  /** Hidden developer options, unlocked by tapping the version in Settings. Phone-only. */
+  developerMode: boolean;
 }

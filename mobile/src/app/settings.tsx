@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -72,6 +72,16 @@ export default function SettingsScreen() {
   const results = searchSettings(entries, query, t);
   // Picked once per visit, so the chips change from visit to visit but not while you look at them.
   const [suggestions] = useState(() => pickSuggestions(entries, 6));
+
+  // Like Android's build number: 7 quick taps on the version ask for the developer PIN.
+  const versionTaps = useRef({ count: 0, at: 0 });
+  function tapVersion() {
+    if (settings?.developerMode) return;
+    const now = Date.now();
+    const count = now - versionTaps.current.at < 1500 ? versionTaps.current.count + 1 : 1;
+    versionTaps.current = { count: count >= 7 ? 0 : count, at: now };
+    if (count >= 7) router.push('/dev-unlock');
+  }
 
   function forgetSearch(recent: string) {
     showDialog(t('Remove “{search}”?', { search: recent }), t('It won’t show in your recent searches.'), [
@@ -342,6 +352,15 @@ export default function SettingsScreen() {
               subtitle={sampleLoaded ? t('Sample data loaded · features in testing') : t('Sample data, usage reports and features in testing')}
               onPress={() => router.push('/experimental')}
             />
+            {settings?.developerMode ? (
+              <ListRow
+                divider
+                leading={<Icon name="science" color={colors.primary} />}
+                title={t('Developer options')}
+                subtitle={t('Exports for fixing SpendTrak')}
+                onPress={() => router.push('/dev-options')}
+              />
+            ) : null}
             <ListRow
               divider
               leading={<Icon name="delete" color={colors.danger} />}
@@ -356,9 +375,11 @@ export default function SettingsScreen() {
             <Image source={APP_ICON} style={styles.appIcon} accessibilityIgnoresInvertColors />
             <View style={[styles.flex, styles.appInfo]}>
               <Text variant="heading">SpendTrak</Text>
-              <Text variant="caption" tone="secondary">
-                {t('Version {version} · Private, offline expense tracker', { version: APP_VERSION })}
-              </Text>
+              <Pressable onPress={tapVersion} accessible={false}>
+                <Text variant="caption" tone="secondary">
+                  {t('Version {version} · Private, offline expense tracker', { version: APP_VERSION })}
+                </Text>
+              </Pressable>
               {!PLAY_BUILD && update.phase !== 'idle' && update.phase !== 'available' ? (
                 <Text variant="caption" tone="muted">
                   {updateSubtitle(update)}

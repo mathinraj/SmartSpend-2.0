@@ -9,7 +9,7 @@ import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
-import { listCategories } from '@/db/categories';
+import { ensureUncategorized, listCategories } from '@/db/categories';
 import { updateSettings } from '@/db/settings';
 import { deleteMerchantMemory, listMerchantMemory, setMerchantCategory } from '@/db/sms';
 import { useDbQuery } from '@/hooks/use-db-query';
@@ -19,6 +19,7 @@ import { translateBuiltIn, useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { generateId } from '@/lib/id';
 import { BUILT_IN_RULES, type BuiltInRule } from '@/lib/sms/categorize';
+import { autoAddReady } from '@/lib/sms/ingest';
 import type { CategoryRule } from '@/types/models';
 
 type Editing =
@@ -71,6 +72,18 @@ export default function SmsRulesScreen() {
           subtitle={t('Pick a category from the merchant name, so most messages are ready to add in one tap.')}
           value={settings.smsAutoCategorize}
           onValueChange={(smsAutoCategorize) => updateSettings(db, { smsAutoCategorize })}
+        />
+        <SwitchRow
+          divider
+          title={t('Put the rest in Uncategorized')}
+          subtitle={t('When no category is found, use “Uncategorized”, so every message is ready to add. Sort them out later.')}
+          value={settings.smsUncategorizedFallback}
+          onValueChange={async (on) => {
+            if (on) await ensureUncategorized(db);
+            await updateSettings(db, { smsUncategorizedFallback: on });
+            if (on) await autoAddReady(db);
+            track('sms_rule', { action: on ? 'fallback_on' : 'fallback_off' });
+          }}
         />
       </Card>
 

@@ -205,9 +205,11 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
             <View style={styles.pickers}>
               {pickAccount ? (
                 <>
-                  <Text variant="label" tone="secondary">
-                    {txn.accountHint && !resolvedAccount ? t('Which account is {account}?', { account: where }) : accountLabel}
-                  </Text>
+                  <PickerLabel
+                    label={txn.accountHint && !resolvedAccount ? t('Which account is {account}?', { account: where }) : accountLabel}
+                    editLabel={t('Manage accounts')}
+                    onEdit={() => router.push('/account')}
+                  />
                   <ChipGroup>
                     {accountChoices.map((a) => (
                       <Chip key={a.id} label={a.name} emoji={accountEmoji(a, currency)} selected={a.id === resolvedAccount} onPress={() => setAccountId(a.id)} />
@@ -218,9 +220,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
               ) : null}
               {pickOther ? (
                 <>
-                  <Text variant="label" tone="secondary">
-                    {kind === 'card-payment' ? t('Paid from') : t('To')}
-                  </Text>
+                  <PickerLabel label={kind === 'card-payment' ? t('Paid from') : t('To')} editLabel={t('Manage accounts')} onEdit={() => router.push('/account')} />
                   <ChipGroup>
                     {otherChoices.map((a) => (
                       <Chip key={a.id} label={a.name} emoji={accountEmoji(a, currency)} selected={a.id === resolvedOther} onPress={() => setOtherAccountId(a.id)} />
@@ -231,19 +231,11 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
               ) : null}
               {pickCategory ? (
                 <>
-                  <View style={styles.labelRow}>
-                    <Text variant="label" tone="secondary" style={styles.flex}>
-                      {t('Category')}
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('Manage categories')}
-                      hitSlop={8}
-                      onPress={() => router.push({ pathname: '/categories', params: { kind: kind === 'income' ? 'income' : 'expense' } })}
-                      style={({ pressed }) => [styles.edit, { backgroundColor: `${colors.primary}1A` }, pressed && styles.pressed]}>
-                      <Icon name="edit" size={18} color={colors.primary} />
-                    </Pressable>
-                  </View>
+                  <PickerLabel
+                    label={t('Category')}
+                    editLabel={t('Manage categories')}
+                    onEdit={() => router.push({ pathname: '/categories', params: { kind: kind === 'income' ? 'income' : 'expense' } })}
+                  />
                   <ChipGroup>
                     {categories.map((c) => (
                       <Chip
@@ -356,6 +348,26 @@ function Header({ icon, iconColor, title, subtitle, amount, amountTone }: { icon
           {amount}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** A picker's label with a pencil button that opens where its choices are managed. */
+function PickerLabel({ label, editLabel, onEdit }: { label: string; editLabel: string; onEdit: () => void }) {
+  const colors = useTheme();
+  return (
+    <View style={styles.labelRow}>
+      <Text variant="label" tone="secondary" style={styles.flex}>
+        {label}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={editLabel}
+        hitSlop={8}
+        onPress={onEdit}
+        style={({ pressed }) => [styles.edit, { backgroundColor: `${colors.primary}1A` }, pressed && styles.pressed]}>
+        <Icon name="edit" size={18} color={colors.primary} />
+      </Pressable>
     </View>
   );
 }
