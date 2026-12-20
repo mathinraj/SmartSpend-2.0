@@ -89,6 +89,7 @@ export default function AvatarSetup() {
           </button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhoto} />
         </div>
+        <p className="avatar-credit">Toon avatars by Johan Melin (CC BY 4.0). Others by DiceBear, Zoish and Lisa Wischofsky (CC0).</p>
 
         <div className="name-actions">
           <button className="name-continue-btn" onClick={() => finish(selected)} disabled={!selected}>

@@ -1587,6 +1587,7 @@ export default function Preferences() {
             );
           })}
         </div>
+        <p className="avatar-credit">Toon avatars by Johan Melin (CC BY 4.0). Others by DiceBear, Zoish and Lisa Wischofsky (CC0).</p>
         <div className="picture-picker-actions">
           <button type="button" className="btn btn-primary" onClick={() => profilePhotoInputRef.current?.click()}>
             <i className="fa-solid fa-camera" /> {profilePhoto ? 'Change photo' : 'Upload a photo'}

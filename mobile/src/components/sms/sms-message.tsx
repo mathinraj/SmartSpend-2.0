@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
@@ -14,10 +14,12 @@ export interface SmsMessageProps {
   receivedAt: number;
   /** Start open, e.g. when the message can't be read and its text is all there is. */
   initiallyOpen?: boolean;
+  /** Shown in the same row as "View message", e.g. another action on the message. */
+  trailing?: ReactNode;
 }
 
 /** "View message", which opens the bank SMS as a message bubble, so a parsed result can be checked against it. */
-export function SmsMessage({ sender, body, receivedAt, initiallyOpen = false }: SmsMessageProps) {
+export function SmsMessage({ sender, body, receivedAt, initiallyOpen = false, trailing }: SmsMessageProps) {
   const colors = useTheme();
   const t = useT();
   const [open, setOpen] = useState(initiallyOpen);
@@ -26,18 +28,21 @@ export function SmsMessage({ sender, body, receivedAt, initiallyOpen = false }: 
 
   return (
     <View style={styles.root}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
-        hitSlop={6}
-        style={({ pressed }) => [styles.toggle, { backgroundColor: `${colors.primary}14` }, pressed && styles.pressed]}>
-        <Icon name="sms" size={16} color={colors.primary} />
-        <Text variant="caption" tone="primary" style={styles.toggleText}>
-          {open ? t('Hide message') : t('View message')}
-        </Text>
-        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={16} color={colors.primary} />
-      </Pressable>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen(!open)}
+          hitSlop={6}
+          style={({ pressed }) => [styles.toggle, { backgroundColor: `${colors.primary}14` }, pressed && styles.pressed]}>
+          <Icon name="sms" size={16} color={colors.primary} />
+          <Text variant="caption" tone="primary" style={styles.toggleText}>
+            {open ? t('Hide message') : t('View message')}
+          </Text>
+          <Icon name={open ? 'chevronUp' : 'chevronDown'} size={16} color={colors.primary} />
+        </Pressable>
+        {trailing}
+      </View>
       {open ? (
         <View style={[styles.bubble, { backgroundColor: colors.cardMuted }]}>
           <Text variant="caption" tone="muted">
@@ -54,6 +59,12 @@ export function SmsMessage({ sender, body, receivedAt, initiallyOpen = false }: 
 
 const styles = StyleSheet.create({
   root: {
+    gap: Spacing.sm,
+  },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: Spacing.sm,
   },
   toggle: {

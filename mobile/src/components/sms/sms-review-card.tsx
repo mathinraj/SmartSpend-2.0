@@ -213,6 +213,19 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   const owed = shares.reduce((sum, s) => sum + s.amount, 0);
   const splitAmounts = { owed: formatCurrency(owed, currency), share: formatCurrency(amount - owed, currency) };
   const deductMyShare = settings.splitBankDeduction === 'my_share';
+  const canSplit = message.status === 'pending' && !duplicate && kind === 'expense';
+  const splitPill = (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => setSplitOpen(true)}
+      hitSlop={6}
+      style={({ pressed }) => [styles.pill, { backgroundColor: `${colors.primary}14` }, pressed && styles.pressed]}>
+      <Icon name="people" size={16} color={colors.primary} />
+      <Text variant="caption" tone="primary" style={styles.pillText}>
+        {t('Split with others')}
+      </Text>
+    </Pressable>
+  );
 
   const summary =
     kind === 'card-payment'
@@ -316,41 +329,40 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
         </>
       ) : null}
 
-      {message.status === 'pending' && !duplicate && kind === 'expense' ? (
-        splitOpen ? (
-          <View style={styles.pickers}>
-            <PickerLabel label={t('Split with')} editLabel={t('Add person')} onEdit={() => router.push('/splits/add-person')} />
-            <ChipGroup>
-              {people.map((p) => (
-                <Chip
-                  key={p}
-                  label={p}
-                  emoji="👤"
-                  selected={splitPeople.includes(p)}
-                  onPress={() => setSplitWith((current) => (current.includes(p) ? current.filter((x) => x !== p) : [...current, p]))}
-                />
-              ))}
-              {people.length === 0 ? <Chip label={t('Add person')} emoji="➕" onPress={() => router.push('/splits/add-person')} /> : null}
-            </ChipGroup>
-            {splitPeople.length > 0 ? (
-              <Text variant="caption" tone="secondary">
-                {deductMyShare
-                  ? t('Others owe you {owed} · your share {share}. Only your share leaves your account.', splitAmounts)
-                  : t('Others owe you {owed} · your share {share}. The full amount leaves your account.', splitAmounts)}
-              </Text>
-            ) : null}
-          </View>
-        ) : (
-          <Pressable accessibilityRole="button" onPress={() => setSplitOpen(true)} style={styles.summary}>
-            <Icon name="people" size={18} color={colors.primary} />
-            <Text variant="caption" tone="primary" style={styles.flex}>
-              {t('Split with others')}
-            </Text>
-          </Pressable>
-        )
+      {message.body ? (
+        <SmsMessage
+          sender={message.senderCode ?? message.sender}
+          body={message.body}
+          receivedAt={message.receivedAt}
+          trailing={canSplit && !splitOpen ? splitPill : undefined}
+        />
+      ) : canSplit && !splitOpen ? (
+        splitPill
       ) : null}
-
-      {message.body ? <SmsMessage sender={message.senderCode ?? message.sender} body={message.body} receivedAt={message.receivedAt} /> : null}
+      {canSplit && splitOpen ? (
+        <View style={styles.pickers}>
+          <PickerLabel label={t('Split with')} editLabel={t('Add person')} onEdit={() => router.push('/splits/add-person')} />
+          <ChipGroup>
+            {people.map((p) => (
+              <Chip
+                key={p}
+                label={p}
+                emoji="👤"
+                selected={splitPeople.includes(p)}
+                onPress={() => setSplitWith((current) => (current.includes(p) ? current.filter((x) => x !== p) : [...current, p]))}
+              />
+            ))}
+            {people.length === 0 ? <Chip label={t('Add person')} emoji="➕" onPress={() => router.push('/splits/add-person')} /> : null}
+          </ChipGroup>
+          {splitPeople.length > 0 ? (
+            <Text variant="caption" tone="secondary">
+              {deductMyShare
+                ? t('Others owe you {owed} · your share {share}. Only your share leaves your account.', splitAmounts)
+                : t('Others owe you {owed} · your share {share}. The full amount leaves your account.', splitAmounts)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.actions}>
         {message.status === 'auto_added' ? (
@@ -505,6 +517,17 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs + 2,
+    borderRadius: Radius.pill,
+  },
+  pillText: {
+    fontWeight: '700',
   },
   summary: {
     flexDirection: 'row',
