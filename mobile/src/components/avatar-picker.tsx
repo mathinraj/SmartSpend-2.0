@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 
+import { AvatarSvg } from '@/components/avatar-svg';
 import { Chip, ChipRow } from '@/components/ui/chip';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -105,7 +105,7 @@ export function AvatarPicker({ selected, onSelect, size = 64, onAddPhoto, photoU
                 onPress={() => onSelect(a.id)}
                 style={({ pressed }) => [styles.option, ring(on), pressed && styles.pressed]}>
                 <View style={circle}>
-                  <SvgXml xml={a.xml} width={size} height={size} />
+                  <AvatarSvg xml={a.xml} size={size} />
                 </View>
               </Pressable>
             );

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Image, View } from 'react-native';
-import Svg, { Circle, Path, SvgXml } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
+import { AvatarSvg } from '@/components/avatar-svg';
 import { avatarXml } from '@/constants/avatars';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
@@ -39,7 +40,7 @@ export function ProfileAvatar({ size = 44, photoUri, avatarId, fallbackUri }: Pr
   if (avatar) {
     return (
       <View accessible accessibilityLabel={t('Profile picture')} style={frame}>
-        <SvgXml xml={avatar} width={size} height={size} />
+        <AvatarSvg xml={avatar} size={size} />
       </View>
     );
   }
