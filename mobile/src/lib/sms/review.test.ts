@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { createAccount } from '@/db/accounts';
 import { ensureUncategorized, UNCATEGORIZED_IDS } from '@/db/categories';
-import { listSmsReview, setMerchantCategory, setSmsPicks } from '@/db/sms';
+import { addSmsTransaction, listSmsReview, setMerchantCategory, setSmsPicks } from '@/db/sms';
 import { migratedTestDb } from '@/db/test-db';
 import { listTransactions } from '@/db/transactions';
 import { merchantKey } from '@/lib/sms/categorize';
@@ -81,4 +81,22 @@ test('with the Uncategorized fallback on, a message with no known category goes 
   assert.equal(suggestion.categoryId, UNCATEGORIZED_IDS.income);
   assert.equal((await suggestFor(db, message, [], { ...fallback, fallback: false })).categoryId, null);
   assert.equal(buildChoice(message, { ...suggestion, accountId: 'a1' })?.merchant, null);
+});
+
+test('a bank SMS can be added as a split expense straight from the review list', async () => {
+  const db = await migratedTestDb();
+  await ingestMessages(db, [{ id: 1, address: 'JD-AXISBK-S', body: SWIGGY, date: at(14, 8) }], options);
+  const bank = await createAccount(db, {
+    name: 'Axis Savings', type: 'bank', subType: null, balance: 1000, icon: null, color: null, creditLimit: null, billingDay: null, dueDay: null, customTypeId: null, logoUrl: null,
+  });
+  const [message] = await listSmsReview(db);
+  const choice = buildChoice(message, { accountId: bank, otherAccountId: null, categoryId: 'food', subcategoryId: null })!;
+  const id = await addSmsTransaction(db, message.id, choice, false, { shares: [{ person: 'Asha', amount: 150 }, { person: 'Ravi', amount: 150 }], deductMyShare: false });
+
+  const [txn] = await listTransactions(db, {});
+  assert.equal(txn.id, id);
+  assert.equal(txn.isSplit, true);
+  assert.equal(txn.splitAmount, 300);
+  const entries = await db.getAllAsync<{ person: string; amount: number }>('SELECT person, amount FROM split_entries WHERE transaction_id = ? ORDER BY person', id);
+  assert.deepEqual(entries.map((e) => [e.person, e.amount]), [['Asha', 150], ['Ravi', 150]]);
 });

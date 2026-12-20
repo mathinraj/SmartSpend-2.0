@@ -21,13 +21,16 @@ import {
   type SmsPicks,
 } from '@/db/sms';
 import { updateSettings } from '@/db/settings';
+import { equalShare } from '@/db/splits';
 import { useTheme } from '@/hooks/use-theme';
 import { tKey, translateBuiltIn, useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
 import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { formatCurrency, formatShortDate, formatTime } from '@/lib/format';
+import { fetchRate } from '@/lib/fx';
 import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
+import { foreignAmount } from '@/lib/sms/parser';
 import type { SmsReviewItem } from '@/lib/sms/review';
 import type { Account, Category, Settings } from '@/types/models';
 import { router } from '@/lib/router';
@@ -55,6 +58,9 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  // Split with these people when it's added (equal shares, like the form's default).
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [splitWith, setSplitWith] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const currency = settings.currency;
 
@@ -103,6 +109,28 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
 
   // Couldn't read: show the text and let the user enter it by hand.
   if (!txn) {
+    const foreign = message.reason === 'foreign-currency' && message.body ? foreignAmount(message.body) : null;
+    const convert = () =>
+      run(async () => {
+        let rate: number;
+        try {
+          rate = await fetchRate(foreign!.currency, currency);
+        } catch {
+          showDialog(t("Couldn't get today's rate"), t('Check your internet connection, or enter the amount yourself.'));
+          return;
+        }
+        const converted = Math.round(foreign!.amount * rate * 100) / 100;
+        track('sms_review_action', { action: 'foreign_converted' });
+        await dismissSms(db, message.id);
+        router.push({
+          pathname: '/transaction/new',
+          params: {
+            amount: String(converted),
+            note: `${foreign!.currency} ${foreign!.amount} @ ${rate.toFixed(2)}`,
+            date: dateKey(message.receivedAt),
+          },
+        });
+      });
     return (
       <Card style={styles.card}>
         <Header icon="warning" iconColor={colors.warning} title={t("Couldn't read this message")} subtitle={`${message.senderCode ?? message.sender} · ${formatShortDate(dateKey(message.receivedAt))}`} />
@@ -116,9 +144,18 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
             ? t('It is in a foreign currency. Enter it yourself in your currency if you want to keep it.')
             : t('It looks like a bank transaction, but SpendTrak could not tell the amount or direction.')}
         </Text>
+        {foreign ? (
+          <Button
+            label={t("Use today's rate for {amount}", { amount: `${foreign.currency} ${foreign.amount}` })}
+            icon="currency"
+            size="small"
+            disabled={busy}
+            onPress={() => void convert()}
+          />
+        ) : null}
         <View style={styles.actions}>
           <View style={styles.flex}>
-            <Button label={t('Enter manually')} size="small" onPress={() => run(async () => {
+            <Button label={t('Enter manually')} size="small" variant={foreign ? 'secondary' : 'primary'} onPress={() => run(async () => {
               await dismissSms(db, message.id);
               router.push('/transaction/new');
             })} />
@@ -169,6 +206,13 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   const accountLabel = kind === 'card-payment' ? t('Card') : kind === 'atm' ? t('From') : t('Account');
   const accountChoices = kind === 'card-payment' ? accounts.filter((a) => a.type === 'card') : accounts;
   const otherChoices = kind === 'atm' ? accounts.filter((a) => a.type === 'cash') : accounts.filter((a) => a.id !== resolvedAccount);
+
+  const people = settings.splitPeople;
+  const splitPeople = kind === 'expense' ? splitWith.filter((p) => people.includes(p)) : [];
+  const shares = splitPeople.map((person) => ({ person, amount: equalShare(amount, splitPeople.length) }));
+  const owed = shares.reduce((sum, s) => sum + s.amount, 0);
+  const splitAmounts = { owed: formatCurrency(owed, currency), share: formatCurrency(amount - owed, currency) };
+  const deductMyShare = settings.splitBankDeduction === 'my_share';
 
   const summary =
     kind === 'card-payment'
@@ -272,6 +316,40 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
         </>
       ) : null}
 
+      {message.status === 'pending' && !duplicate && kind === 'expense' ? (
+        splitOpen ? (
+          <View style={styles.pickers}>
+            <PickerLabel label={t('Split with')} editLabel={t('Add person')} onEdit={() => router.push('/splits/add-person')} />
+            <ChipGroup>
+              {people.map((p) => (
+                <Chip
+                  key={p}
+                  label={p}
+                  emoji="👤"
+                  selected={splitPeople.includes(p)}
+                  onPress={() => setSplitWith((current) => (current.includes(p) ? current.filter((x) => x !== p) : [...current, p]))}
+                />
+              ))}
+              {people.length === 0 ? <Chip label={t('Add person')} emoji="➕" onPress={() => router.push('/splits/add-person')} /> : null}
+            </ChipGroup>
+            {splitPeople.length > 0 ? (
+              <Text variant="caption" tone="secondary">
+                {deductMyShare
+                  ? t('Others owe you {owed} · your share {share}. Only your share leaves your account.', splitAmounts)
+                  : t('Others owe you {owed} · your share {share}. The full amount leaves your account.', splitAmounts)}
+              </Text>
+            ) : null}
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => setSplitOpen(true)} style={styles.summary}>
+            <Icon name="people" size={18} color={colors.primary} />
+            <Text variant="caption" tone="primary" style={styles.flex}>
+              {t('Split with others')}
+            </Text>
+          </Pressable>
+        )
+      ) : null}
+
       {message.body ? <SmsMessage sender={message.senderCode ?? message.sender} body={message.body} receivedAt={message.receivedAt} /> : null}
 
       <View style={styles.actions}>
@@ -303,8 +381,8 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
                 disabled={!choice || busy}
                 onPress={() => run(async () => {
                   if (!choice) return;
-                  await addSmsTransaction(db, message.id, choice);
-                  track('sms_review_action', { action: 'added' });
+                  await addSmsTransaction(db, message.id, choice, false, shares.length > 0 ? { shares, deductMyShare } : undefined);
+                  track('sms_review_action', { action: shares.length > 0 ? 'added_split' : 'added' });
                   // Others from the same payee or account may now be ready to add by themselves.
                   await autoAddReady(db);
                   onAdded?.();

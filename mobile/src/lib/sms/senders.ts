@@ -85,7 +85,7 @@ const INSTITUTIONS: [code: string, institution: Institution][] = [
 ];
 
 /** Known senders whose messages mention money but duplicate what the bank reports (or aren't payments at all). */
-const NON_FINANCIAL = ['ANGONE', 'ZERODH', 'UPSTOX', 'GROWW', 'BSNL', 'AIRTEL', 'JIONET', 'VIIND', 'ACTFBR', 'TATASK', 'TPDDL', 'BESCOM', 'TNEB'];
+const NON_FINANCIAL = ['ANGONE', 'ZERODH', 'UPSTOX', 'GROWW', 'BSNL', 'AIRTEL', 'JIONET', 'VIIND', 'ACTFBR', 'TATASK', 'TPDDL', 'BESCOM', 'TNEB', 'VAAHAN', 'HPPAY'];
 
 export function parseSender(address: string): SenderInfo | null {
   const raw = address.trim().toUpperCase();

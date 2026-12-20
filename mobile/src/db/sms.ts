@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { recordSplitExpense, type SplitShare } from '@/db/splits';
 import { deleteTransaction, recordTransaction, type NewTransaction } from '@/db/transactions';
 import { generateId } from '@/lib/id';
 import type { IgnoreReason, ParsedSms, UnparsedReason } from '@/lib/sms/parser';
@@ -279,11 +280,22 @@ export interface SmsChoice {
   merchant?: { key: string; categoryId: string; subcategoryId: string | null } | null;
 }
 
-/** Records the transaction, marks the message added and remembers the choices, atomically. */
-export async function addSmsTransaction(db: SQLiteDatabase, id: string, choice: SmsChoice, auto = false): Promise<string> {
+/**
+ * Records the transaction, marks the message added and remembers the choices, atomically. With `split`,
+ * an expense is shared like one from the form (`deductMyShare` from the split settings).
+ */
+export async function addSmsTransaction(
+  db: SQLiteDatabase,
+  id: string,
+  choice: SmsChoice,
+  auto = false,
+  split?: { shares: SplitShare[]; deductMyShare: boolean }
+): Promise<string> {
   let txnId = '';
   await db.withTransactionAsync(async () => {
-    txnId = await recordTransaction(db, choice.transaction);
+    txnId = split?.shares.length
+      ? await recordSplitExpense(db, { ...choice.transaction, deductMyShare: split.deductMyShare }, split.shares)
+      : await recordTransaction(db, choice.transaction);
     await setStatus(db, id, auto ? 'auto_added' : 'added', { transactionId: txnId });
     await rememberChoice(db, choice);
   });

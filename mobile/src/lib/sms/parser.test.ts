@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { SMS_FIXTURES } from '@/lib/sms/fixtures';
-import { messageKey, parseSms, READY_CONFIDENCE } from '@/lib/sms/parser';
+import { foreignAmount, messageKey, parseSms, READY_CONFIDENCE } from '@/lib/sms/parser';
 import { parseSender } from '@/lib/sms/senders';
 
 function receivedAt(local: string): number {
@@ -62,4 +62,10 @@ describe('message keys', () => {
     assert.ok(a.kind === 'parsed' && b.kind === 'parsed');
     assert.equal(a.key, b.key);
   });
+});
+
+test('foreign amounts are read for conversion', () => {
+  assert.deepEqual(foreignAmount('ALERT: QAR 35.00 is spent on your BOBCARD ending 9001'), { currency: 'QAR', amount: 35 });
+  assert.deepEqual(foreignAmount('Paid usd 1,025.50 with your card'), { currency: 'USD', amount: 1025.5 });
+  assert.equal(foreignAmount('INR 450.00 debited'), null);
 });

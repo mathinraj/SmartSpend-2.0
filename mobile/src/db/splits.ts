@@ -138,22 +138,28 @@ export interface SplitShare {
  * With `input.deductMyShare`, only your part leaves the account; otherwise the full amount does.
  */
 export async function addSplitExpense(db: SQLiteDatabase, input: NewTransaction, shares: SplitShare[]): Promise<string> {
-  const othersTotal = Math.round(shares.reduce((sum, s) => sum + s.amount, 0) * 100) / 100;
   let id = '';
   await db.withTransactionAsync(async () => {
-    id = await recordTransaction(db, { ...input, isSplit: true, splitAmount: othersTotal });
-    for (const share of shares) {
-      await insertSplitEntry(db, {
-        type: 'split_paid',
-        person: share.person,
-        amount: share.amount,
-        direction: null,
-        note: input.note ?? 'Shared expense',
-        date: input.date,
-        transactionId: id,
-      });
-    }
+    id = await recordSplitExpense(db, input, shares);
   });
+  return id;
+}
+
+/** `addSplitExpense` without its own SQL transaction, for use inside one (e.g. adding a bank SMS). */
+export async function recordSplitExpense(db: SQLiteDatabase, input: NewTransaction, shares: SplitShare[]): Promise<string> {
+  const othersTotal = Math.round(shares.reduce((sum, s) => sum + s.amount, 0) * 100) / 100;
+  const id = await recordTransaction(db, { ...input, isSplit: true, splitAmount: othersTotal });
+  for (const share of shares) {
+    await insertSplitEntry(db, {
+      type: 'split_paid',
+      person: share.person,
+      amount: share.amount,
+      direction: null,
+      note: input.note ?? 'Shared expense',
+      date: input.date,
+      transactionId: id,
+    });
+  }
   return id;
 }
 

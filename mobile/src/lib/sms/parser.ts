@@ -7,7 +7,7 @@ import { parseSender, type InstitutionKind } from './senders';
  */
 
 /** Bump when parsing changes, so stored unparsed messages are read again once. */
-export const SMS_PARSER_VERSION = 1;
+export const SMS_PARSER_VERSION = 2;
 
 export type IgnoreReason =
   | 'personal'
@@ -73,12 +73,18 @@ export interface SmsInput {
 export const READY_CONFIDENCE = 0.7;
 
 const AMOUNT = /(?:₹|\brs\.?|\binr)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/gi;
-// SBI's UPI alerts omit the currency: "debited by 150.0".
-const BARE_AMOUNT = /\b(?:debited|credited)\s+(?:by|with|for)\s+([0-9][0-9,]*(?:\.\d{1,2})?)\b/i;
-const FOREIGN = /\b(usd|eur|gbp|aed|qar|sar|sgd|aud|cad|jpy|chf|thb|myr|omr|kwd|bhd|nzd|hkd|cny|lkr|npr)\s*[0-9][0-9,]*(?:\.\d+)?/i;
+// SBI's UPI alerts omit the currency: "debited by 150.0"; KVB: "A debit transaction of 5000.00".
+const BARE_AMOUNT = /\b(?:(?:debited|credited)\s+(?:by|with|for)|(?:debit|credit) transaction of)\s+([0-9][0-9,]*(?:\.\d{1,2})?)\b/i;
+const FOREIGN = /\b(usd|eur|gbp|aed|qar|sar|sgd|aud|cad|jpy|chf|thb|myr|omr|kwd|bhd|nzd|hkd|cny|lkr|npr)\s*([0-9][0-9,]*(?:\.\d+)?)/i;
 const NOT_AMOUNT_BEFORE = /(?:bal(?:ance)?|limit|outstanding|avl|available|due|fee|min(?:imum)?|total)\b[^0-9]{0,12}$/i;
 
 const DEBIT_VERB = /\b(debited|debit(?!\s*card)|spent|paid|sent|withdrawn|withdrawal|purchase|deducted|charged|transferred)\b/gi;
+/**
+ * Spending said without a debit verb: HDFC "Txn Rs.829.00 On HDFC Bank Card 4194 At …", PayU "Transaction No. 123
+ * for Rs. 405.00 done for A One Travels has succeeded", "UPI LITE Top-up … is successful", SBI's one-time
+ * "UPI-Mandate successfully created towards JIO … Funds blocked".
+ */
+const IMPLIED_DEBIT = /\b(?:txn|transaction)\b(?:\s+no\.?\s*\d+)?\s+(?:of\s+|for\s+)?(?:rs\.?|inr|₹)\s*[0-9][0-9,.]*\s+(?:on\b[^.]{0,40}\bcard\b|done for\b)|\bupi lite top-?up\b.{0,40}\bsuccessful\b|\bupi-mandate\s+successfully\s+created\b|\bfunds blocked\b/i;
 const CREDIT_VERB = /\b(credited|received|deposited|refunded|refund|reversed|reversal)\b/gi;
 const SETTLE_WORD = /\b(credited|debited|debit|credit|sent|received|paid|spent)\b/i;
 const SETTLE_REF = /\b(?:rrn|utr|ref(?:erence)?|upi|imps|neft)\b.{0,12}?(?:^|[^\d])\d{12}(?!\d)/i;
@@ -96,7 +102,7 @@ const RULES: [IgnoreReason, RegExp][] = [
 const STATEMENT = /\bstatement\b.{0,60}\b(generated|is sent|sent to|is ready)\b|\b(min(?:imum)?\.?\s*(?:amt|amount)\s*due|total (?:amt|amount) due|minimum of (?:rs|inr|₹)|is due (?:by|on)|due by|due on|please ignore if paid|bill (?:of [^.]{0,30})?is due)\b/i;
 const OFFER = /\b(offer|cashback offer|voucher|coupon|reward points?|pre[\s-]?approved|loan of up ?to|eligible for|apply now|limited period|congratulations|rummy|betting|jackpot|emi conversion|convert (?:it |this |the )?(?:in)?to emi)\b/i;
 const BALANCE_ONLY = /\b(?:balance|bal)\b.{0,40}\b(?:is|as of|as on)\b|\bis the balance\b|\bavailable balance (?:in|of)\b/i;
-const CARD_PAYMENT = /\bpayment of\b.{0,40}\b(?:has been )?received\b.{0,40}\b(?:towards|on|for|in)\b.{0,30}\b(?:credit card|card|bobcard)\b|\bpayment\b.{0,40}\breceived (?:towards|for|on) your\b.{0,40}\bcard\b|\bcredit card (?:bill )?payment\b.{0,40}\b(?:received|successful|credited)\b/i;
+const CARD_PAYMENT = /\breceived payment of\b.{0,80}\bcredit card\b|\bpayment of\b.{0,40}\b(?:has been )?received\b.{0,40}\b(?:towards|on|for|in)\b.{0,30}\b(?:credit card|card|bobcard)\b|\bpayment\b.{0,40}\breceived (?:towards|for|on) your\b.{0,40}\bcard\b|\bcredit card (?:bill )?payment\b.{0,40}\b(?:received|successful|credited)\b/i;
 const REFUND = /\b(refund(?:ed)?|reversed|reversal)\b/i;
 
 export function parseSms(input: SmsInput): SmsParseResult {
@@ -110,22 +116,28 @@ export function parseSms(input: SmsInput): SmsParseResult {
 
   const settled = sender.registered && SETTLE_REF.test(body) && SETTLE_WORD.test(body);
   const isRefund = REFUND.test(body);
+  const impliedDebit = IMPLIED_DEBIT.exec(body);
   for (const [reason, rule] of RULES) {
     if (!rule.test(body)) continue;
+    // SBI's one-time UPI mandate blocks the money now; recurring mandates ("from … to …") stay ignored.
+    if (reason === 'mandate-setup' && impliedDebit) continue;
     // "Refund for your failed transaction credited" is money coming back, not a failure.
     if (reason === 'failed' && isRefund && /\bcredited\b/i.test(body)) continue;
     return { kind: 'ignored', reason };
   }
   const cardPayment = CARD_PAYMENT.test(body);
-  const verb = firstVerb(body);
+  const verb = firstVerb(body) ?? (impliedDebit ? { index: impliedDebit.index, direction: 'debit' as const } : null);
   if (!settled && !cardPayment) {
     if (STATEMENT.test(body)) return { kind: 'ignored', reason: 'statement' };
-    if (OFFER.test(body)) return { kind: 'ignored', reason: 'offer' };
+    // An offer after the transaction ("… spent at X. To convert this into EMI …") is only an add-on.
+    const offer = OFFER.exec(body);
+    if (offer && (!verb || offer.index < verb.index)) return { kind: 'ignored', reason: 'offer' };
     if (BALANCE_ONLY.test(body) && !verb) return { kind: 'ignored', reason: 'balance' };
   }
 
   const foreign = FOREIGN.exec(body);
-  if (foreign && (!verb || foreign.index < verb.index + 60) && !firstAmount(body)) {
+  // A rupee figure later in the message is usually the card's limit, not what was spent.
+  if (foreign && (!verb || foreign.index < verb.index + 60) && pickAmount(body, verb?.index ?? foreign.index) === null) {
     return { kind: 'unparsed', reason: 'foreign-currency', key };
   }
   if (!verb && !cardPayment) {
@@ -171,6 +183,13 @@ export function parseSms(input: SmsInput): SmsParseResult {
     settled,
   };
   return { kind: 'parsed', txn, confidence: confidenceOf(txn, when.fromText), key: reference ? `${direction}:ref:${reference}` : key };
+}
+
+/** "QAR 35.00 is spent …": the foreign currency and amount of a message read as `foreign-currency`. */
+export function foreignAmount(body: string): { currency: string; amount: number } | null {
+  const m = FOREIGN.exec(body);
+  const minor = m ? toMinor(m[2]) : null;
+  return m && minor !== null ? { currency: m[1].toUpperCase(), amount: minor / 100 } : null;
 }
 
 /** Identifies a message regardless of which sender ID delivered it: banks send one alert from several headers. */
@@ -244,6 +263,7 @@ function findAccount(body: string): { digits: string; isCard: boolean } | null {
     [/\b(?:a\/c|acct|account)\s*(?:no\.?)?\s*(\d{4})\b/i, false],
     [/card\b[^0-9]{0,25}?(?:[x*]+\s?|ending\s+|no\.?\s*)?(\d{4})\b/i, true],
     [/\bfrom\s+[x*]+(\d{3,6})\b/i, false],
+    [/\b(?:a\/c|acct|account)\b[^0-9]{0,20}?\bending\s+(?:with\s+)?(\d{3,6})\b/i, false],
   ];
   for (const [re, isCard] of patterns) {
     const m = re.exec(body);
@@ -276,6 +296,7 @@ function cleanCapture(raw: string): string {
 }
 
 function findCounterparty(body: string, direction: 'debit' | 'credit'): { name: string; person: boolean } | null {
+  if (/\bupi lite top-?up\b/i.test(body)) return { name: 'UPI Lite', person: false };
   const upi = /\bupi\/(dr|cr|p2a|p2m|p2p)\/\d+\/([^/]+?)(?:\s+not you|\/|\s+-\s|$)/i.exec(body);
   if (upi) {
     const name = cleanMerchant(upi[2], false);
@@ -296,6 +317,7 @@ function findCounterparty(body: string, direction: 'debit' | 'credit'): { name: 
     direction === 'debit'
       ? [
           /\btowards\s+(?!your\b)([A-Za-z][\w&'.\- ]{1,60})/i,
+          /\bdone for\s+([A-Za-z][\w&'.\- ]{1,60}?)\s+(?:has|is|was)\b/i,
           /\bat\s+(?!\d)([A-Za-z][\w&'.\- ]{1,60})/i,
           /\bto\s+(?!(?:your|you|a\/c|ac|account|mobile|\+?\d)\b)([A-Za-z][\w&'.@\- ]{1,60})/i,
           /\bon\s+(?!(?:your|the|\d))([A-Za-z][\w&'.\- ]{1,60})/i,
@@ -305,7 +327,8 @@ function findCounterparty(body: string, direction: 'debit' | 'credit'): { name: 
     const m = re.exec(body);
     if (!m) continue;
     const name = cleanMerchant(cleanCapture(m[1]), true);
-    if (name) return { name, person: false };
+    // "On HDFC Bank Card 4194": the account, not who was paid.
+    if (name && !/\b(?:card|bank)$/i.test(name)) return { name, person: false };
   }
   return null;
 }

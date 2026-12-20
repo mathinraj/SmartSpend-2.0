@@ -1,10 +1,14 @@
 // Built-in profile avatars (`public/avatars/<id>.svg`), the same set and IDs as the Android app's
 // `mobile/src/constants/avatars.ts`. The ID lives in settings (`avatarId`) and syncs through Drive.
-// People: "Notionists" by Zoish; smiles: "Thumbs" by DiceBear. Both CC0 1.0, generated with DiceBear 9.
+// People: "Notionists" by Zoish; smiles: "Thumbs" by DiceBear; faces: "Lorelei" by Lisa Wischofsky; doodles: "Open Peeps"
+// by Pablo Stanley; pixel: "Pixel Art" by DiceBear. All CC0 1.0, generated with DiceBear 9.
 
 export const AVATAR_IDS = [
   ...Array.from({ length: 12 }, (_, i) => `person-${i + 1}`),
   ...Array.from({ length: 6 }, (_, i) => `smile-${i + 1}`),
+  ...Array.from({ length: 8 }, (_, i) => `face-${i + 1}`),
+  ...Array.from({ length: 6 }, (_, i) => `doodle-${i + 1}`),
+  ...Array.from({ length: 6 }, (_, i) => `pixel-${i + 1}`),
 ];
 
 const PHOTO_KEY = 'spendtraq_profile_photo';

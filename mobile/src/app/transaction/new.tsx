@@ -13,12 +13,19 @@ import type { TransactionType } from '@/types/models';
 const TYPES: TransactionType[] = ['expense', 'income', 'transfer'];
 
 export default function NewTransactionScreen() {
-  const { type, sms } = useLocalSearchParams<{ type?: string; sms?: string }>();
+  const { type, sms, amount, note, date } = useLocalSearchParams<{ type?: string; sms?: string; amount?: string; note?: string; date?: string }>();
   const settings = useSettings();
   if (!settings) return null;
   if (sms) return <SmsTransactionForm smsId={sms} />;
   const defaultType = TYPES.find((t) => t === type) ?? settings.defaultTxnType;
-  return <TransactionForm defaultType={defaultType} />;
+  // Prefill from a link (e.g. a foreign card spend converted at today's rate); anything malformed is dropped.
+  const value = Number(amount);
+  const draft = {
+    ...(Number.isFinite(value) && value > 0 ? { amount: Math.round(value * 100) / 100 } : {}),
+    ...(note ? { note: note.slice(0, 200) } : {}),
+    ...(date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { date } : {}),
+  };
+  return <TransactionForm defaultType={defaultType} draft={draft} />;
 }
 
 /** "Edit" from the SMS review list: the full form, prefilled from the message. */

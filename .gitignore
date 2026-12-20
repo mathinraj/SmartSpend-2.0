@@ -53,3 +53,5 @@ GDRIVE_SYNC_REFERENCE.js
 Sample SMS*
 roadmap.md
 graphify-out
+# SMS parser debug exports from the app (may contain real bank messages)
+spendtrak-sms-*.json

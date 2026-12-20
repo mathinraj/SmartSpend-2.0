@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ColorValue } from 'react-native';
+import { Platform, useWindowDimensions, type ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -88,5 +88,9 @@ export interface IconProps {
 
 export function Icon({ name, size = 24, color }: IconProps) {
   const colors = useTheme();
-  return <SymbolView name={ICONS[name]} size={size} tintColor={color ?? colors.text} />;
+  // Android draws these as font glyphs, which grow with the system font size while their box stays `size`;
+  // with large text or display zoom they'd be cut off. `style` keeps the box, the smaller size undoes the scaling.
+  const { fontScale } = useWindowDimensions();
+  const glyph = Platform.OS === 'android' ? size / fontScale : size;
+  return <SymbolView name={ICONS[name]} size={glyph} style={{ width: size, height: size }} tintColor={color ?? colors.text} />;
 }

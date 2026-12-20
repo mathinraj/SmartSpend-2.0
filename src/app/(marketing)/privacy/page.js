@@ -64,6 +64,7 @@ export default function PrivacyPage() {
             <li>Personal messages (from contacts and phone numbers) are skipped and not stored.</li>
             <li>For bank messages, the app keeps the details it extracted (amount, date, merchant, last digits of the account) and a reference to the message, on the phone. The message text is kept only while it waits for your review (at most 30 days for messages it couldn&apos;t read), then cleared.</li>
             <li>Message text is never sent anywhere, except when you choose <strong>Report a message</strong>. That sends a copy with numbers, names and codes removed, which you can review and edit before sending. You can instead choose to send the full message; it is used only to fix how that bank&apos;s messages are read and is deleted once the fix is made.</li>
+            <li>For a card spend in a foreign currency, you can tap <strong>Use today&apos;s rate</strong>. The app then asks open.er-api.com for that day&apos;s exchange rate; only the currency code (for example USD) is sent, never the amount or the message.</li>
           </ul>
           <p className="mkt-about-text">You can turn SMS import off and revoke the permission at any time in the app&apos;s settings.</p>
         </section>
