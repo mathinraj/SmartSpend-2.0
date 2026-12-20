@@ -4,13 +4,15 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icon';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Screen } from '@/components/ui/screen';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { getSmsMessage } from '@/db/sms';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { feedbackAvailable, sendFeedback } from '@/lib/feedback';
@@ -22,11 +24,12 @@ import { router } from '@/lib/router';
 /** "Report a message we got wrong": a redacted copy, shown and editable before anything is sent. */
 export default function SmsReportScreen() {
   const t = useT();
+  const colors = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const message = useDbQuery(getSmsMessage, [], id);
   const [masked, setMasked] = useState<string | null>(null);
   const [full, setFull] = useState('');
-  const [mode, setMode] = useState<'masked' | 'full'>('masked');
+  const [mode, setMode] = useState<'masked' | 'full'>('full');
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -97,27 +100,6 @@ export default function SmsReportScreen() {
   return (
     <FormScreen
       footer={<Button label={problem ?? (sending ? t('Sending…') : t('Send report'))} icon={problem ? undefined : 'flag'} disabled={!!problem || sending} onPress={send} />}>
-      <SegmentedControl
-        options={[
-          { value: 'masked', label: t('Masked') },
-          { value: 'full', label: t('Full message') },
-        ]}
-        value={mode}
-        onChange={setMode}
-      />
-      <Card>
-        <Text variant="caption" tone="secondary">
-          {mode === 'full'
-            ? t(
-                'The full message makes it much easier to fix how your bank’s messages are read. It goes only to the developer, is used only to improve SpendTrak, and is deleted as soon as the fix is made. It is never shared or used for anything else. Only this text, the sender code ({sender}) and your note are sent.',
-                { sender: message.senderCode ?? t('unknown') }
-              )
-            : t(
-                'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the text below and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.',
-                { sender: message.senderCode ?? t('unknown') }
-              )}
-        </Text>
-      </Card>
       <TextField
         label={mode === 'full' ? t('Message (full)') : t('Message (redacted)')}
         value={text}
@@ -135,6 +117,26 @@ export default function SmsReportScreen() {
         style={{ minHeight: 80, textAlignVertical: 'top' }}
         maxLength={500}
       />
+      <Card flush>
+        <SwitchRow
+          leading={<Icon name="eyeOff" color={colors.primary} />}
+          title={t('Hide personal details')}
+          subtitle={t('Send a masked copy instead of the full message')}
+          value={mode === 'masked'}
+          onValueChange={(masked) => setMode(masked ? 'masked' : 'full')}
+        />
+      </Card>
+      <Text variant="caption" tone="secondary">
+        {mode === 'full'
+          ? t(
+              'The full message makes it much easier to fix how your bank’s messages are read. It goes only to the developer, is used only to improve SpendTrak, and is deleted as soon as the fix is made. It is never shared or used for anything else. Only this text, the sender code ({sender}) and your note are sent.',
+              { sender: message.senderCode ?? t('unknown') }
+            )
+          : t(
+              'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the message above and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.',
+              { sender: message.senderCode ?? t('unknown') }
+            )}
+      </Text>
     </FormScreen>
   );
 }

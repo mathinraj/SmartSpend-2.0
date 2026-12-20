@@ -247,6 +247,16 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
         BEGIN INSERT OR REPLACE INTO deleted_records (tbl, id, deleted_at) VALUES ('budgets', OLD.id, ${now}); END;
     `);
   },
+
+  // What the user picked on a waiting bank message, kept until it's added. Device-only, like the table.
+  async (db) => {
+    await db.execAsync(`
+      ALTER TABLE sms_messages ADD COLUMN pick_account_id TEXT;
+      ALTER TABLE sms_messages ADD COLUMN pick_other_account_id TEXT;
+      ALTER TABLE sms_messages ADD COLUMN pick_category_id TEXT;
+      ALTER TABLE sms_messages ADD COLUMN pick_subcategory_id TEXT;
+    `);
+  },
 ];
 
 async function seedCategories(db: SQLiteDatabase, kind: 'expense' | 'income', seeds: CategorySeed[]) {

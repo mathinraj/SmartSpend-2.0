@@ -3,12 +3,12 @@ import { test } from 'node:test';
 
 import { createAccount } from '@/db/accounts';
 import { ensureUncategorized, UNCATEGORIZED_IDS } from '@/db/categories';
-import { listSmsReview, setMerchantCategory } from '@/db/sms';
+import { listSmsReview, setMerchantCategory, setSmsPicks } from '@/db/sms';
 import { migratedTestDb } from '@/db/test-db';
 import { listTransactions } from '@/db/transactions';
 import { merchantKey } from '@/lib/sms/categorize';
 import { buildChoice, ingestMessages, suggestFor } from '@/lib/sms/ingest';
-import { addSelected, bulkCategoryKind, draftFor, loadSmsReview } from '@/lib/sms/review';
+import { addSelected, bulkCategoryKind, loadSmsReview } from '@/lib/sms/review';
 
 const options = { ignoredSenders: [], autoAdd: false };
 const at = (h: number, m = 0) => new Date(2026, 10, 18, h, m).getTime();
@@ -36,15 +36,17 @@ test('picking an account and a category for several messages at once adds them t
   assert.equal(bulkCategoryKind(items), null, 'spending and income together take no single category');
 
   // With no accounts yet, nothing is complete.
-  assert.deepEqual(await addSelected(db, spending, {}), { added: 0, incomplete: 2 });
+  assert.deepEqual(await addSelected(db, spending), { added: 0, incomplete: 2 });
 
   const bank = await createAccount(db, {
     name: 'Axis Savings', type: 'bank', subType: null, balance: 10000, icon: null, color: null, creditLimit: null, billingDay: null, dueDay: null, customTypeId: null, logoUrl: null,
   });
-  const overrides = Object.fromEntries(spending.map((i) => [i.message.id, { accountId: bank, categoryId: 'food' }]));
-  assert.equal(draftFor(spending[0], overrides[spending[0].message.id]).categoryId, 'food');
+  // Picks are saved with the messages, so they're still there when the list is loaded again later.
+  await setSmsPicks(db, spending.map((i) => i.message.id), { accountId: bank, categoryId: 'food', subcategoryId: null });
+  const reloaded = (await loadSmsReview(db)).filter((i) => i.message.parsed?.kind === 'expense');
+  assert.deepEqual(reloaded.map((i) => [i.suggestion.accountId, i.suggestion.categoryId]), [[bank, 'food'], [bank, 'food']]);
 
-  const result = await addSelected(db, spending, overrides);
+  const result = await addSelected(db, reloaded);
   assert.equal(result.added, 2);
   assert.equal(result.incomplete, 0);
   const added = await listTransactions(db, {});

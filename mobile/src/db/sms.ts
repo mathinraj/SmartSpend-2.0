@@ -32,6 +32,16 @@ export interface SmsMessage {
   dupScore: number | null;
   transactionId: string | null;
   updatedAt: string;
+  /** What the user picked for it so far (kept until it's added). */
+  picks: SmsPicks;
+}
+
+/** Account and category choices made on a waiting message, by hand or for several at once. */
+export interface SmsPicks {
+  accountId: string | null;
+  otherAccountId: string | null;
+  categoryId: string | null;
+  subcategoryId: string | null;
 }
 
 interface SmsRow {
@@ -52,6 +62,10 @@ interface SmsRow {
   dup_score: number | null;
   transaction_id: string | null;
   updated_at: string;
+  pick_account_id: string | null;
+  pick_other_account_id: string | null;
+  pick_category_id: string | null;
+  pick_subcategory_id: string | null;
 }
 
 function toMessage(r: SmsRow): SmsMessage {
@@ -73,12 +87,36 @@ function toMessage(r: SmsRow): SmsMessage {
     dupScore: r.dup_score,
     transactionId: r.transaction_id,
     updatedAt: r.updated_at,
+    picks: {
+      accountId: r.pick_account_id,
+      otherAccountId: r.pick_other_account_id,
+      categoryId: r.pick_category_id,
+      subcategoryId: r.pick_subcategory_id,
+    },
   };
 }
 
 const now = () => new Date().toISOString();
 
-export type NewSmsMessage = Omit<SmsMessage, 'id' | 'transactionId' | 'updatedAt'>;
+export type NewSmsMessage = Omit<SmsMessage, 'id' | 'transactionId' | 'updatedAt' | 'picks'>;
+
+const PICK_COLUMNS: Record<keyof SmsPicks, string> = {
+  accountId: 'pick_account_id',
+  otherAccountId: 'pick_other_account_id',
+  categoryId: 'pick_category_id',
+  subcategoryId: 'pick_subcategory_id',
+};
+
+/** Saves picks on messages; only the fields given change (null clears one). */
+export async function setSmsPicks(db: SQLiteDatabase, ids: string[], picks: Partial<SmsPicks>) {
+  const fields = (Object.keys(picks) as (keyof SmsPicks)[]).filter((k) => picks[k] !== undefined);
+  if (ids.length === 0 || fields.length === 0) return;
+  const set = fields.map((k) => `${PICK_COLUMNS[k]} = ?`).join(', ');
+  const values = fields.map((k) => picks[k] ?? null);
+  await db.withTransactionAsync(async () => {
+    for (const id of ids) await db.runAsync(`UPDATE sms_messages SET ${set} WHERE id = ?`, ...values, id);
+  });
+}
 
 /** Inserts a message unless one with the same key exists. Returns the new row's ID, or null if skipped. */
 export async function insertSmsMessage(db: SQLiteDatabase, m: NewSmsMessage): Promise<string | null> {
@@ -285,19 +323,40 @@ export async function undoSmsAdd(db: SQLiteDatabase, id: string) {
   await db.runAsync("UPDATE sms_messages SET status = 'pending', transaction_id = NULL, updated_at = ? WHERE id = ?", now(), id);
 }
 
-export async function getAccountHint(db: SQLiteDatabase, institution: string, digits: string): Promise<string | null> {
-  // Banks mask differently ("XX1132" vs "x132"), so the last three digits are enough to match.
-  const rows = await db.getAllAsync<{ digits: string; account_id: string }>(
-    'SELECT digits, account_id FROM sms_account_hints WHERE institution = ?',
-    institution
-  );
-  const exact = rows.find((r) => r.digits === digits);
-  if (exact) return exact.account_id;
+export interface HintRow {
+  institution: string;
+  digits: string;
+  accountId: string;
+}
+
+/** The account learned for `institution` + `digits` among `rows` (all of that bank's hints, or more). */
+export function matchHint(rows: HintRow[], institution: string, digits: string): string | null {
+  const bank = rows.filter((r) => r.institution === institution);
+  const exact = bank.find((r) => r.digits === digits);
+  if (exact) return exact.accountId;
   // Empty digits: a bank's messages that never name the account ("Your A/c has been debited").
   if (!digits) return null;
+  // Banks mask differently ("XX1132" vs "x132"), so the last three digits are enough to match.
   const tail = digits.slice(-3);
-  const close = rows.filter((r) => r.digits.slice(-3) === tail);
-  return close.length === 1 ? close[0].account_id : null;
+  const close = bank.filter((r) => r.digits.slice(-3) === tail);
+  return close.length === 1 ? close[0].accountId : null;
+}
+
+export function listHintRows(db: SQLiteDatabase): Promise<HintRow[]> {
+  return db.getAllAsync<HintRow>('SELECT institution, digits, account_id AS accountId FROM sms_account_hints');
+}
+
+export async function getAccountHint(db: SQLiteDatabase, institution: string, digits: string): Promise<string | null> {
+  const rows = await db.getAllAsync<HintRow>('SELECT institution, digits, account_id AS accountId FROM sms_account_hints WHERE institution = ?', institution);
+  return matchHint(rows, institution, digits);
+}
+
+/** Every learned merchant → category, by merchant key. */
+export async function listMerchantCategories(db: SQLiteDatabase): Promise<Map<string, { categoryId: string; subcategoryId: string | null }>> {
+  const rows = await db.getAllAsync<{ key: string; categoryId: string; subcategoryId: string | null }>(
+    'SELECT merchant_key AS key, category_id AS categoryId, subcategory_id AS subcategoryId FROM merchant_categories'
+  );
+  return new Map(rows.map((r) => [r.key, { categoryId: r.categoryId, subcategoryId: r.subcategoryId }]));
 }
 
 export interface AccountHint {

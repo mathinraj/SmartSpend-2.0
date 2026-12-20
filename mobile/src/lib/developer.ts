@@ -3,8 +3,10 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { listAccounts } from '@/db/accounts';
+import { listCategories } from '@/db/categories';
 import { getSettings } from '@/db/settings';
-import { listSmsLog } from '@/db/sms';
+import { listAccountHints, listMerchantMemory, listSmsLog } from '@/db/sms';
 import { toDateKey, toTimeKey } from '@/lib/format';
 import { withLockSuppressed } from '@/lib/lock';
 import { SmsReader } from '@/lib/sms/native';
@@ -42,22 +44,35 @@ export async function exportSmsForDeveloper(db: SQLiteDatabase, which: 'unparsed
       confidence: m.confidence,
       parserVersion: m.parserVersion,
       parsed: m.parsed,
+      picks: m.picks,
       body,
       currentParse: now ? { kind: now.kind, reason: now.kind === 'parsed' ? null : now.reason, txn: now.kind === 'parsed' ? now.txn : null } : null,
     });
   }
-  const settings = await getSettings(db);
+  // Device file locations mean nothing off the phone; everything else helps reproduce what this phone does.
+  const { profilePhotoUri: _photo, backupFolderUri: _folder, ...settings } = await getSettings(db);
+  const [accounts, expense, income, hints, merchants] = await Promise.all([
+    listAccounts(db),
+    listCategories(db, 'expense'),
+    listCategories(db, 'income'),
+    listAccountHints(db),
+    listMerchantMemory(db),
+  ]);
   const data = {
     app: APP_VERSION,
     parserVersion: SMS_PARSER_VERSION,
     exportedAt: new Date().toISOString(),
-    settings: {
-      autoAdd: settings.smsAutoAdd,
-      autoCategorize: settings.smsAutoCategorize,
-      uncategorizedFallback: settings.smsUncategorizedFallback,
-      ownRules: settings.smsCategoryRules.length,
-      ignoredSenders: settings.smsIgnoredSenders,
-    },
+    settings,
+    accounts: accounts.map((a) => ({ id: a.id, name: a.name, type: a.type, customTypeId: a.customTypeId })),
+    categories: [...expense, ...income].map((c) => ({
+      id: c.id,
+      kind: c.kind,
+      name: c.name,
+      icon: c.icon,
+      subcategories: c.subcategories.map((s) => ({ id: s.id, name: s.name })),
+    })),
+    learnedAccounts: hints,
+    learnedMerchants: merchants.map((m) => ({ merchant: m.key, categoryId: m.categoryId, categoryName: m.categoryName })),
     messages,
   };
   const now = new Date();

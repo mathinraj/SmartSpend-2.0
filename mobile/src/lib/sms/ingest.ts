@@ -8,14 +8,17 @@ import {
   findManualMatch,
   findSmsIdByKey,
   getAccountHint,
-  getMerchantCategory,
   getSmsMessage,
   insertSmsMessage,
   knownSmsIds,
   listDedupCandidates,
+  listHintRows,
+  listMerchantCategories,
   listReparseCandidates,
   listSmsReview,
+  matchHint,
   updateSmsParse,
+  type HintRow,
   type SmsChoice,
   type SmsMessage,
 } from '@/db/sms';
@@ -25,7 +28,7 @@ import { duplicateScore, isCardPaymentPair, MERGE_SCORE, POSSIBLE_SCORE } from '
 import type { InboxSms } from '@/lib/sms/native';
 import { parseSms, READY_CONFIDENCE, SMS_PARSER_VERSION, type ParsedSms } from '@/lib/sms/parser';
 import { parseSender } from '@/lib/sms/senders';
-import type { Account } from '@/types/models';
+import type { Account, Category, CategoryKind } from '@/types/models';
 
 const HOUR = 3_600_000;
 
@@ -46,14 +49,19 @@ export interface IngestResult {
 export async function ingestMessages(db: SQLiteDatabase, messages: InboxSms[], options: IngestOptions): Promise<IngestResult> {
   const result: IngestResult = { pending: 0, autoAdded: 0, senders: {} };
   const known = await knownSmsIds(db, messages.map((m) => m.id));
+  // Reloaded only after an automatic addition, which may have taught something.
+  let ctx: SuggestContext | null = null;
   for (const sms of messages) {
     if (known.has(sms.id)) continue;
     const id = await ingestOne(db, sms, options, result.senders);
     if (!id) continue;
     const stored = await getSmsMessage(db, id);
     if (stored?.status !== 'pending') continue;
-    if (options.autoAdd && (await tryAutoAdd(db, stored))) result.autoAdded += 1;
-    else result.pending += 1;
+    ctx ??= options.autoAdd ? await loadSuggestContext(db) : null;
+    if (ctx && (await tryAutoAdd(db, stored, ctx))) {
+      result.autoAdded += 1;
+      ctx = null;
+    } else result.pending += 1;
   }
   return result;
 }
@@ -160,7 +168,6 @@ export interface SmsSuggestion {
   ready: boolean;
 }
 
-/** Fills in account and category from what the user taught before, then from account names and keywords. */
 /** How categories are suggested, from Settings. */
 export async function categorizeOptions(db: SQLiteDatabase): Promise<SuggestOptions> {
   const s = await getSettings(db);
@@ -170,43 +177,69 @@ export async function categorizeOptions(db: SQLiteDatabase): Promise<SuggestOpti
 /** `fallback`: use "Uncategorized" when nothing else gives a category. */
 type SuggestOptions = CategorizeOptions & { enabled: boolean; fallback?: boolean };
 
-export async function suggestFor(db: SQLiteDatabase, m: SmsMessage, accounts?: Account[], categorize?: SuggestOptions): Promise<SmsSuggestion> {
-  const txn = m.parsed;
-  const empty: SmsSuggestion = { accountId: null, otherAccountId: null, categoryId: null, subcategoryId: null, ready: false };
-  if (!txn) return empty;
-  const list = accounts ?? (await listAccounts(db));
+/** Everything suggestions read, loaded once so a long review list doesn't query per message. */
+export interface SuggestContext {
+  accounts: Account[];
+  categorize: SuggestOptions;
+  categories: Record<CategoryKind, Category[]>;
+  hints: HintRow[];
+  merchants: Map<string, CategoryGuess>;
+}
 
-  let accountId: string | null = null;
+export async function loadSuggestContext(db: SQLiteDatabase, accounts?: Account[], categorize?: SuggestOptions): Promise<SuggestContext> {
+  const [list, options, expense, income, hints, merchants] = await Promise.all([
+    accounts ?? listAccounts(db),
+    categorize ?? categorizeOptions(db),
+    listCategories(db, 'expense'),
+    listCategories(db, 'income'),
+    listHintRows(db),
+    listMerchantCategories(db),
+  ]);
+  return { accounts: list, categorize: options, categories: { expense, income }, hints, merchants };
+}
+
+export async function suggestFor(db: SQLiteDatabase, m: SmsMessage, accounts?: Account[], categorize?: SuggestOptions): Promise<SmsSuggestion> {
+  return suggestWith(m, await loadSuggestContext(db, accounts, categorize));
+}
+
+/**
+ * Fills in account and category: what the user picked on this message, then what they taught before,
+ * then account names and keywords.
+ */
+export function suggestWith(m: SmsMessage, ctx: SuggestContext): SmsSuggestion {
+  const txn = m.parsed;
+  if (!txn) return { accountId: null, otherAccountId: null, categoryId: null, subcategoryId: null, ready: false };
+  const list = ctx.accounts;
+  const exists = (id: string | null) => (id && list.some((a) => a.id === id) ? id : null);
+
+  let accountId = exists(m.picks.accountId);
   const institution = txn.institution ?? m.senderCode ?? '';
-  if (institution) accountId = await getAccountHint(db, institution, txn.accountHint ?? '');
+  if (!accountId && institution) accountId = exists(matchHint(ctx.hints, institution, txn.accountHint ?? ''));
   if (!accountId && txn.accountHint) {
     // An account named "Axis 4821" or "HDFC card ••1234" is clearly the one.
     accountId = list.find((a) => a.name.replace(/\D/g, '').endsWith(txn.accountHint!.slice(-4)))?.id ?? null;
   }
-  if (accountId && !list.some((a) => a.id === accountId)) accountId = null;
 
-  let otherAccountId: string | null = null;
-  if (txn.kind === 'atm') otherAccountId = list.find((a) => a.type === 'cash')?.id ?? null;
+  let otherAccountId = exists(m.picks.otherAccountId);
+  if (!otherAccountId && txn.kind === 'atm') otherAccountId = list.find((a) => a.type === 'cash')?.id ?? null;
 
   let categoryId: string | null = null;
   let subcategoryId: string | null = null;
-  const options = categorize ?? (await categorizeOptions(db));
+  const options = ctx.categorize;
   if (txn.kind === 'expense' || txn.kind === 'income') {
-    let guess: CategoryGuess | null = null;
-    if (options.enabled) {
+    const categories = ctx.categories[txn.kind];
+    let guess: CategoryGuess | null = m.picks.categoryId ? { categoryId: m.picks.categoryId, subcategoryId: m.picks.subcategoryId } : null;
+    if (!guess && options.enabled) {
       // The user's rules win, then what they picked before for this merchant, then the built-in groups.
       const own = txn.merchant && txn.kind === 'expense' ? userRuleFor(txn.merchant, options.rules) : null;
-      const learned = !own && txn.merchant ? await getMerchantCategory(db, merchantKey(txn.merchant)) : null;
+      const learned = !own && txn.merchant ? (ctx.merchants.get(merchantKey(txn.merchant)) ?? null) : null;
       guess = own ?? learned ?? guessCategory(txn, m.body, options);
     }
-    if (guess || options.fallback) {
-      const categories = await listCategories(db, txn.kind);
-      const fallbackId = UNCATEGORIZED_IDS[txn.kind];
-      const category = categories.find((c) => c.id === guess?.categoryId) ?? (options.fallback ? categories.find((c) => c.id === fallbackId) : undefined);
-      if (category) {
-        categoryId = category.id;
-        subcategoryId = guess && category.subcategories.some((s) => s.id === guess.subcategoryId) ? guess.subcategoryId : null;
-      }
+    const fallbackId = UNCATEGORIZED_IDS[txn.kind];
+    const category = categories.find((c) => c.id === guess?.categoryId) ?? (options.fallback ? categories.find((c) => c.id === fallbackId) : undefined);
+    if (category) {
+      categoryId = category.id;
+      subcategoryId = guess && category.subcategories.some((s) => s.id === guess.subcategoryId) ? guess.subcategoryId : null;
     }
   }
 
@@ -284,14 +317,22 @@ export function buildChoice(m: SmsMessage, draft: SmsDraft): SmsChoice | null {
 export async function autoAddReady(db: SQLiteDatabase): Promise<number> {
   if (!(await getSettings(db)).smsAutoAdd) return 0;
   let added = 0;
-  for (const m of await listSmsReview(db)) {
-    if (m.status === 'pending' && (await tryAutoAdd(db, m))) added += 1;
+  // Each addition can teach an account or merchant that makes others ready, so go round until nothing changes.
+  for (let changed = true; changed; ) {
+    changed = false;
+    const ctx = await loadSuggestContext(db);
+    for (const m of await listSmsReview(db)) {
+      if (m.status === 'pending' && (await tryAutoAdd(db, m, ctx))) {
+        added += 1;
+        changed = true;
+      }
+    }
   }
   return added;
 }
 
-async function tryAutoAdd(db: SQLiteDatabase, m: SmsMessage): Promise<boolean> {
-  const suggestion = await suggestFor(db, m);
+async function tryAutoAdd(db: SQLiteDatabase, m: SmsMessage, ctx: SuggestContext): Promise<boolean> {
+  const suggestion = suggestWith(m, ctx);
   if (!suggestion.ready) return false;
   const choice = buildChoice(m, suggestion);
   if (!choice) return false;

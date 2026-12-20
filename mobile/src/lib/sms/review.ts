@@ -1,12 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { listAccounts } from '@/db/accounts';
 import { isUncategorized } from '@/db/categories';
 import { addSmsTransaction, getSmsMessage, listSmsReview, markSmsAdded, rememberChoice, type SmsMessage } from '@/db/sms';
 import { getTransaction, type NewTransaction } from '@/db/transactions';
 import { tKey } from '@/i18n';
 import { merchantKey } from '@/lib/sms/categorize';
-import { autoAddReady, buildChoice, categorizeOptions, suggestFor, type SmsDraft, type SmsSuggestion } from '@/lib/sms/ingest';
+import { autoAddReady, buildChoice, loadSuggestContext, suggestFor, suggestWith, type SmsSuggestion } from '@/lib/sms/ingest';
 
 export interface SmsDuplicateInfo {
   kind: 'sms' | 'txn';
@@ -25,10 +24,10 @@ export interface SmsReviewItem {
 
 /** The review list with account/category suggestions and what each possible duplicate matches. */
 export async function loadSmsReview(db: SQLiteDatabase): Promise<SmsReviewItem[]> {
-  const [messages, accounts, categorize] = await Promise.all([listSmsReview(db), listAccounts(db), categorizeOptions(db)]);
+  const [messages, ctx] = await Promise.all([listSmsReview(db), loadSuggestContext(db)]);
   const items: SmsReviewItem[] = [];
   for (const message of messages) {
-    const suggestion = await suggestFor(db, message, accounts, categorize);
+    const suggestion = suggestWith(message, ctx);
     let duplicate: SmsDuplicateInfo | null = null;
     if (message.duplicateOf?.startsWith('txn:')) {
       const txn = await getTransaction(db, message.duplicateOf.slice(4));
@@ -50,23 +49,6 @@ export async function loadSmsReview(db: SQLiteDatabase): Promise<SmsReviewItem[]
   return items;
 }
 
-/** Adds every item that needs nothing more from the user. Returns how many were added. */
-/** An account or category picked for several messages at once in the review list. */
-export interface SmsOverride {
-  accountId?: string;
-  categoryId?: string;
-}
-
-/** What a message becomes: the account and category picked for it in bulk, else the suggestion. */
-export function draftFor(item: SmsReviewItem, override?: SmsOverride): SmsDraft {
-  return {
-    accountId: override?.accountId ?? item.suggestion.accountId,
-    otherAccountId: item.suggestion.otherAccountId,
-    categoryId: override?.categoryId ?? item.suggestion.categoryId,
-    subcategoryId: override?.categoryId ? null : item.suggestion.subcategoryId,
-  };
-}
-
 /**
  * The kind of category one pick can set for all of `items`: `expense` or `income` when they're all that
  * kind, otherwise null (a mix, or transfers and unread messages, which take no category).
@@ -78,11 +60,11 @@ export function bulkCategoryKind(items: SmsReviewItem[]): 'expense' | 'income' |
   return kind === 'expense' || kind === 'income' ? kind : null;
 }
 
-/** Adds each item that's complete with its bulk picks. Returns how many were added and how many still need something. */
-export async function addSelected(db: SQLiteDatabase, items: SmsReviewItem[], overrides: Record<string, SmsOverride>) {
+/** Adds each item that's complete with what was picked or suggested. Returns how many were added and how many still need something. */
+export async function addSelected(db: SQLiteDatabase, items: SmsReviewItem[]) {
   let added = 0;
   for (const item of items) {
-    const choice = buildChoice(item.message, draftFor(item, overrides[item.message.id]));
+    const choice = buildChoice(item.message, item.suggestion);
     if (!choice) continue;
     await addSmsTransaction(db, item.message.id, choice);
     added += 1;
@@ -91,6 +73,7 @@ export async function addSelected(db: SQLiteDatabase, items: SmsReviewItem[], ov
   return { added, incomplete: items.length - added };
 }
 
+/** Adds every item that needs nothing more from the user. Returns how many were added. */
 export async function addAllReady(db: SQLiteDatabase, items: SmsReviewItem[]): Promise<number> {
   let added = 0;
   for (const item of items) {

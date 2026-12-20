@@ -1,12 +1,19 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { countPendingSms } from '@/db/sms';
+import { useDbQuery } from '@/hooks/use-db-query';
+import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { smsImportAvailable } from '@/lib/sms/scan';
 import { useT } from '@/i18n';
 import { useAppShortcuts } from '@/lib/app-shortcuts';
 
 export default function TabsLayout() {
   const colors = useTheme();
   const t = useT();
+  const settings = useSettings();
+  const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
+  const smsTab = smsImportAvailable && (settings?.smsImportEnabled ?? false);
   useAppShortcuts();
 
   return (
@@ -25,7 +32,13 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>{t('History')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" md="history" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="accounts">
+      <NativeTabs.Trigger name="bank" hidden={!smsTab}>
+        <NativeTabs.Trigger.Label>{t('Bank SMS')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'message', selected: 'message.fill' }} md="sms" />
+        {smsPending ? <NativeTabs.Trigger.Badge>{smsPending > 99 ? '99+' : String(smsPending)}</NativeTabs.Trigger.Badge> : null}
+      </NativeTabs.Trigger>
+      {/* With SMS import on, Accounts moves to the wallet button on Home to make room. */}
+      <NativeTabs.Trigger name="accounts" hidden={smsTab}>
         <NativeTabs.Trigger.Label>{t('Accounts')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{ default: 'creditcard', selected: 'creditcard.fill' }}

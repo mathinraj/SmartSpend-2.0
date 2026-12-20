@@ -16,7 +16,9 @@ import {
   keepSmsSeparate,
   linkSmsToTransaction,
   mergeSmsDuplicate,
+  setSmsPicks,
   undoSmsAdd,
+  type SmsPicks,
 } from '@/db/sms';
 import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,7 +28,7 @@ import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { formatCurrency, formatShortDate, formatTime } from '@/lib/format';
 import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
-import type { SmsOverride, SmsReviewItem } from '@/lib/sms/review';
+import type { SmsReviewItem } from '@/lib/sms/review';
 import type { Account, Category, Settings } from '@/types/models';
 import { router } from '@/lib/router';
 
@@ -36,13 +38,13 @@ export interface SmsReviewCardProps {
   expenseCategories: Category[];
   incomeCategories: Category[];
   settings: Settings;
-  /** An account or category picked for this message together with others. Picks made on the card win. */
-  override?: SmsOverride;
+  /** After this message was added with the Add button. */
+  onAdded?: () => void;
 }
 
 const MODE_LABEL: Record<string, string> = { upi: 'UPI', card: tKey('Card'), atm: 'ATM', neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS', netbanking: tKey('Net banking'), wallet: tKey('Wallet') };
 
-export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategories, settings, override }: SmsReviewCardProps) {
+export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategories, settings, onAdded }: SmsReviewCardProps) {
   const t = useT();
   const db = useSQLiteContext();
   const colors = useTheme();
@@ -130,10 +132,12 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
 
   const kind = txn.kind;
   const isTransfer = kind === 'card-payment' || kind === 'atm';
-  const resolvedAccount = accountId ?? override?.accountId ?? suggestion.accountId;
+  // Local state shows a tap at once; the pick is also saved with the message, so it's kept until added.
+  const resolvedAccount = accountId ?? suggestion.accountId;
   const resolvedOther = otherAccountId ?? suggestion.otherAccountId;
-  const resolvedCategory = categoryId ?? override?.categoryId ?? suggestion.categoryId;
-  const resolvedSub = categoryId ? subcategoryId : override?.categoryId ? null : suggestion.subcategoryId;
+  const resolvedCategory = categoryId ?? suggestion.categoryId;
+  const resolvedSub = categoryId ? subcategoryId : suggestion.subcategoryId;
+  const pick = (picks: Partial<SmsPicks>) => void setSmsPicks(db, [message.id], picks);
   const categories = kind === 'income' ? incomeCategories : expenseCategories;
   const category = categories.find((c) => c.id === resolvedCategory);
   const account = accounts.find((a) => a.id === resolvedAccount);
@@ -212,7 +216,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
                   />
                   <ChipGroup>
                     {accountChoices.map((a) => (
-                      <Chip key={a.id} label={a.name} emoji={accountEmoji(a, currency)} selected={a.id === resolvedAccount} onPress={() => setAccountId(a.id)} />
+                      <Chip key={a.id} label={a.name} emoji={accountEmoji(a, currency)} selected={a.id === resolvedAccount} onPress={() => { setAccountId(a.id); pick({ accountId: a.id }); }} />
                     ))}
                     {accountChoices.length === 0 ? <Chip label={t('Add account')} emoji="➕" onPress={() => router.push('/account/new')} /> : null}
                   </ChipGroup>
@@ -223,7 +227,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
                   <PickerLabel label={kind === 'card-payment' ? t('Paid from') : t('To')} editLabel={t('Manage accounts')} onEdit={() => router.push('/account')} />
                   <ChipGroup>
                     {otherChoices.map((a) => (
-                      <Chip key={a.id} label={a.name} emoji={accountEmoji(a, currency)} selected={a.id === resolvedOther} onPress={() => setOtherAccountId(a.id)} />
+                      <Chip key={a.id} label={a.name} emoji={accountEmoji(a, currency)} selected={a.id === resolvedOther} onPress={() => { setOtherAccountId(a.id); pick({ otherAccountId: a.id }); }} />
                     ))}
                     {otherChoices.length === 0 ? <Chip label={t('Add cash account')} emoji="➕" onPress={() => router.push('/account/new')} /> : null}
                   </ChipGroup>
@@ -246,6 +250,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
                         onPress={() => {
                           setCategoryId(c.id);
                           setSubcategoryId(null);
+                          pick({ categoryId: c.id, subcategoryId: null });
                         }}
                       />
                     ))}
@@ -302,6 +307,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
                   track('sms_review_action', { action: 'added' });
                   // Others from the same payee or account may now be ready to add by themselves.
                   await autoAddReady(db);
+                  onAdded?.();
                 })}
               />
             </View>

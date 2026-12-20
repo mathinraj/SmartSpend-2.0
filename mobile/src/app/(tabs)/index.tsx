@@ -41,6 +41,7 @@ import { formatCurrency, formatMonth, greeting, monthRange } from '@/lib/format'
 import { closeHomeCustomizer, homeOrder, homeSectionVisible, openHomeCustomizer, useHomeCustomizerOpen } from '@/lib/home-customizer';
 import { showCurrencyChip } from '@/lib/onboarding';
 import { daysUntil } from '@/lib/planned';
+import { smsImportAvailable } from '@/lib/sms/scan';
 import { useUpdateState } from '@/lib/updates';
 import type { Account, HomeSection } from '@/types/models';
 import { router } from '@/lib/router';
@@ -123,13 +124,15 @@ export default function HomeScreen() {
   const isEmpty = accounts?.length === 0 && recent?.length === 0;
   // New users (set up on 2.4 or later) get the checklist until they close it or finish every step.
   const showGuide = Boolean(settings?.onboardedAt) && !settings?.guideDismissed;
+  // SMS import on: the Bank SMS tab replaces Accounts, which moves to a header button.
+  const smsTab = smsImportAvailable && (settings?.smsImportEnabled ?? false);
   const addTransaction = () => router.push(accounts?.length === 0 ? '/account/new' : '/transaction/new');
 
   // Each section below the top card, shown in the order chosen in "Customize home".
   const sections: Record<HomeSection, ReactNode> = {
     accounts: hasAccounts ? (
       <Fragment key="accounts">
-        <SectionHeader title={t('Accounts')} actionLabel={t('See all')} onAction={() => router.navigate('/accounts')} />
+        <SectionHeader title={t('Accounts')} actionLabel={t('See all')} onAction={() => (smsTab ? router.push('/account') : router.navigate('/accounts'))} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripContent}>
           {accounts!.map((a) => (
             <AccountCard key={a.id} account={a} currency={currency} balance={privacy.formatBalance(a.balance, currency)} />
@@ -198,6 +201,7 @@ export default function HomeScreen() {
             {showCurrencyChip(settings) && settings ? (
               <CurrencyChip code={settings.currency} onPress={() => router.push('/currency')} />
             ) : null}
+            {smsTab ? <IconButton icon="wallet" accessibilityLabel={t('Accounts')} onPress={() => router.push('/account')} /> : null}
             <View>
             <IconButton
               icon="settings"
@@ -246,7 +250,7 @@ export default function HomeScreen() {
               leading={<Icon name="sms" color={colors.primary} />}
               title={smsPending === 1 ? t('1 bank transaction to review') : t('{count} bank transactions to review', { count: smsPending })}
               subtitle={t('From your bank messages')}
-              onPress={() => router.push('/sms')}
+              onPress={() => router.navigate('/bank')}
             />
           </Card>
         ) : null}

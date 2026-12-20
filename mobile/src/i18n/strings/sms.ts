@@ -22,8 +22,8 @@ const sms: StringTable = {
     'Allow autostart': 'ऑटोस्टार्ट की अनुमति दें',
     'Allow notifications': 'नोटिफ़िकेशन की अनुमति दें',
     'Always ignore {sender}': '{sender} को हमेशा अनदेखा करें',
-    'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the text below and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.':
-      'राशि, खाता नंबर, रेफ़रेंस, तारीख, UPI ID और पाने वाले के नाम {amount} जैसे प्लेसहोल्डर से बदल दिए जाते हैं। नीचे का टेक्स्ट जाँच लें और भेजने से पहले कोई और निजी जानकारी हटा दें। सिर्फ़ यह टेक्स्ट, सेंडर कोड ({sender}) और आपका नोट भेजा जाता है।',
+    'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the message above and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.':
+      'राशि, खाता नंबर, रेफ़रेंस, तारीख, UPI ID और पाने वाले के नाम {amount} जैसे प्लेसहोल्डर से बदल दिए जाते हैं। ऊपर का मैसेज जाँच लें और भेजने से पहले कोई और निजी जानकारी हटा दें। सिर्फ़ यह टेक्स्ट, सेंडर कोड ({sender}) और आपका नोट भेजा जाता है।',
     "Android didn't let SpendTrak ask. On Android 15 and later, apps installed outside the Play Store need one extra step first.":
       'Android ने SpendTrak को अनुमति माँगने नहीं दी। Android 15 और उसके बाद, Play Store के बाहर से इंस्टॉल किए गए ऐप्स को पहले एक और कदम पूरा करना होता है।',
     'Android\'s prompt says "send and view SMS messages", its name for all SMS access. SpendTrak never sends a message. It\'s a beta: some banks\' messages may be read wrongly, and you can report those from the review list.':
@@ -197,6 +197,20 @@ const sms: StringTable = {
     '{count} waiting for you': '{count} आपके इंतज़ार में',
     '{summary}. Change': '{summary}। बदलें',
     'Developer options': 'डेवलपर विकल्प',
+    'Hide personal details': 'निजी जानकारी छिपाएँ',
+    'Send a masked copy instead of the full message': 'पूरे मैसेज की जगह छिपाई हुई कॉपी भेजें',
+    '1 more is ready': '1 और तैयार है',
+    '{count} more are ready': '{count} और तैयार हैं',
+    'What you picked also fits these messages. Add them now, look through them first, or ignore them.':
+      'आपने जो चुना वह इन मैसेज पर भी लागू होता है। इन्हें अभी जोड़ें, पहले देख लें, या अनदेखा करें।',
+    'Add it': 'इसे जोड़ें',
+    'Add all {count}': 'सभी {count} जोड़ें',
+    'Review them': 'इन्हें देखें',
+    'Ignore them': 'इन्हें अनदेखा करें',
+    'Not now': 'अभी नहीं',
+    'Loading bank messages…': 'बैंक मैसेज लोड हो रहे हैं…',
+    '{count} ready to add': '{count} जोड़ने के लिए तैयार',
+    'Show all': 'सभी दिखाएँ',
     'Developer PIN': 'डेवलपर PIN',
     'For fixing SpendTrak. Not needed for everyday use.': 'SpendTrak ठीक करने के लिए। रोज़ के इस्तेमाल में ज़रूरत नहीं।',
     'Exports for fixing SpendTrak': 'SpendTrak ठीक करने के लिए एक्सपोर्ट',
@@ -241,8 +255,8 @@ const sms: StringTable = {
     'Allow autostart': 'ஆட்டோஸ்டார்ட்டை அனுமதி',
     'Allow notifications': 'அறிவிப்புகளை அனுமதி',
     'Always ignore {sender}': '{sender}-ஐ எப்போதும் புறக்கணி',
-    'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the text below and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.':
-      'தொகைகள், கணக்கு எண்கள், குறிப்பு எண்கள், தேதிகள், UPI ID-கள், பெறுநர் பெயர்கள் ஆகியவை {amount} போன்ற இடக்குறிகளால் மாற்றப்படும். கீழே உள்ள உரையைச் சரிபார்த்து, அனுப்பும் முன் வேறு தனிப்பட்ட தகவல் இருந்தால் நீக்குங்கள். இந்த உரை, அனுப்புநர் குறியீடு ({sender}), உங்கள் குறிப்பு மட்டுமே அனுப்பப்படும்.',
+    'Amounts, account numbers, references, dates, UPI IDs and payee names are replaced with placeholders like {amount}. Check the message above and remove anything else personal before sending. Only this text, the sender code ({sender}) and your note are sent.':
+      'தொகைகள், கணக்கு எண்கள், குறிப்பு எண்கள், தேதிகள், UPI ID-கள், பெறுநர் பெயர்கள் ஆகியவை {amount} போன்ற இடக்குறிகளால் மாற்றப்படும். மேலே உள்ள செய்தியைச் சரிபார்த்து, அனுப்பும் முன் வேறு தனிப்பட்ட தகவல் இருந்தால் நீக்குங்கள். இந்த உரை, அனுப்புநர் குறியீடு ({sender}), உங்கள் குறிப்பு மட்டுமே அனுப்பப்படும்.',
     "Android didn't let SpendTrak ask. On Android 15 and later, apps installed outside the Play Store need one extra step first.":
       'Android, SpendTrak-ஐ அனுமதி கேட்க விடவில்லை. Android 15 மற்றும் அதற்குப் பிறகு, Play Store-க்கு வெளியே நிறுவிய ஆப்களுக்கு முதலில் ஒரு கூடுதல் படி தேவை.',
     'Android\'s prompt says "send and view SMS messages", its name for all SMS access. SpendTrak never sends a message. It\'s a beta: some banks\' messages may be read wrongly, and you can report those from the review list.':
@@ -416,6 +430,20 @@ const sms: StringTable = {
     '{count} waiting for you': '{count} உங்களுக்காகக் காத்திருக்கின்றன',
     '{summary}. Change': '{summary}. மாற்று',
     'Developer options': 'டெவலப்பர் விருப்பங்கள்',
+    'Hide personal details': 'தனிப்பட்ட விவரங்களை மறை',
+    'Send a masked copy instead of the full message': 'முழுச் செய்திக்குப் பதிலாக மறைக்கப்பட்ட நகலை அனுப்பு',
+    '1 more is ready': 'இன்னும் 1 தயார்',
+    '{count} more are ready': 'இன்னும் {count} தயார்',
+    'What you picked also fits these messages. Add them now, look through them first, or ignore them.':
+      'நீங்கள் தேர்ந்தெடுத்தது இந்தச் செய்திகளுக்கும் பொருந்தும். இப்போதே சேர்க்கலாம், முதலில் பார்க்கலாம், அல்லது புறக்கணிக்கலாம்.',
+    'Add it': 'இதைச் சேர்',
+    'Add all {count}': 'அனைத்து {count}-ஐயும் சேர்',
+    'Review them': 'அவற்றைப் பார்',
+    'Ignore them': 'அவற்றைப் புறக்கணி',
+    'Not now': 'இப்போது வேண்டாம்',
+    'Loading bank messages…': 'வங்கிச் செய்திகள் ஏற்றப்படுகின்றன…',
+    '{count} ready to add': '{count} சேர்க்கத் தயார்',
+    'Show all': 'அனைத்தையும் காட்டு',
     'Developer PIN': 'டெவலப்பர் PIN',
     'For fixing SpendTrak. Not needed for everyday use.': 'SpendTrak-ஐ சரிசெய்ய. அன்றாடப் பயன்பாட்டுக்குத் தேவையில்லை.',
     'Exports for fixing SpendTrak': 'SpendTrak-ஐ சரிசெய்வதற்கான ஏற்றுமதிகள்',
