@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 
@@ -27,10 +28,12 @@ export default function DevOptionsScreen() {
   const [busy, setBusy] = useState(false);
 
   if (!settings) return null;
+  // Reachable by link (spendtrak://dev-options), so the PIN is checked here too.
+  if (!settings.developerMode) return <Redirect href="/dev-unlock" />;
 
   async function turnOff() {
-    await updateSettings(db, { developerMode: false });
     router.back();
+    await updateSettings(db, { developerMode: false });
   }
 
   async function runExport(which: 'unparsed' | 'all') {
@@ -62,14 +65,14 @@ export default function DevOptionsScreen() {
         <ListRow
           leading={<Icon name="warning" color={colors.warning} />}
           title={t('Export unread messages')}
-          subtitle={t("Messages SpendTrak couldn't read: sender and full text")}
+          subtitle={t('Sender and full text')}
           onPress={() => void runExport('unparsed')}
         />
         <ListRow
           divider
           leading={<Icon name="json" color={colors.primary} />}
           title={t('Export all messages looked at')}
-          subtitle={t('Full text, sender, and how it was read then and now. OTPs are left out.')}
+          subtitle={t('With how each was read. No OTPs.')}
           onPress={() => void runExport('all')}
         />
       </Card>

@@ -178,7 +178,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   cell: {
-    width: '25%',
+    // Three across keeps one-word names like "Entertainment" (and longer Tamil ones) from breaking mid-word.
+    width: '33.333%',
     padding: Spacing.xs,
   },
   tile: {

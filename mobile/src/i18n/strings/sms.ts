@@ -203,9 +203,9 @@ const sms: StringTable = {
     'Nothing to export': 'एक्सपोर्ट करने को कुछ नहीं',
     'SMS import has no messages like that on this phone.': 'इस फ़ोन पर SMS इंपोर्ट में ऐसे कोई मैसेज नहीं हैं।',
     'Export unread messages': 'न पढ़े जा सके मैसेज एक्सपोर्ट करें',
-    "Messages SpendTrak couldn't read: sender and full text": 'जो मैसेज SpendTrak नहीं पढ़ सका: भेजने वाला और पूरा टेक्स्ट',
+    'Sender and full text': 'भेजने वाला और पूरा टेक्स्ट',
     'Export all messages looked at': 'देखे गए सभी मैसेज एक्सपोर्ट करें',
-    'Full text, sender, and how it was read then and now. OTPs are left out.': 'पूरा टेक्स्ट, भेजने वाला, और तब व अब इसे कैसे पढ़ा गया। OTP शामिल नहीं होते।',
+    'With how each was read. No OTPs.': 'हर एक कैसे पढ़ा गया, उसके साथ। OTP नहीं।',
     'Exports hold full message text. Share them only with yourself, and delete them once the fix is done.':
       'एक्सपोर्ट में मैसेज का पूरा टेक्स्ट होता है। इन्हें सिर्फ़ खुद को भेजें, और सुधार होते ही हटा दें।',
     'Skip the daily review': 'रोज़ की समीक्षा से बचें',
@@ -422,9 +422,9 @@ const sms: StringTable = {
     'Nothing to export': 'ஏற்றுமதி செய்ய எதுவும் இல்லை',
     'SMS import has no messages like that on this phone.': 'இந்த ஃபோனில் SMS இறக்குமதியில் அப்படி எந்தச் செய்தியும் இல்லை.',
     'Export unread messages': 'படிக்க முடியாத செய்திகளை ஏற்றுமதி செய்',
-    "Messages SpendTrak couldn't read: sender and full text": 'SpendTrak படிக்க முடியாத செய்திகள்: அனுப்புநர் மற்றும் முழு உரை',
+    'Sender and full text': 'அனுப்புநர் மற்றும் முழு உரை',
     'Export all messages looked at': 'பார்த்த எல்லாச் செய்திகளையும் ஏற்றுமதி செய்',
-    'Full text, sender, and how it was read then and now. OTPs are left out.': 'முழு உரை, அனுப்புநர், அப்போதும் இப்போதும் எப்படிப் படிக்கப்பட்டது. OTP-கள் சேர்க்கப்படாது.',
+    'With how each was read. No OTPs.': 'ஒவ்வொன்றும் எப்படிப் படிக்கப்பட்டது என்பதுடன். OTP இல்லை.',
     'Exports hold full message text. Share them only with yourself, and delete them once the fix is done.':
       'ஏற்றுமதிகளில் செய்தியின் முழு உரை இருக்கும். அவற்றை உங்களுக்கு மட்டும் பகிருங்கள், சரிசெய்ததும் நீக்குங்கள்.',
     'Skip the daily review': 'தினசரி மதிப்பாய்வைத் தவிர்க்கவும்',
