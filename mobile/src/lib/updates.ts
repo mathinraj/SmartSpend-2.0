@@ -8,11 +8,10 @@ import * as Device from 'expo-device';
 import { useSyncExternalStore } from 'react';
 
 import { t } from '@/i18n';
-import { PLAY_BUILD } from '@/lib/distribution';
+import { CHANGELOG_URL, PLAY_BUILD } from '@/lib/distribution';
 import { isNewerVersion, pickApk, summarizeNotes, type ReleaseAsset } from '@/lib/release-info';
 
 const LATEST_RELEASE_API = 'https://api.github.com/repos/mathinraj/SmartSpend-2.0/releases/latest';
-export const RELEASES_PAGE = 'https://github.com/mathinraj/SmartSpend-2.0/releases/latest';
 /** A launch rechecks at most this often; the button always checks. */
 const AUTO_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 
@@ -72,7 +71,7 @@ export async function checkForUpdates({ force = false } = {}): Promise<UpdateSta
       headers: { Accept: 'application/vnd.github+json' },
       signal: controller.signal,
     });
-    if (!response.ok) throw new UpdateCheckError(t("GitHub couldn't be checked right now (error {status}).", { status: response.status }));
+    if (!response.ok) throw new UpdateCheckError(t("The update server couldn't be checked right now (error {status}).", { status: response.status }));
     const release = (await response.json()) as {
       tag_name?: string;
       name?: string;
@@ -95,14 +94,14 @@ export async function checkForUpdates({ force = false } = {}): Promise<UpdateSta
         version,
         title: release.name || `SpendTrak ${version}`,
         note: summarizeNotes(release.body),
-        pageUrl: release.html_url ?? RELEASES_PAGE,
+        pageUrl: CHANGELOG_URL,
         apk: apk ? { url: apk.browser_download_url, sizeMb: Math.round((apk.size / 1_048_576) * 10) / 10 } : null,
       },
     });
   } catch (error) {
     // A quiet launch check that fails keeps showing what it knew before. Network failures (offline,
     // timeouts, blocked connections) get a plain message instead of the platform's technical one.
-    const message = error instanceof UpdateCheckError ? error.message : t("Couldn't reach GitHub.");
+    const message = error instanceof UpdateCheckError ? error.message : t("Couldn't reach the update server.");
     setState(force ? { phase: 'error', message } : previous);
   } finally {
     clearTimeout(timeout);

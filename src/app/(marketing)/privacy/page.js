@@ -5,7 +5,6 @@ const SITE_URL = 'https://spendtrak.vercel.app';
 const UPDATED = '30 November 2026';
 // Keep in step with what the apps send (src/utils/analytics.js, mobile/src/lib/analytics.ts,
 // mobile/src/lib/crash-reports.ts).
-const ISSUES_URL = 'https://github.com/mathinraj/SmartSpend-2.0/issues';
 
 export const metadata = {
   title: 'Privacy policy',
@@ -100,7 +99,7 @@ export default function PrivacyPage() {
             <li><strong>Bank and card logos</strong>: when you search for a logo, the name you type is sent to Brandfetch, and logo images load from Brandfetch.</li>
             <li><strong>Web page views</strong>: the website counts page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
             <li><strong>Icons</strong>: the website loads its icons from Font Awesome.</li>
-            <li><strong>Updates</strong>: the Android app from Google Play updates through Google Play. The version downloaded from GitHub checks GitHub for new releases.</li>
+            <li><strong>Updates</strong>: the Android app from Google Play updates through Google Play. The APK downloaded from this website checks for new versions with GitHub, which hosts the download.</li>
             <li><strong>Reminders</strong> are scheduled on your device; no notification server is involved.</li>
           </ul>
           <p className="mkt-about-text">
@@ -126,7 +125,7 @@ export default function PrivacyPage() {
         <section className="mkt-about-section">
           <h2>Contact and changes</h2>
           <p className="mkt-about-text">
-            SpendTrak is made by Mathinraj. For questions or requests, use Send feedback in the app (Settings on Android, Feedback on the web), or <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">open an issue on GitHub</a>. If this policy changes, the date at the top changes too, and significant changes are mentioned in <Link href="/changelog">What&apos;s new</Link>.
+            SpendTrak is made by Mathinraj. For questions or requests, use Send feedback in the app (Settings on Android, Feedback on the web), or email <a href="mailto:mathinspm@yahoo.com">mathinspm@yahoo.com</a>. If this policy changes, the date at the top changes too, and significant changes are mentioned in <Link href="/changelog">What&apos;s new</Link>.
           </p>
         </section>
       </article>

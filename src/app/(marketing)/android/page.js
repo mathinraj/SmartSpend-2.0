@@ -2,7 +2,7 @@ import Link from 'next/link';
 import AndroidShowcase from '../../../components/AndroidShowcase';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import FAQAccordion from '../../../components/FAQAccordion';
-import { ANDROID_FEATURES, ANDROID_INSTALL_STEPS, ANDROID_PLAY_URL, ANDROID_RELEASES_URL } from '../../../utils/androidApp';
+import { ANDROID_APK_UNIVERSAL_URL, ANDROID_APK_URL, ANDROID_FEATURES, ANDROID_INSTALL_STEPS, ANDROID_PLAY_URL } from '../../../utils/androidApp';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
 
@@ -30,10 +30,10 @@ export const metadata = {
 const faqs = [
   {
     q: 'Is the Android app on the Play Store?',
-    a: 'Yes. Get SpendTrak on Google Play, which installs it normally and keeps it updated. Signed APKs are also published on GitHub with the same signing key, so the Play version and the APK can update each other and your data stays. The GitHub version checks GitHub for new releases itself.',
+    a: 'Yes. Get SpendTrak on Google Play, which installs it normally and keeps it updated. You can also download the signed APK from this page. It uses the same signing key, so the Play version and the APK can update each other and your data stays. The APK checks for new versions itself.',
   },
   {
-    q: 'I installed the APK from GitHub and Play Protect blocked it. What do I do?',
+    q: 'I downloaded the APK and Play Protect blocked it. What do I do?',
     a: (
       <>
         <p>
@@ -60,7 +60,7 @@ const faqs = [
         </li>
         <li>A newer version is installed: you can&apos;t install an older one over it. Check Settings → About.</li>
         <li>Wrong file for your phone: try the universal APK.</li>
-        <li>The download didn&apos;t finish: download it again, or compare it with SHA256SUMS.txt on the release page.</li>
+        <li>The download didn&apos;t finish: download it again.</li>
         <li>Low storage: free up about 200 MB.</li>
       </ul>
     ),
@@ -70,7 +70,7 @@ const faqs = [
     a: (
       <>
         <p>
-          This only happens with the APK from GitHub; the Google Play version doesn&apos;t need it. On Android 13 and later, apps installed
+          This only happens with the downloaded APK; the Google Play version doesn&apos;t need it. On Android 13 and later, apps installed
           outside an app store need one extra step before they can read SMS:
         </p>
         <ol>
@@ -107,7 +107,13 @@ const faqs = [
   },
   {
     q: 'Which file should I download?',
-    a: 'Most phones from 2017 onward need the arm64-v8a APK. Older or budget phones may need armeabi-v7a. If you are not sure, the universal APK works on every phone; it is just a bigger download.',
+    a: (
+      <p>
+        Google Play picks the right version for your phone. The APK download button gives the version for most phones from 2017
+        onward. If it won&apos;t install, get the <a href={ANDROID_APK_UNIVERSAL_URL}>universal APK</a>, which works on every phone; it
+        is just a bigger download.
+      </p>
+    ),
   },
   {
     q: 'Does the app need the internet?',
@@ -183,7 +189,7 @@ export default function AndroidPage() {
           <i className="fa-brands fa-google-play" /> Get it on Google Play
         </a>
         <div className="mkt-cross-links">
-          <a href={ANDROID_RELEASES_URL} className="mkt-cross-link" target="_blank" rel="noopener noreferrer">APK on GitHub</a>
+          <a href={ANDROID_APK_URL} className="mkt-cross-link">Download the APK</a>
           <Link href="/" className="mkt-cross-link">Use it on the web instead</Link>
           <Link href="/features" className="mkt-cross-link">See all features</Link>
         </div>

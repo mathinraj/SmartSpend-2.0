@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Breadcrumbs from '../../../components/Breadcrumbs';
-import { ANDROID_PLAY_URL } from '../../../utils/androidApp';
+import { ANDROID_APK_URL, ANDROID_PLAY_URL } from '../../../utils/androidApp';
 import './changelog.css';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
@@ -174,9 +174,7 @@ export default function ChangelogPage() {
         </a>
         <div className="mkt-cross-links">
           <Link href="/android" className="mkt-cross-link">About the Android app</Link>
-          <a href="https://github.com/mathinraj/SmartSpend-2.0/releases" className="mkt-cross-link" target="_blank" rel="noopener noreferrer">
-            All releases on GitHub
-          </a>
+          <a href={ANDROID_APK_URL} className="mkt-cross-link">Download the APK</a>
         </div>
       </section>
     </main>

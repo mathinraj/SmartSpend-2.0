@@ -2,10 +2,9 @@ import { Share } from 'react-native';
 
 import { t } from '@/i18n';
 import { track } from '@/lib/analytics';
-import { PLAY_STORE_URL } from '@/lib/distribution';
+import { PLAY_STORE_URL, WEB_APP_URL } from '@/lib/distribution';
 
-export const WEB_APP_HOST = 'spendtrak.vercel.app';
-export const WEB_APP_URL = `https://${WEB_APP_HOST}`;
+export { WEB_APP_HOST, WEB_APP_URL } from '@/lib/distribution';
 
 /** Opens the share sheet with a short pitch and the Android and web links (Google Play, from either build). */
 export async function shareApp(from: 'settings' | 'shortcut') {

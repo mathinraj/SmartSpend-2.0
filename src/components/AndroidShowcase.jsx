@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ANDROID_HIGHLIGHTS, ANDROID_PLAY_URL, ANDROID_RELEASES_URL, ANDROID_REQUIREMENTS, SHOT_QUALITY } from '../utils/androidApp';
+import { ANDROID_APK_URL, ANDROID_HIGHLIGHTS, ANDROID_PLAY_URL, ANDROID_REQUIREMENTS, SHOT_QUALITY } from '../utils/androidApp';
 import './SiteTheme.css';
 import './AndroidShowcase.css';
 
@@ -43,11 +43,7 @@ export default function AndroidShowcase({ showDetailsLink = false }) {
           )}
         </div>
         <p className="android-meta">
-          {ANDROID_REQUIREMENTS}. Also as an{' '}
-          <a href={ANDROID_RELEASES_URL} target="_blank" rel="noopener noreferrer">
-            APK on GitHub
-          </a>
-          .
+          {ANDROID_REQUIREMENTS}. Or <a href={ANDROID_APK_URL}>download the APK</a> directly.
         </p>
       </div>
     </div>

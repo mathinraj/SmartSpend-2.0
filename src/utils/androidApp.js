@@ -1,6 +1,10 @@
-/** The Android app is on Google Play. Signed APKs are also published as GitHub releases, with the same signing key. */
+/**
+ * The Android app is on Google Play. The signed APK (same signing key) downloads in one click through
+ * /download/android, which redirects to the latest release; the site never links to the repository.
+ */
 export const ANDROID_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mathinraj.spendtrak';
-export const ANDROID_RELEASES_URL = 'https://github.com/mathinraj/SmartSpend-2.0/releases/latest';
+export const ANDROID_APK_URL = '/download/android';
+export const ANDROID_APK_UNIVERSAL_URL = '/download/android?variant=universal';
 export const ANDROID_REQUIREMENTS = 'Free · Android 7.0 or newer';
 /** next/image quality for the app screenshots: indistinguishable from 75 at their size, ~30% smaller. Listed in next.config `qualities`. */
 export const SHOT_QUALITY = 60;
@@ -25,5 +29,5 @@ export const ANDROID_INSTALL_STEPS = [
   { title: 'Open Google Play', desc: 'Tap "Get it on Google Play" on this page, or search for SpendTrak in the Play Store on your phone.' },
   { title: 'Install it', desc: 'Tap Install. Updates then arrive through Google Play, like any other app.' },
   { title: 'Bring your data', desc: 'In the app, open Settings → Google Drive and sign in with the same Google account you use here.' },
-  { title: 'Prefer an APK?', desc: 'Signed APKs are also on GitHub. They use the same signing key as the Google Play version, so one can update the other and your data stays.' },
+  { title: 'Prefer an APK?', desc: 'Download it directly from this page. It uses the same signing key as the Google Play version, so one can update the other and your data stays.' },
 ];

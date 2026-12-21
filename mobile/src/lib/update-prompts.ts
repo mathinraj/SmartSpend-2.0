@@ -2,11 +2,12 @@ import { Linking } from 'react-native';
 
 import { t } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
-import { APP_VERSION, RELEASES_PAGE, checkForUpdates, type UpdateInfo } from '@/lib/updates';
+import { APK_DOWNLOAD_URL, CHANGELOG_URL } from '@/lib/distribution';
+import { APP_VERSION, checkForUpdates, type UpdateInfo } from '@/lib/updates';
 
 /** Opens the link in the browser, which downloads the APK; Android then offers to install it over this version. */
 export function downloadUpdate(update: UpdateInfo) {
-  void Linking.openURL(update.apk?.url ?? update.pageUrl);
+  void Linking.openURL(update.apk?.url ?? APK_DOWNLOAD_URL);
 }
 
 export function showUpdateDialog(update: UpdateInfo) {
@@ -23,7 +24,7 @@ export function showUpdateDialog(update: UpdateInfo) {
     [
       { text: t('Later'), style: 'cancel' },
       { text: update.apk ? t('Download ({size} MB)', { size: update.apk.sizeMb }) : t('Download'), onPress: () => downloadUpdate(update) },
-      { text: t("What's new"), onPress: () => void Linking.openURL(update.pageUrl) },
+      { text: t("What's new"), onPress: () => void Linking.openURL(CHANGELOG_URL) },
     ],
     { icon: 'systemUpdate' }
   );
@@ -38,7 +39,7 @@ export async function checkForUpdatesWithDialog() {
   } else if (result.phase === 'error') {
     showDialog(t("Couldn't check for updates"), `${result.message} ${t('Check your connection and try again.')}`, [
       { text: t('Close'), style: 'cancel' },
-      { text: t('View releases'), onPress: () => void Linking.openURL(RELEASES_PAGE) },
+      { text: t('Download'), onPress: () => void Linking.openURL(APK_DOWNLOAD_URL) },
     ]);
   }
 }
