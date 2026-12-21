@@ -54,12 +54,4 @@ export const PROJECTS: Project[] = [
     emoji: '🗂️',
     tint: '#3B82F6',
   },
-  {
-    name: 'AIArena',
-    description: 'Compare answers from multiple AI models side by side',
-    url: 'https://github.com/mathinraj/tri-llm',
-    icon: null,
-    emoji: '🤖',
-    tint: '#A855F7',
-  },
 ];
