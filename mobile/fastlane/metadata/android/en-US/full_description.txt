@@ -34,6 +34,6 @@ YOUR DATA, YOUR CHOICE
 
 IN YOUR LANGUAGE
 • English, हिन्दी (Hindi) and தமிழ் (Tamil).
-• Works on phones, foldables and tablets, in portrait and landscape.
+• Works on phones, foldables and tablets.
 
 SpendTrak is open source. Questions or ideas? Use "Send feedback" in Settings.

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ANDROID_RELEASES_URL } from '../utils/androidApp';
+import { ANDROID_PLAY_URL } from '../utils/androidApp';
 import './SiteTheme.css';
 import './MarketingFooter.css';
 
@@ -27,7 +27,7 @@ export default function MarketingFooter({ showCoindropButton }) {
           <div className="mkt-footer-col">
             <p className="mkt-footer-col-title">Use SpendTrak</p>
             <Link href="/">Open the web app</Link>
-            <a href={ANDROID_RELEASES_URL} target="_blank" rel="noopener noreferrer">Download for Android</a>
+            <a href={ANDROID_PLAY_URL} target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
           </div>
         </div>
       </div>

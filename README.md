@@ -2,6 +2,11 @@
 
 A personal finance tracker built with Next.js and React. Track expenses, income, and transfers across multiple accounts — all stored locally in your browser. Free, offline, and private.
 
+- **Web:** [spendtrak.vercel.app](https://spendtrak.vercel.app)
+- **Android:** [SpendTrak on Google Play](https://play.google.com/store/apps/details?id=com.mathinraj.spendtrak), or the APK from [GitHub releases](https://github.com/mathinraj/SmartSpend-2.0/releases/latest)
+
+<a href="https://play.google.com/store/apps/details?id=com.mathinraj.spendtrak"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="80"></a>
+
 ## Repository layout
 
 | Path | What |

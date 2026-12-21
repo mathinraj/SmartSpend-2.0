@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ANDROID_HIGHLIGHTS, ANDROID_RELEASES_URL, ANDROID_REQUIREMENTS, SHOT_QUALITY } from '../utils/androidApp';
+import { ANDROID_HIGHLIGHTS, ANDROID_PLAY_URL, ANDROID_RELEASES_URL, ANDROID_REQUIREMENTS, SHOT_QUALITY } from '../utils/androidApp';
 import './SiteTheme.css';
 import './AndroidShowcase.css';
 
@@ -33,16 +33,22 @@ export default function AndroidShowcase({ showDetailsLink = false }) {
           ))}
         </ul>
         <div className="android-actions">
-          <a className="st-btn st-btn--primary" href={ANDROID_RELEASES_URL} target="_blank" rel="noopener noreferrer">
-            <i className="fa-brands fa-android" aria-hidden="true" /> Download for Android
+          <a className="st-btn st-btn--primary" href={ANDROID_PLAY_URL} target="_blank" rel="noopener noreferrer">
+            <i className="fa-brands fa-google-play" aria-hidden="true" /> Get it on Google Play
           </a>
           {showDetailsLink && (
             <Link href="/android" className="android-details">
-              How to install
+              More about the app
             </Link>
           )}
         </div>
-        <p className="android-meta">{ANDROID_REQUIREMENTS}. APK on GitHub.</p>
+        <p className="android-meta">
+          {ANDROID_REQUIREMENTS}. Also as an{' '}
+          <a href={ANDROID_RELEASES_URL} target="_blank" rel="noopener noreferrer">
+            APK on GitHub
+          </a>
+          .
+        </p>
       </div>
     </div>
   );

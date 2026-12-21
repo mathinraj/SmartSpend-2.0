@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Breadcrumbs from '../../../components/Breadcrumbs';
-import { ANDROID_RELEASES_URL } from '../../../utils/androidApp';
+import { ANDROID_PLAY_URL } from '../../../utils/androidApp';
 import './changelog.css';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
@@ -168,9 +168,9 @@ export default function ChangelogPage() {
 
       <section className="mkt-cta-section">
         <h2 className="mkt-cta-title">Get the latest version</h2>
-        <p className="mkt-cta-desc">Updates install over your current version and keep your data.</p>
-        <a href={ANDROID_RELEASES_URL} className="mkt-cta-btn" target="_blank" rel="noopener noreferrer">
-          <i className="fa-brands fa-android" /> Download for Android
+        <p className="mkt-cta-desc">Google Play keeps SpendTrak up to date. Updates install over your current version and keep your data.</p>
+        <a href={ANDROID_PLAY_URL} className="mkt-cta-btn" target="_blank" rel="noopener noreferrer">
+          <i className="fa-brands fa-google-play" /> Get it on Google Play
         </a>
         <div className="mkt-cross-links">
           <Link href="/android" className="mkt-cross-link">About the Android app</Link>

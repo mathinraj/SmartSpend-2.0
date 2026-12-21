@@ -118,6 +118,11 @@
   color: var(--st-ink-faint);
 }
 
+.android-meta a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 @media (min-width: 768px) {
   .android-showcase {
     flex-direction: row;

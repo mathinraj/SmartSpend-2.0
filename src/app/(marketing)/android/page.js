@@ -2,7 +2,7 @@ import Link from 'next/link';
 import AndroidShowcase from '../../../components/AndroidShowcase';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import FAQAccordion from '../../../components/FAQAccordion';
-import { ANDROID_FEATURES, ANDROID_INSTALL_STEPS, ANDROID_RELEASES_URL } from '../../../utils/androidApp';
+import { ANDROID_FEATURES, ANDROID_INSTALL_STEPS, ANDROID_PLAY_URL, ANDROID_RELEASES_URL } from '../../../utils/androidApp';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
 
@@ -30,15 +30,15 @@ export const metadata = {
 const faqs = [
   {
     q: 'Is the Android app on the Play Store?',
-    a: 'Coming soon: it is in testing on Google Play now. Until then it is published as an APK on GitHub, signed with the same key for every version, so updates install over the previous one and keep your data. The app checks GitHub for new versions and tells you when one is ready.',
+    a: 'Yes. Get SpendTrak on Google Play, which installs it normally and keeps it updated. Signed APKs are also published on GitHub with the same signing key, so the Play version and the APK can update each other and your data stays. The GitHub version checks GitHub for new releases itself.',
   },
   {
-    q: 'Play Protect blocked the install. What do I do?',
+    q: 'I installed the APK from GitHub and Play Protect blocked it. What do I do?',
     a: (
       <>
         <p>
-          Because SpendTrak can read bank SMS, Play Protect may block APKs downloaded from the internet, especially in India. The SMS
-          feature only runs if you turn it on, and the code is open source. Pause Play Protect just for the install:
+          The easiest fix is to install from Google Play instead, where this doesn&apos;t happen. Play Protect may block APKs downloaded
+          from the internet that can read SMS, especially in India. If you want the APK, pause Play Protect just for the install:
         </p>
         <ol>
           <li>Open the Play Store, tap your profile picture (top right), then Play Protect.</li>
@@ -46,7 +46,7 @@ const faqs = [
           <li>Install the APK.</li>
           <li>Go back and turn Scan apps with Play Protect on again. SpendTrak keeps working.</li>
         </ol>
-        <p>If Play Protect warns about SpendTrak later, choose Keep app. Or wait for the Google Play version, which installs normally.</p>
+        <p>If Play Protect warns about SpendTrak later, choose Keep app.</p>
       </>
     ),
   },
@@ -69,7 +69,10 @@ const faqs = [
     q: 'Bank SMS import says "Restricted setting". How do I allow it?',
     a: (
       <>
-        <p>On Android 13 and later, apps installed outside an app store need one extra step before they can read SMS:</p>
+        <p>
+          This only happens with the APK from GitHub; the Google Play version doesn&apos;t need it. On Android 13 and later, apps installed
+          outside an app store need one extra step before they can read SMS:
+        </p>
         <ol>
           <li>In SpendTrak, tap Settings → Bank SMS import → Turn on SMS import, and tap OK on the Restricted setting message.</li>
           <li>Open your phone&apos;s Settings → Apps → SpendTrak (or long-press the app icon → App info).</li>
@@ -119,7 +122,8 @@ const jsonLd = {
   operatingSystem: 'Android 7.0+',
   applicationCategory: 'FinanceApplication',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  downloadUrl: ANDROID_RELEASES_URL,
+  downloadUrl: ANDROID_PLAY_URL,
+  installUrl: ANDROID_PLAY_URL,
   url: `${SITE_URL}/android`,
 };
 
@@ -175,10 +179,11 @@ export default function AndroidPage() {
       <section className="mkt-cta-section">
         <h2 className="mkt-cta-title">Get SpendTrak for Android</h2>
         <p className="mkt-cta-desc">Free, no ads, no sign-up. Your data stays on your phone.</p>
-        <a href={ANDROID_RELEASES_URL} className="mkt-cta-btn" target="_blank" rel="noopener noreferrer">
-          <i className="fa-brands fa-android" /> Download the latest version
+        <a href={ANDROID_PLAY_URL} className="mkt-cta-btn" target="_blank" rel="noopener noreferrer">
+          <i className="fa-brands fa-google-play" /> Get it on Google Play
         </a>
         <div className="mkt-cross-links">
+          <a href={ANDROID_RELEASES_URL} className="mkt-cross-link" target="_blank" rel="noopener noreferrer">APK on GitHub</a>
           <Link href="/" className="mkt-cross-link">Use it on the web instead</Link>
           <Link href="/features" className="mkt-cross-link">See all features</Link>
         </div>

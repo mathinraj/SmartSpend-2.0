@@ -145,9 +145,9 @@ export const POSTS = [
       {
         heading: 'Installing the app',
         paragraphs: [
-          'Because the app reads SMS and is installed outside the Play Store, Google Play Protect may warn you or block the install. The Android page explains how to install it safely, and on Android 15 you may need to allow "restricted settings" for SpendTrak before SMS access can be turned on.',
+          'SpendTrak is on Google Play, where it installs normally and SMS access is one tap. If you install the APK from GitHub instead, Google Play Protect may warn you or block the install, and on Android 13 and later you may need to allow "restricted settings" for SpendTrak before SMS access can be turned on. The Android page explains both.',
         ],
-        link: { label: 'Download SpendTrak for Android', href: '/android' },
+        link: { label: 'Get SpendTrak for Android', href: '/android' },
       },
       {
         heading: 'Getting the most from it',

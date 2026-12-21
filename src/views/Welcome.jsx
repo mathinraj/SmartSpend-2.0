@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useApp } from '../context/AppContext';
 import MarketingNav from '../components/MarketingNav';
 import MarketingFooter from '../components/MarketingFooter';
-import { ANDROID_RELEASES_URL, SHOT_QUALITY } from '../utils/androidApp';
+import { ANDROID_PLAY_URL, SHOT_QUALITY } from '../utils/androidApp';
 import { siteFont } from '../utils/siteFont';
 import '../components/SiteTheme.css';
 import './Welcome.css';
@@ -287,8 +287,8 @@ export default function Welcome() {
                 </div>
               </dl>
               <div className="lp-actions">
-                <a className="st-btn st-btn--light" href={ANDROID_RELEASES_URL} target="_blank" rel="noopener noreferrer">
-                  <i className="fa-brands fa-android" aria-hidden="true" /> Download for Android
+                <a className="st-btn st-btn--light" href={ANDROID_PLAY_URL} target="_blank" rel="noopener noreferrer">
+                  <i className="fa-brands fa-google-play" aria-hidden="true" /> Get it on Google Play
                 </a>
                 <span className="lp-sync-meta">Free. Android 7.0 or newer.</span>
               </div>
