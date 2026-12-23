@@ -1,0 +1,65 @@
+.sms-promo-overlay {
+  align-items: center;
+  padding: 16px;
+}
+
+.sms-promo {
+  border-radius: var(--radius);
+  padding: 24px;
+  overflow: visible;
+}
+
+.sms-promo-title-icon {
+  color: var(--primary);
+  margin-right: 6px;
+}
+
+.sms-promo-lead {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.sms-promo-points {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 0;
+}
+
+.sms-promo-points li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.sms-promo-points i {
+  color: var(--primary);
+  width: 18px;
+  margin-top: 3px;
+  text-align: center;
+}
+
+.sms-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.sms-promo-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sms-promo-more {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--primary);
+}

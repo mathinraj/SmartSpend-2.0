@@ -71,6 +71,9 @@ describe('category guesses', () => {
     assert.deepEqual(guessCategory(txn({ merchant: 'Swiggy Instamart' }), null), { categoryId: 'food', subcategoryId: 'food_groceries' });
     assert.deepEqual(guessCategory(txn({ merchant: 'Uber' }), null), { categoryId: 'transport', subcategoryId: 'transport_taxi' });
     assert.equal(guessCategory(txn({ merchant: 'Mr Karthik Selvam' }), null), null);
+    for (const merchant of ['BMTC', 'TNSTC Online', 'KSRTC', 'IRCTC UTS', 'Namma Metro BMRCL']) {
+      assert.deepEqual(guessCategory(txn({ merchant }), null), { categoryId: 'transport', subcategoryId: 'transport_public' }, merchant);
+    }
     assert.deepEqual(guessCategory(txn({ kind: 'income', direction: 'credit', isRefund: true }), null), { categoryId: 'income_refund', subcategoryId: null });
     assert.deepEqual(guessCategory(txn({ kind: 'income', direction: 'credit', merchant: null }), 'Salary for Nov credited'), { categoryId: 'income_salary', subcategoryId: null });
   });

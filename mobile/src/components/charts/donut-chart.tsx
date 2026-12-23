@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -16,16 +16,22 @@ export interface DonutChartProps {
   thickness?: number;
   /** Rendered in the hole, e.g. the total. */
   children?: ReactNode;
-  /** Highlights one segment by fading the others. */
+  /** Highlights one segment: the others fade and it grows. */
   selectedKey?: string | null;
+  /** Makes the ring tappable: a segment selects it, the same one again or the hole clears. */
+  onSelect?: (key: string | null) => void;
 }
 
 /** Gap between segments, in px along the ring. */
 const GAP = 3;
+/** How much thicker the selected segment is; kept free around the ring so it isn't clipped. */
+const POP = 8;
+/** Taps this far outside the ring still count, so thin rings are easy to hit. */
+const SLOP = 10;
 
-export function DonutChart({ segments, size = 200, thickness = 24, children, selectedKey }: DonutChartProps) {
+export function DonutChart({ segments, size = 200, thickness = 24, children, selectedKey, onSelect }: DonutChartProps) {
   const colors = useTheme();
-  const radius = (size - thickness) / 2;
+  const radius = (size - thickness - POP) / 2;
   const circumference = 2 * Math.PI * radius;
   const center = size / 2;
   const total = segments.reduce((sum, s) => sum + s.value, 0);
@@ -36,6 +42,7 @@ export function DonutChart({ segments, size = 200, thickness = 24, children, sel
     ? segments.map((s) => {
         const length = (s.value / total) * circumference;
         const dash = Math.max(length - gap, 0.5);
+        const selected = selectedKey === s.key;
         const arc = (
           <Circle
             key={s.key}
@@ -44,10 +51,10 @@ export function DonutChart({ segments, size = 200, thickness = 24, children, sel
             r={radius}
             fill="none"
             stroke={s.color}
-            strokeWidth={thickness}
+            strokeWidth={selected ? thickness + POP : thickness}
             strokeDasharray={`${dash} ${circumference - dash}`}
             strokeDashoffset={-offset}
-            opacity={selectedKey && selectedKey !== s.key ? 0.25 : 1}
+            opacity={selectedKey && !selected ? 0.25 : 1}
           />
         );
         offset += length;
@@ -55,16 +62,43 @@ export function DonutChart({ segments, size = 200, thickness = 24, children, sel
       })
     : null;
 
-  return (
-    <View style={{ width: size, height: size }}>
+  /** The segment under a tap, by its angle from the top going clockwise (the way the ring is drawn). */
+  function handlePress(event: GestureResponderEvent) {
+    if (!onSelect || total <= 0) return;
+    const dx = event.nativeEvent.locationX - center;
+    const dy = event.nativeEvent.locationY - center;
+    const distance = Math.hypot(dx, dy);
+    if (distance < radius - thickness / 2 - SLOP) {
+      onSelect(null);
+      return;
+    }
+    if (distance > radius + thickness / 2 + POP / 2 + SLOP) return;
+    const turn = ((Math.atan2(dy, dx) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
+    let reached = 0;
+    const hit = segments.find((s) => (reached += s.value / total) >= turn) ?? segments[segments.length - 1];
+    onSelect(hit.key === selectedKey ? null : hit.key);
+  }
+
+  const ring = (
+    <>
       <Svg width={size} height={size}>
         <G rotation={-90} origin={`${center}, ${center}`}>
           <Circle cx={center} cy={center} r={radius} fill="none" stroke={colors.cardMuted} strokeWidth={thickness} />
           {arcs}
         </G>
       </Svg>
-      <View style={[StyleSheet.absoluteFill, styles.hole]}>{children}</View>
-    </View>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.hole]}>
+        {children}
+      </View>
+    </>
+  );
+
+  return onSelect ? (
+    <Pressable onPress={handlePress} style={{ width: size, height: size }}>
+      {ring}
+    </Pressable>
+  ) : (
+    <View style={{ width: size, height: size }}>{ring}</View>
   );
 }
 

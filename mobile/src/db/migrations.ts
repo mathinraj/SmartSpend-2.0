@@ -257,6 +257,11 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
       ALTER TABLE sms_messages ADD COLUMN pick_subcategory_id TEXT;
     `);
   },
+
+  // Set by Undo on an automatic addition, so automatic adding leaves that message for the user.
+  async (db) => {
+    await db.execAsync('ALTER TABLE sms_messages ADD COLUMN no_auto_add INTEGER NOT NULL DEFAULT 0;');
+  },
 ];
 
 async function seedCategories(db: SQLiteDatabase, kind: 'expense' | 'income', seeds: CategorySeed[]) {

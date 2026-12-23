@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { DonutChart } from '@/components/charts/donut-chart';
@@ -6,7 +7,7 @@ import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CategoryTotal } from '@/db/transactions';
 import { useTheme } from '@/hooks/use-theme';
-import { translateBuiltIn } from '@/i18n';
+import { translateBuiltIn, useT } from '@/i18n';
 import { formatCurrency } from '@/lib/format';
 
 export interface CategoryBreakdownProps {
@@ -19,9 +20,16 @@ export interface CategoryBreakdownProps {
   onSelect?: (key: string | null) => void;
 }
 
-/** Donut of category shares with a ranked list and bars below. */
-export function CategoryBreakdown({ categories, currency, centerLabel, selectedKey, onSelect }: CategoryBreakdownProps) {
+/**
+ * Donut of category shares with a ranked list and bars below. Tapping a slice or a row picks that
+ * category; without `onSelect` the pick is kept here (it only highlights).
+ */
+export function CategoryBreakdown({ categories, currency, centerLabel, selectedKey: controlledKey, onSelect: controlledSelect }: CategoryBreakdownProps) {
   const colors = useTheme();
+  const t = useT();
+  const [ownKey, setOwnKey] = useState<string | null>(null);
+  const selectedKey = controlledSelect ? controlledKey : ownKey;
+  const onSelect = controlledSelect ?? setOwnKey;
   const total = categories.reduce((sum, c) => sum + c.total, 0);
   const largest = categories[0]?.total ?? 0;
   const selected = categories.find((c) => (c.categoryId ?? 'none') === selectedKey);
@@ -29,12 +37,22 @@ export function CategoryBreakdown({ categories, currency, centerLabel, selectedK
   return (
     <Card style={styles.card}>
       <View style={styles.donut}>
-        <DonutChart selectedKey={selectedKey} segments={categories.map((c) => ({ key: c.categoryId ?? 'none', value: c.total, color: c.color }))}>
+        <DonutChart
+          selectedKey={selectedKey}
+          onSelect={onSelect}
+          segments={categories.map((c) => ({ key: c.categoryId ?? 'none', value: c.total, color: c.color }))}>
           <Text variant="caption" tone="secondary" numberOfLines={1} style={styles.donutTotal}>
             {selected ? `${selected.icon} ${translateBuiltIn(selected.name)}` : centerLabel}
           </Text>
           <Text variant="heading" numeric numberOfLines={1} adjustsFontSizeToFit style={styles.donutTotal}>
             {formatCurrency(selected ? selected.total : total, currency)}
+          </Text>
+          <Text variant="caption" tone="secondary" numeric numberOfLines={1} style={styles.donutTotal}>
+            {selected && total > 0
+              ? t('{percent}% of {total}', { percent: ((selected.total / total) * 100).toFixed(1), total: formatCurrency(total, currency) })
+              : categories.length > 1
+                ? t('Tap a slice')
+                : ''}
           </Text>
         </DonutChart>
       </View>
@@ -46,8 +64,7 @@ export function CategoryBreakdown({ categories, currency, centerLabel, selectedK
             key={key}
             accessibilityRole="button"
             accessibilityState={{ selected: isSelected }}
-            disabled={!onSelect}
-            onPress={() => onSelect?.(isSelected ? null : key)}
+            onPress={() => onSelect(isSelected ? null : key)}
             style={[styles.row, isSelected && { backgroundColor: `${c.color}1F` }, selectedKey && !isSelected && styles.faded]}>
             <View style={styles.label}>
               <Text>{c.icon}</Text>

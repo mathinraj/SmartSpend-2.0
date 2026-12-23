@@ -341,6 +341,7 @@ async function autoAddPass(db: SQLiteDatabase): Promise<number> {
 }
 
 async function tryAutoAdd(db: SQLiteDatabase, m: SmsMessage, ctx: SuggestContext): Promise<boolean> {
+  if (m.noAutoAdd) return false;
   const suggestion = suggestWith(m, ctx);
   if (!suggestion.ready) return false;
   const choice = buildChoice(m, suggestion);

@@ -21,14 +21,25 @@ export interface BuiltInRule {
 }
 
 export const BUILT_IN_RULES: BuiltInRule[] = [
-  { id: 'groceries', names: ['Instamart', 'Blinkit', 'Zepto', 'BigBasket', 'DMart', 'JioMart', 'grocer', 'supermarket', 'kirana', 'Reliance Fresh', 'More Retail'], categoryId: 'food', subcategoryId: 'food_groceries' },
+  { id: 'groceries', names: ['Instamart', 'Blinkit', 'Zepto', 'BigBasket', 'DMart', 'JioMart', 'grocer', 'grocery', 'supermarket', 'kirana', 'Reliance Fresh', 'Reliance Smart', 'More Retail', 'Ratnadeep', 'Nilgiris', 'Spencer', 'Star Bazaar', 'Nature Basket', 'Country Delight', 'Milkbasket', 'Licious', 'FreshToHome', 'Nandini', 'Aavin', 'Amul', 'general store', 'provision', 'provisions', 'departmental store', 'Pazhamudir', 'fruits', 'vegetables', 'poultry', 'chicken', 'mutton', 'meat', 'fish'], categoryId: 'food', subcategoryId: 'food_groceries' },
   { id: 'food_delivery', names: ['Swiggy', 'Zomato', 'EatSure', 'Faasos', 'Box8'], categoryId: 'food', subcategoryId: 'food_delivery' },
-  { id: 'cafe', names: ['Starbucks', 'Chaayos', 'cafe', 'coffee', 'CCD', 'Third Wave'], categoryId: 'food', subcategoryId: 'food_cafe' },
-  { id: 'restaurant', names: ['restaurant', 'dhaba', 'KFC', 'McDonald', 'Burger King', 'pizza', 'Domino', 'biryani', 'bakery', 'sweets'], categoryId: 'food', subcategoryId: 'food_restaurant' },
+  { id: 'cafe', names: ['Starbucks', 'Chaayos', 'cafe', 'coffee', 'CCD', 'Third Wave', 'Blue Tokai', 'Chai Point', 'Tea Villa', 'tea stall', 'Costa'], categoryId: 'food', subcategoryId: 'food_cafe' },
+  { id: 'restaurant', names: ['restaurant', 'restaurants', 'bhavan', 'mess', 'dhaba', 'canteen', 'KFC', 'McDonald', 'McDonalds', 'Burger King', 'Subway', 'pizza', 'Domino', 'Dominos', 'Pizza Hut', 'biryani', 'bakery', 'bakers', 'sweets', 'Haldiram', 'A2B', 'Adyar Ananda Bhavan', 'Saravana Bhavan', 'Barbeque Nation', 'Wow Momo', 'Baskin', 'ice cream', 'juice', 'tiffin', 'tiffins', 'biriyani', 'briyani', 'HungerBox', 'food court', 'meals'], categoryId: 'food', subcategoryId: 'food_restaurant' },
   { id: 'rides', names: ['Uber', 'Ola', 'Rapido', 'Namma Yatri', 'BluSmart', 'Meru'], categoryId: 'transport', subcategoryId: 'transport_taxi' },
-  { id: 'fuel', names: ['petrol', 'fuel', 'HPCL', 'BPCL', 'IOCL', 'Indian Oil', 'Bharat Petroleum', 'Hindustan Petroleum', 'filling station', 'Shell'], categoryId: 'transport', subcategoryId: 'transport_fuel' },
-  { id: 'parking', names: ['FASTag', 'parking'], categoryId: 'transport', subcategoryId: 'transport_parking' },
-  { id: 'public_transport', names: ['IRCTC', 'redBus', 'metro', 'railway', 'AbhiBus', 'KSRTC', 'TNSTC'], categoryId: 'transport', subcategoryId: 'transport_public' },
+  { id: 'fuel', names: ['petrol', 'fuel', 'fuels', 'HPCL', 'BPCL', 'IOCL', 'Indian Oil', 'Bharat Petroleum', 'Hindustan Petroleum', 'Nayara', 'Jio-bp', 'filling station', 'service station', 'petroleum', 'Shell'], categoryId: 'transport', subcategoryId: 'transport_fuel' },
+  { id: 'parking', names: ['FASTag', 'parking', 'toll', 'NETC', 'NHAI'], categoryId: 'transport', subcategoryId: 'transport_parking' },
+  {
+    id: 'public_transport',
+    names: [
+      'IRCTC', 'redBus', 'metro', 'railway', 'railways', 'AbhiBus', 'UTS', 'State Transport', 'Transport Corporation', 'travels',
+      // City and state bus corporations.
+      'BMTC', 'MTC', 'DTC', 'KSRTC', 'TNSTC', 'SETC', 'APSRTC', 'TSRTC', 'TGSRTC', 'MSRTC', 'GSRTC', 'RSRTC', 'UPSRTC', 'HRTC', 'OSRTC', 'PRTC', 'PEPSU', 'KTCL', 'NWKRTC', 'KKRTC', 'WBTC', 'Chalo',
+      // Metro and suburban rail.
+      'BMRCL', 'Namma Metro', 'DMRC', 'CMRL', 'HMRL', 'KMRL', 'MMRDA', 'MMRC', 'NMRC', 'GMRC', 'LMRC', 'PMRDA', 'Maha Metro', 'Rapid Metro', 'Namo Bharat', 'NCRTC',
+    ],
+    categoryId: 'transport',
+    subcategoryId: 'transport_public',
+  },
   { id: 'flights', names: ['IndiGo', 'Air India', 'Vistara', 'Akasa', 'SpiceJet', 'MakeMyTrip', 'Goibibo', 'Cleartrip', 'EaseMyTrip', 'ixigo'], categoryId: 'travel', subcategoryId: 'travel_flights' },
   { id: 'hotels', names: ['OYO', 'Airbnb', 'Booking.com', 'Treebo', 'FabHotel'], categoryId: 'travel', subcategoryId: 'travel_hotel' },
   { id: 'clothes', names: ['Myntra', 'AJIO', 'Zara', 'H&M', 'Max Fashion', 'Pantaloons', 'Westside', 'Trends'], categoryId: 'shopping', subcategoryId: 'shopping_clothes' },
@@ -42,10 +53,10 @@ export const BUILT_IN_RULES: BuiltInRule[] = [
   { id: 'rent', names: ['rent', 'NoBroker', 'Housing.com'], categoryId: 'bills', subcategoryId: 'bills_rent' },
   { id: 'insurance', names: ['insurance', 'LIC', 'Policybazaar', 'ERGO', 'Star Health', 'Acko', 'Digit'], categoryId: 'bills', subcategoryId: 'bills_insurance' },
   { id: 'pharmacy', names: ['pharmacy', 'PharmEasy', 'Netmeds', '1mg', 'MedPlus', 'Apollo Pharmacy', 'chemist', 'medical'], categoryId: 'health', subcategoryId: 'health_pharmacy' },
-  { id: 'medical', names: ['hospital', 'clinic', 'diagnostic', 'lab', 'dental', 'Apollo'], categoryId: 'health', subcategoryId: 'health_medical' },
+  { id: 'medical', names: ['hospital', 'clinic', 'diagnostic', 'lab', 'labs', 'labtech', 'laboratory', 'scans', 'dental', 'Apollo'], categoryId: 'health', subcategoryId: 'health_medical' },
   { id: 'gym', names: ['gym', 'cult', 'Cult.fit', 'cultfit', 'fitness'], categoryId: 'health', subcategoryId: 'health_gym' },
   { id: 'subscriptions', names: ['Netflix', 'Spotify', 'Hotstar', 'Prime Video', 'YouTube', 'Google', 'Apple.com', 'ZEE5', 'SonyLIV', 'JioCinema'], categoryId: 'entertainment', subcategoryId: 'ent_subscriptions' },
-  { id: 'movies', names: ['BookMyShow', 'PVR', 'INOX', 'Cinepolis', 'District'], categoryId: 'entertainment', subcategoryId: 'ent_movies' },
+  { id: 'movies', names: ['BookMyShow', 'PVR', 'INOX', 'Cinepolis', 'District', 'theater', 'theatre', 'cinema', 'cinemas'], categoryId: 'entertainment', subcategoryId: 'ent_movies' },
   { id: 'games', names: ['Steam', 'PlayStation', 'Xbox', 'Play Store'], categoryId: 'entertainment', subcategoryId: 'ent_games' },
   { id: 'education', names: ['Udemy', 'Coursera', 'Unacademy', "BYJU'S", 'Byju', 'school', 'college', 'tuition'], categoryId: 'education', subcategoryId: null },
   { id: 'fees', names: ['annual fee', 'late fee', 'charges', 'penalty', 'GST on', 'finance charge', 'interest charged'], categoryId: 'other', subcategoryId: 'other_fees' },

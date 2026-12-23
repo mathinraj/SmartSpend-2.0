@@ -3,11 +3,12 @@ import { test } from 'node:test';
 
 import { createAccount } from '@/db/accounts';
 import { ensureUncategorized, UNCATEGORIZED_IDS } from '@/db/categories';
-import { addSmsTransaction, listSmsReview, setMerchantCategory, setSmsPicks } from '@/db/sms';
+import { updateSettings } from '@/db/settings';
+import { addSmsTransaction, listSmsReview, setMerchantCategory, setSmsPicks, undoSmsAdd } from '@/db/sms';
 import { migratedTestDb } from '@/db/test-db';
 import { listTransactions } from '@/db/transactions';
 import { merchantKey } from '@/lib/sms/categorize';
-import { buildChoice, ingestMessages, suggestFor } from '@/lib/sms/ingest';
+import { autoAddReady, buildChoice, ingestMessages, suggestFor } from '@/lib/sms/ingest';
 import { addSelected, bulkCategoryKind, loadSmsReview } from '@/lib/sms/review';
 
 const options = { ignoredSenders: [], autoAdd: false };
@@ -99,6 +100,24 @@ test('a bank SMS can be added as a split expense straight from the review list',
   assert.equal(txn.splitAmount, 300);
   const entries = await db.getAllAsync<{ person: string; amount: number }>('SELECT person, amount FROM split_entries WHERE transaction_id = ? ORDER BY person', id);
   assert.deepEqual(entries.map((e) => [e.person, e.amount]), [['Asha', 150], ['Ravi', 150]]);
+});
+
+test('an automatic addition that was undone is not added again automatically', async () => {
+  const db = await migratedTestDb();
+  await updateSettings(db, { smsAutoAdd: true });
+  const bank = await createAccount(db, {
+    name: 'Axis Savings', type: 'bank', subType: null, balance: 1000, icon: null, color: null, creditLimit: null, billingDay: null, dueDay: null, customTypeId: null, logoUrl: null,
+  });
+  await ingestMessages(db, [{ id: 1, address: 'JD-AXISBK-S', body: SWIGGY, date: at(14, 8) }], options);
+  const [message] = await listSmsReview(db);
+  await setSmsPicks(db, [message.id], { accountId: bank, categoryId: 'food' });
+  assert.equal(await autoAddReady(db), 1);
+
+  await undoSmsAdd(db, message.id);
+  assert.equal(await autoAddReady(db), 0);
+  const [after] = await listSmsReview(db);
+  assert.equal(after.status, 'pending');
+  assert.equal((await listTransactions(db, {})).length, 0);
 });
 
 test('adding the same message twice, or again after SMS data was cleared, records it once', async () => {

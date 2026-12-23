@@ -1,11 +1,11 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SmsMessage } from '@/components/sms/sms-message';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Chip, ChipGroup, ChipRow } from '@/components/ui/chip';
+import { Chip, ChipGroup } from '@/components/ui/chip';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -27,8 +27,8 @@ import { tKey, translateBuiltIn, useT } from '@/i18n';
 import { accountEmoji } from '@/lib/accounts';
 import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
-import { formatCurrency, formatShortDate, formatTime } from '@/lib/format';
-import { fetchRate } from '@/lib/fx';
+import { formatCurrency, formatShortDate, formatTime, toDateKey } from '@/lib/format';
+import { fetchRate, type FxRate } from '@/lib/fx';
 import { showSmsAddFailed } from '@/lib/sms/add-failed';
 import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
 import { foreignAmount } from '@/lib/sms/parser';
@@ -115,24 +115,27 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   // Couldn't read: show the text and let the user enter it by hand.
   if (!txn) {
     const foreign = message.reason === 'foreign-currency' && message.body ? foreignAmount(message.body) : null;
+    // The rate on the day the message arrived, so a spend reviewed days later isn't converted at a newer rate.
+    const spentOn = dateKey(message.receivedAt);
+    const spentToday = spentOn === toDateKey(new Date());
     const convert = () =>
       run(async () => {
-        let rate: number;
+        let fx: FxRate;
         try {
-          rate = await fetchRate(foreign!.currency, currency);
+          fx = await fetchRate(foreign!.currency, currency, spentOn, toDateKey(new Date()));
         } catch {
-          showDialog(t("Couldn't get today's rate"), t('Check your internet connection, or enter the amount yourself.'));
+          showDialog(t("Couldn't get the exchange rate"), t('Check your internet connection, or enter the amount yourself.'));
           return;
         }
-        const converted = Math.round(foreign!.amount * rate * 100) / 100;
-        track('sms_review_action', { action: 'foreign_converted' });
+        const converted = Math.round(foreign!.amount * fx.rate * 100) / 100;
+        track('sms_review_action', { action: fx.onDate ? 'foreign_converted' : 'foreign_converted_today' });
         await dismissSms(db, message.id);
         router.push({
           pathname: '/transaction/new',
           params: {
             amount: String(converted),
-            note: `${foreign!.currency} ${foreign!.amount} @ ${rate.toFixed(2)}`,
-            date: dateKey(message.receivedAt),
+            note: `${foreign!.currency} ${foreign!.amount} @ ${fx.rate.toFixed(2)} (${formatShortDate(fx.date)})`,
+            date: spentOn,
           },
         });
       });
@@ -151,7 +154,11 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
         </Text>
         {foreign ? (
           <Button
-            label={t("Use today's rate for {amount}", { amount: `${foreign.currency} ${foreign.amount}` })}
+            label={
+              spentToday
+                ? t("Use today's rate for {amount}", { amount: `${foreign.currency} ${foreign.amount}` })
+                : t('Use the {date} rate for {amount}', { amount: `${foreign.currency} ${foreign.amount}`, date: formatShortDate(spentOn) })
+            }
             icon="currency"
             size="small"
             disabled={busy}
@@ -334,7 +341,11 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
           ) : null}
           {/* One sideways-scrolling line, only once a category was picked here, so cards don't grow. */}
           {kind === 'expense' && category && category.subcategories.length > 0 && (editing || categoryId) ? (
-            <ChipRow>
+            <View style={[styles.subStrip, { backgroundColor: `${category.color}14`, borderLeftColor: category.color }]}>
+              <Text variant="caption" tone="secondary" style={styles.subLabel}>
+                {`↳ ${category.icon} ${t('Subcategory')}`}
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subChips}>
               {category.subcategories.map((s) => (
                 <Chip
                   key={s.id}
@@ -355,7 +366,8 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
                 label={t('Edit subcategories')}
                 onPress={() => router.push(`/categories/${category.id}`)}
               />
-            </ChipRow>
+              </ScrollView>
+            </View>
           ) : null}
         </>
       ) : null}
@@ -565,6 +577,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
     minHeight: 32,
+  },
+  subStrip: {
+    marginLeft: Spacing.md,
+    paddingLeft: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    gap: Spacing.xs,
+    borderLeftWidth: 3,
+    borderRadius: Radius.sm,
+    overflow: 'hidden',
+  },
+  subLabel: {
+    fontWeight: '700',
+  },
+  subChips: {
+    gap: Spacing.xs,
+    paddingRight: Spacing.sm,
   },
   banner: {
     flexDirection: 'row',

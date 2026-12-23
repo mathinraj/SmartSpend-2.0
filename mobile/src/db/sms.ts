@@ -35,6 +35,8 @@ export interface SmsMessage {
   updatedAt: string;
   /** What the user picked for it so far (kept until it's added). */
   picks: SmsPicks;
+  /** Undone after an automatic addition: only the user adds it now. */
+  noAutoAdd: boolean;
 }
 
 /** Account and category choices made on a waiting message, by hand or for several at once. */
@@ -67,6 +69,7 @@ interface SmsRow {
   pick_other_account_id: string | null;
   pick_category_id: string | null;
   pick_subcategory_id: string | null;
+  no_auto_add: number;
 }
 
 function toMessage(r: SmsRow): SmsMessage {
@@ -94,12 +97,13 @@ function toMessage(r: SmsRow): SmsMessage {
       categoryId: r.pick_category_id,
       subcategoryId: r.pick_subcategory_id,
     },
+    noAutoAdd: r.no_auto_add === 1,
   };
 }
 
 const now = () => new Date().toISOString();
 
-export type NewSmsMessage = Omit<SmsMessage, 'id' | 'transactionId' | 'updatedAt' | 'picks'>;
+export type NewSmsMessage = Omit<SmsMessage, 'id' | 'transactionId' | 'updatedAt' | 'picks' | 'noAutoAdd'>;
 
 const PICK_COLUMNS: Record<keyof SmsPicks, string> = {
   accountId: 'pick_account_id',
@@ -371,7 +375,7 @@ export async function markSmsAdded(db: SQLiteDatabase, id: string, transactionId
 export async function undoSmsAdd(db: SQLiteDatabase, id: string) {
   const message = await getSmsMessage(db, id);
   if (message?.transactionId) await deleteTransaction(db, message.transactionId);
-  await db.runAsync("UPDATE sms_messages SET status = 'pending', transaction_id = NULL, updated_at = ? WHERE id = ?", now(), id);
+  await db.runAsync("UPDATE sms_messages SET status = 'pending', transaction_id = NULL, no_auto_add = 1, updated_at = ? WHERE id = ?", now(), id);
 }
 
 export interface HintRow {

@@ -81,6 +81,35 @@
   white-space: nowrap;
 }
 
+.sidebar-link-button {
+  width: 100%;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.sidebar-tag {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(61, 220, 132, 0.14);
+  color: #1f9d55;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.sidebar-android-link {
+  margin-bottom: 8px;
+  color: #1f9d55;
+  font-weight: 600;
+}
+
+.sidebar-android-icon {
+  margin-left: 8px;
+  color: #3ddc84;
+  font-size: 0.9rem;
+}
+
 .sidebar-remove-sample {
   display: flex;
   align-items: center;

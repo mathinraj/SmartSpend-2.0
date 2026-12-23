@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useApp } from '../context/AppContext';
+import { usesAndroidApp } from '../utils/driveSync';
 import { hasSampleData } from '../utils/sampleData';
+import SmsImportPromo from './SmsImportPromo';
 import './Sidebar.css';
 
 const FEEDBACK_LABELS = [
@@ -30,6 +32,10 @@ export default function Sidebar() {
   const router = useRouter();
   const sampleLoaded = hasSampleData(state.accounts);
   const [showCoindrop, setShowCoindrop] = useState(false);
+  const [showSmsPromo, setShowSmsPromo] = useState(false);
+  // Read after mount: it comes from localStorage, which the server render can't see.
+  const [hasAndroid, setHasAndroid] = useState(false);
+  useEffect(() => setHasAndroid(usesAndroidApp()), [state.settings]);
 
   const feedbackLabel = useMemo(() => {
     const idx = Math.floor(Date.now() / 86400000) % FEEDBACK_LABELS.length;
@@ -93,7 +99,19 @@ export default function Sidebar() {
             {item.path === '/planned' && dueCount > 0 && <span className="sidebar-badge">{dueCount}</span>}
           </a>
         ))}
+        <button type="button" className="sidebar-link sidebar-link-button" onClick={() => setShowSmsPromo(true)}>
+          <i className="fa-solid fa-comment-sms sidebar-link-icon" />
+          <span className="sidebar-link-label">SMS import</span>
+          <span className="sidebar-tag">Android</span>
+        </button>
       </nav>
+
+      {!hasAndroid && (
+        <Link href="/android" className="sidebar-link sidebar-android-link">
+          <i className="fa-brands fa-android sidebar-link-icon" />
+          <span className="sidebar-link-label">Get the Android app</span>
+        </Link>
+      )}
 
       {sampleLoaded && (
         <button className="sidebar-remove-sample" onClick={handleRemoveSample}>
@@ -121,13 +139,22 @@ export default function Sidebar() {
       </a>
 
       <div className="sidebar-footer">
-        <p className="sidebar-footer-text">SpendTrak v2.1.0</p>
+        <p className="sidebar-footer-text">
+          SpendTrak v2.1.0
+          {hasAndroid && (
+            <Link href="/android" className="sidebar-android-icon" title="You also use SpendTrak for Android" aria-label="SpendTrak for Android">
+              <i className="fa-brands fa-android" />
+            </Link>
+          )}
+        </p>
         <p className="sidebar-footer-sub">Data stored locally</p>
         <p className="sidebar-footer-sub sidebar-footer-credit">Free, private, ad-free 💚</p>
         <button className="sidebar-coffee-btn" onClick={() => setShowCoindrop(true)}>
           <img src={`https://cdn.brandfetch.io/buymeacoffee.com/w/64/h/64/theme/light/fallback/lettermark/type/icon?c=${process.env.NEXT_PUBLIC_BRANDFETCH_CLIENT_ID || ''}`} alt="" className="bmc-logo-sm" /> Buy me a coffee
         </button>
       </div>
+
+      {showSmsPromo && <SmsImportPromo hasAndroid={hasAndroid} onClose={() => setShowSmsPromo(false)} />}
 
       {showCoindrop && (
         <div className="coindrop-overlay" onClick={() => setShowCoindrop(false)}>
