@@ -22,7 +22,8 @@ export interface CategoryBreakdownProps {
 
 /**
  * Donut of category shares with a ranked list and bars below. Tapping a slice or a row picks that
- * category; without `onSelect` the pick is kept here (it only highlights).
+ * category, and tapping elsewhere in the card clears it; without `onSelect` the pick is kept here (it only
+ * highlights).
  */
 export function CategoryBreakdown({ categories, currency, centerLabel, selectedKey: controlledKey, onSelect: controlledSelect }: CategoryBreakdownProps) {
   const colors = useTheme();
@@ -35,7 +36,9 @@ export function CategoryBreakdown({ categories, currency, centerLabel, selectedK
   const selected = categories.find((c) => (c.categoryId ?? 'none') === selectedKey);
 
   return (
-    <Card style={styles.card}>
+    <Card>
+      {/* A tap anywhere in the card off the ring and rows clears the pick. */}
+      <Pressable accessible={false} disabled={!selectedKey} onPress={() => onSelect(null)} style={styles.card}>
       <View style={styles.donut}>
         <DonutChart
           selectedKey={selectedKey}
@@ -47,13 +50,11 @@ export function CategoryBreakdown({ categories, currency, centerLabel, selectedK
           <Text variant="heading" numeric numberOfLines={1} adjustsFontSizeToFit style={styles.donutTotal}>
             {formatCurrency(selected ? selected.total : total, currency)}
           </Text>
-          <Text variant="caption" tone="secondary" numeric numberOfLines={1} style={styles.donutTotal}>
-            {selected && total > 0
-              ? t('{percent}% of {total}', { percent: ((selected.total / total) * 100).toFixed(1), total: formatCurrency(total, currency) })
-              : categories.length > 1
-                ? t('Tap a slice')
-                : ''}
-          </Text>
+          {selected && total > 0 ? (
+            <Text variant="caption" tone="secondary" numeric numberOfLines={1} style={styles.donutTotal}>
+              {t('{percent}% of {total}', { percent: ((selected.total / total) * 100).toFixed(1), total: formatCurrency(total, currency) })}
+            </Text>
+          ) : null}
         </DonutChart>
       </View>
       {categories.map((c) => {
@@ -86,6 +87,7 @@ export function CategoryBreakdown({ categories, currency, centerLabel, selectedK
             </Pressable>
         );
       })}
+      </Pressable>
     </Card>
   );
 }

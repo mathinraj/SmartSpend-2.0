@@ -13,7 +13,10 @@ export default function TabsLayout() {
   const t = useT();
   const settings = useSettings();
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
-  const smsTab = smsImportAvailable && (settings?.smsImportEnabled ?? false);
+  // Fixed tabs wherever SMS import exists (Android): Bank SMS stays put, on or off, and Accounts is the
+  // wallet button on Home. The Bank SMS tab offers to set import up while it's off.
+  const smsTab = smsImportAvailable;
+  const smsOn = smsTab && (settings?.smsImportEnabled ?? false);
   useAppShortcuts();
 
   return (
@@ -31,13 +34,13 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="bank" hidden={!smsTab}>
         <NativeTabs.Trigger.Label>{t('Bank SMS')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'message', selected: 'message.fill' }} md="sms" />
-        {smsPending ? <NativeTabs.Trigger.Badge>{smsPending > 99 ? '99+' : String(smsPending)}</NativeTabs.Trigger.Badge> : null}
+        {smsOn && smsPending ? <NativeTabs.Trigger.Badge>{smsPending > 99 ? '99+' : String(smsPending)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Label>{t('History')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" md="history" />
       </NativeTabs.Trigger>
-      {/* With SMS import on, Accounts moves to the wallet button on Home to make room. */}
+      {/* Only where there's no Bank SMS tab; otherwise Accounts is the wallet button on Home. */}
       <NativeTabs.Trigger name="accounts" hidden={smsTab}>
         <NativeTabs.Trigger.Label>{t('Accounts')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

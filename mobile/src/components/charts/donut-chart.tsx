@@ -18,7 +18,7 @@ export interface DonutChartProps {
   children?: ReactNode;
   /** Highlights one segment: the others fade and it grows. */
   selectedKey?: string | null;
-  /** Makes the ring tappable: a segment selects it, the same one again or the hole clears. */
+  /** Makes the ring tappable: a segment selects it; the same one again, or anywhere off the ring, clears. */
   onSelect?: (key: string | null) => void;
 }
 
@@ -68,11 +68,10 @@ export function DonutChart({ segments, size = 200, thickness = 24, children, sel
     const dx = event.nativeEvent.locationX - center;
     const dy = event.nativeEvent.locationY - center;
     const distance = Math.hypot(dx, dy);
-    if (distance < radius - thickness / 2 - SLOP) {
+    if (distance < radius - thickness / 2 - SLOP || distance > radius + thickness / 2 + POP / 2 + SLOP) {
       onSelect(null);
       return;
     }
-    if (distance > radius + thickness / 2 + POP / 2 + SLOP) return;
     const turn = ((Math.atan2(dy, dx) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
     let reached = 0;
     const hit = segments.find((s) => (reached += s.value / total) >= turn) ?? segments[segments.length - 1];

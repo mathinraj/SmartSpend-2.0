@@ -124,8 +124,8 @@ export default function HomeScreen() {
   const isEmpty = accounts?.length === 0 && recent?.length === 0;
   // New users (set up on 2.4 or later) get the checklist until they close it or finish every step.
   const showGuide = Boolean(settings?.onboardedAt) && !settings?.guideDismissed;
-  // SMS import on: the Bank SMS tab replaces Accounts, which moves to a header button.
-  const smsTab = smsImportAvailable && (settings?.smsImportEnabled ?? false);
+  // Android always has the Bank SMS tab, so Accounts is a header button (see the tabs layout).
+  const smsTab = smsImportAvailable;
   const addTransaction = () => router.push(accounts?.length === 0 ? '/account/new' : '/transaction/new');
 
   // Each section below the top card, shown in the order chosen in "Customize home".
