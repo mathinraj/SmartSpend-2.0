@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import ApkDownloadMenu from '../../../components/ApkDownloadMenu';
 import Breadcrumbs from '../../../components/Breadcrumbs';
-import { ANDROID_APK_URL, ANDROID_PLAY_URL } from '../../../utils/androidApp';
+import { ANDROID_PLAY_URL } from '../../../utils/androidApp';
 import './changelog.css';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
@@ -174,7 +175,7 @@ export default function ChangelogPage() {
         </a>
         <div className="mkt-cross-links">
           <Link href="/android" className="mkt-cross-link">About the Android app</Link>
-          <a href={ANDROID_APK_URL} className="mkt-cross-link">Download the APK</a>
+          <ApkDownloadMenu summaryClassName="mkt-cross-link" align="center" />
         </div>
       </section>
     </main>

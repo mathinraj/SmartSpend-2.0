@@ -1,0 +1,79 @@
+.apk-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.apk-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.apk-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.apk-menu-chevron {
+  font-size: 0.7em;
+  transition: transform 150ms ease;
+}
+
+.apk-menu[open] .apk-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.apk-menu-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 20;
+  min-width: 250px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  background: var(--st-surface, #fff);
+  border: 1px solid var(--st-line, rgba(0, 0, 0, 0.1));
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+.apk-menu--start .apk-menu-list {
+  left: 0;
+}
+
+.apk-menu--center .apk-menu-list {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.apk-menu-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--st-ink, inherit);
+}
+
+.apk-menu-item:hover,
+.apk-menu-item:focus-visible {
+  background: var(--st-accent-soft, rgba(108, 92, 231, 0.1));
+}
+
+.apk-menu-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--st-accent, inherit);
+}
+
+.apk-menu-hint {
+  font-size: 0.8rem;
+  color: var(--st-ink-faint, #777);
+}

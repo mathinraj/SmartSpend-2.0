@@ -17,7 +17,7 @@ import { Radius, Spacing, contentWidth } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
 import { listCategories } from '@/db/categories';
 import { updateSettings } from '@/db/settings';
-import { dismissSms, setSmsPicks, type SmsPicks } from '@/db/sms';
+import { dismissSms, setSmsPicks, undoSmsAdd, type SmsPicks } from '@/db/sms';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,10 +26,14 @@ import { accountEmoji } from '@/lib/accounts';
 import { track } from '@/lib/analytics';
 import { bucket } from '@/lib/analytics-core';
 import { showDialog } from '@/lib/dialog';
+import { formatCurrency, formatShortDate } from '@/lib/format';
 import { router } from '@/lib/router';
 import { autoAddReady } from '@/lib/sms/ingest';
-import { addAllReady, addSelected, bulkCategoryKind, loadSmsReview, type SmsReviewItem } from '@/lib/sms/review';
+import { showSmsAddFailed } from '@/lib/sms/add-failed';
+import { merchantKey } from '@/lib/sms/categorize';
+import { addAllReady, addSelected, bulkCategoryKind, loadSmsReview, SmsAddError, type SmsReviewItem } from '@/lib/sms/review';
 import { scanSmsInbox } from '@/lib/sms/scan';
+import type { Account, Category } from '@/types/models';
 
 /**
  * Bank messages waiting to become transactions: the "Bank SMS" tab, and the `/sms` screen opened from
@@ -115,7 +119,9 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
   const focused = focus ? pending.filter((i) => focus.has(i.message.id)) : [];
   // Once every focused message is handled, the full list comes back.
   const focusing = focused.length > 0;
-  const shown = focusing ? focused : items;
+  // Automatic additions sit folded in one row above the list instead of a full card each.
+  const autoAdded = items.filter((i) => i.message.status === 'auto_added');
+  const shown = focusing ? focused : pending;
 
   function stopSelecting() {
     setSelecting(false);
@@ -182,7 +188,8 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
     try {
       await task();
     } catch (error) {
-      showDialog(t('Some items could not be added'), error instanceof Error ? error.message : String(error));
+      if (error instanceof SmsAddError) showSmsAddFailed(error.messageId, error, t('Some items could not be added'));
+      else showDialog(t('Some items could not be added'), t('Please try again.'));
     } finally {
       setAdding(false);
     }
@@ -211,26 +218,54 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
     });
   }
 
-  /** After one Add: offer the messages that became ready because of it, instead of leaving them at the top of the list. */
-  async function offerSimilar(readyBefore: Set<string>) {
+  /**
+   * After one Add: offer the other messages from the same payee, instead of leaving them in the list. Ones
+   * that only became ready because the account was learned (other payees, category guessed) are offered
+   * separately, to look through rather than to add or ignore blindly.
+   */
+  async function offerSimilar(added: SmsReviewItem, accountId: string, readyBefore: Set<string>) {
+    const merchant = added.message.parsed?.merchant;
+    const key = merchant ? merchantKey(merchant) : null;
     const fresh = await loadSmsReview(db);
-    const similar = fresh.filter((i) => i.message.status === 'pending' && i.suggestion.ready && !readyBefore.has(i.message.id));
-    if (similar.length === 0) return;
-    const ids = similar.map((i) => i.message.id);
-    showDialog(
-      similar.length === 1 ? t('1 more is ready') : t('{count} more are ready', { count: similar.length }),
-      t('What you picked also fits these messages. Add them now, look through them first, or ignore them.'),
-      [
-        { text: similar.length === 1 ? t('Add it') : t('Add all {count}', { count: similar.length }), onPress: () => void addAll(similar) },
-        { text: t('Review them'), onPress: () => setFocus(new Set(ids)) },
-        {
-          text: t('Ignore them'),
-          style: 'destructive',
-          onPress: async () => {
-            for (const id of ids) await dismissSms(db, id);
-            track('sms_review_action', { action: 'similar_ignored', count: bucket(ids.length) });
+    const ready = fresh.filter((i) => i.message.status === 'pending' && i.suggestion.ready && i.message.id !== added.message.id);
+    const samePayee = key ? ready.filter((i) => i.message.parsed?.merchant && merchantKey(i.message.parsed.merchant) === key) : [];
+    if (samePayee.length > 0 && merchant) {
+      const ids = samePayee.map((i) => i.message.id);
+      showDialog(
+        samePayee.length === 1 ? t('1 more from {payee}', { payee: merchant }) : t('{count} more from {payee}', { count: samePayee.length, payee: merchant }),
+        t('What you picked also fits these messages. Add them now, look through them first, or ignore them.'),
+        [
+          { text: samePayee.length === 1 ? t('Add it') : t('Add all {count}', { count: samePayee.length }), onPress: () => void addAll(samePayee) },
+          { text: t('Review them'), onPress: () => setFocus(new Set(ids)) },
+          {
+            text: t('Ignore them'),
+            style: 'destructive',
+            onPress: async () => {
+              for (const id of ids) await dismissSms(db, id);
+              track('sms_review_action', { action: 'similar_ignored', count: bucket(ids.length) });
+            },
           },
-        },
+          { text: t('Not now'), style: 'cancel' },
+        ],
+        { icon: 'sparkles' }
+      );
+      return;
+    }
+    const sameAccount = ready.filter((i) => !readyBefore.has(i.message.id));
+    const parsed = added.message.parsed;
+    const account = accounts?.find((a) => a.id === accountId);
+    if (sameAccount.length === 0 || !parsed || !account) return;
+    const where = [parsed.institution ?? added.message.senderCode, parsed.accountHint ? `••${parsed.accountHint}` : null].filter(Boolean).join(' ');
+    const ids = sameAccount.map((i) => i.message.id);
+    showDialog(
+      sameAccount.length === 1 ? t('1 more is ready') : t('{count} more are ready', { count: sameAccount.length }),
+      t('Other payees, also paid from {where}. Now that it’s set to {account}, they have an account and a guessed category. Check the categories before adding them.', {
+        where,
+        account: account.name,
+      }),
+      [
+        { text: t('Review them'), onPress: () => setFocus(new Set(ids)) },
+        { text: sameAccount.length === 1 ? t('Add it') : t('Add all {count}', { count: sameAccount.length }), onPress: () => void addAll(sameAccount) },
         { text: t('Not now'), style: 'cancel' },
       ],
       { icon: 'sparkles' }
@@ -301,6 +336,10 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
         </Card>
       ) : null}
 
+      {autoAdded.length > 0 && !selecting && !focusing ? (
+        <AutoAddedSummary items={autoAdded} accounts={accounts} categories={[...expenseCategories, ...incomeCategories]} currency={settings.currency} />
+      ) : null}
+
       {(focusing ? shown.some((i) => i.suggestion.ready) : ready.length > 1) && !selecting ? (
         <Button
           label={adding ? t('Adding…') : t('Add all ready ({count})', { count: focusing ? shown.filter((i) => i.suggestion.ready).length : ready.length })}
@@ -341,7 +380,7 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
               expenseCategories={expenseCategories}
               incomeCategories={incomeCategories}
               settings={settings}
-              onAdded={() => void offerSimilar(readyIds)}
+              onAdded={(accountId) => void offerSimilar(item, accountId, readyIds)}
             />
           );
           return item.message.status === 'pending' ? (
@@ -392,6 +431,83 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
 
 function Separator() {
   return <View style={styles.separator} />;
+}
+
+/** Messages added automatically in the last day: one row, opened to see each one and undo it. */
+function AutoAddedSummary({ items, accounts, categories, currency }: { items: SmsReviewItem[]; accounts: Account[]; categories: Category[]; currency: string }) {
+  const t = useT();
+  const db = useSQLiteContext();
+  const colors = useTheme();
+  const [open, setOpen] = useState(false);
+  const [undoing, setUndoing] = useState<string | null>(null);
+
+  async function undo(id: string) {
+    if (undoing) return;
+    setUndoing(id);
+    try {
+      await undoSmsAdd(db, id);
+      track('sms_review_action', { action: 'auto_add_undone' });
+    } finally {
+      setUndoing(null);
+    }
+  }
+
+  return (
+    <Card flush>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        android_ripple={{ color: colors.border }}
+        style={styles.autoHeader}>
+        <View style={[styles.autoIcon, { backgroundColor: `${colors.success}22` }]}>
+          <Icon name="check" size={18} color={colors.success} />
+        </View>
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">{items.length === 1 ? t('1 added automatically') : t('{count} added automatically', { count: items.length })}</Text>
+          <Text variant="caption" tone="secondary">
+            {t('In the last day. Open to check or undo.')}
+          </Text>
+        </View>
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={22} color={colors.textSecondary} />
+      </Pressable>
+      {open
+        ? items.map(({ message, suggestion }) => {
+            const txn = message.parsed;
+            if (!txn) return null;
+            const category = categories.find((c) => c.id === suggestion.categoryId);
+            const account = accounts.find((a) => a.id === suggestion.accountId);
+            const detail = [account?.name, category ? `${category.icon} ${translateBuiltIn(category.name)}` : null, formatShortDate(txn.date)].filter(Boolean).join(' · ');
+            const sign = txn.kind === 'income' ? '+' : txn.kind === 'expense' ? '−' : '';
+            return (
+              <View key={message.id} style={[styles.autoRow, { borderTopColor: colors.border }]}>
+                <View style={styles.flex}>
+                  <Text variant="body" numberOfLines={1}>
+                    {txn.merchant ?? txn.institution ?? message.senderCode ?? t('Bank SMS')}
+                  </Text>
+                  <Text variant="caption" tone="secondary" numberOfLines={1}>
+                    {detail}
+                  </Text>
+                </View>
+                <Text variant="bodyStrong" numeric tone={txn.kind === 'income' ? 'success' : 'default'}>
+                  {`${sign}${formatCurrency(txn.amountMinor / 100, currency)}`}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={undoing !== null}
+                  onPress={() => void undo(message.id)}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.undo, { backgroundColor: colors.cardMuted }, (pressed || undoing === message.id) && styles.pressed]}>
+                  <Text variant="caption" tone="primary" style={styles.undoText}>
+                    {t('Undo')}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })
+        : null}
+    </Card>
+  );
 }
 
 function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
@@ -532,6 +648,36 @@ const styles = StyleSheet.create({
   },
   tip: {
     gap: Spacing.sm,
+  },
+  autoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
+  autoIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  autoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  undo: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs + 2,
+    borderRadius: Radius.pill,
+  },
+  undoText: {
+    fontWeight: '700',
   },
   unselected: {
     opacity: 0.75,

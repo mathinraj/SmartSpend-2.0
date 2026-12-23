@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
@@ -36,13 +37,19 @@ const STEPS: Step[] = [
 
 const TABLES = ['accounts', 'transactions', 'budgets', 'planned_payments', 'sync_state', 'settings'] as const;
 
-/** A checklist on Home for a new user's first steps. Hidden once every step is done, or when closed. */
-export function GettingStarted({ settings }: { settings: Settings }) {
+/**
+ * A checklist on Home for a new user's first steps. Hidden once every step is done, or when closed.
+ * `collapsed`: starts folded to its header (while sample data is being explored); a tap opens it.
+ */
+export function GettingStarted({ settings, collapsed = false }: { settings: Settings; collapsed?: boolean }) {
   const db = useSQLiteContext();
   const colors = useTheme();
   const t = useT();
   const progress = useDbQuery(getGuideProgress, TABLES);
+  // Null follows `collapsed`, until the user opens or folds it.
+  const [openChoice, setOpenChoice] = useState<boolean | null>(null);
   if (!progress) return null;
+  const open = openChoice ?? !collapsed;
 
   const steps = STEPS.filter((s) => s.key !== 'sms' || smsImportAvailable);
   const isDone = (s: Step) => (s.key === 'sms' ? settings.smsImportEnabled : progress[s.key]);
@@ -58,20 +65,28 @@ export function GettingStarted({ settings }: { settings: Settings }) {
   return (
     <Card flush>
       <View style={styles.header}>
-        <View style={styles.flex}>
-          <Text variant="heading">{t('Get started')}</Text>
-          <Text variant="caption" tone="secondary">
-            {t('{done} of {total} done', { done: doneCount, total: steps.length })}
-          </Text>
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpenChoice(!open)}
+          hitSlop={8}
+          style={[styles.flex, styles.toggle]}>
+          <View style={styles.flex}>
+            <Text variant="heading">{t('Get started')}</Text>
+            <Text variant="caption" tone="secondary">
+              {t('{done} of {total} done', { done: doneCount, total: steps.length })}
+            </Text>
+          </View>
+          <Icon name={open ? 'chevronUp' : 'chevronDown'} size={22} color={colors.textSecondary} />
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Hide the guide')} onPress={close} hitSlop={12}>
           <Icon name="close" size={20} color={colors.textSecondary} />
         </Pressable>
       </View>
-      <View style={[styles.track, { backgroundColor: colors.cardMuted }]}>
+      <View style={[styles.track, { backgroundColor: colors.cardMuted }, !open && styles.trackFolded]}>
         <View style={[styles.fill, { backgroundColor: colors.success, width: `${(doneCount / steps.length) * 100}%` }]} />
       </View>
-      {steps.map((s) => {
+      {open ? steps.map((s) => {
         const done = isDone(s);
         const highlighted = s === next;
         return (
@@ -101,7 +116,7 @@ export function GettingStarted({ settings }: { settings: Settings }) {
             {done ? null : <Icon name="chevronRight" size={20} color={highlighted ? colors.primary : colors.textMuted} />}
           </Pressable>
         );
-      })}
+      }) : null}
     </Card>
   );
 }
@@ -182,6 +197,14 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.sm,
     overflow: 'hidden',
+  },
+  trackFolded: {
+    marginBottom: Spacing.lg,
+  },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   fill: {
     height: 6,

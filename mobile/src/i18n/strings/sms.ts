@@ -253,6 +253,19 @@ const sms: StringTable = {
     'Put the rest in Uncategorized': 'बाकी को “बिना श्रेणी” में डालें',
     'When no category is found, use “Uncategorized”, so every message is ready to add. Sort them out later.':
       'जब कोई श्रेणी न मिले, तो “बिना श्रेणी” इस्तेमाल करें, ताकि हर मैसेज जोड़ने के लिए तैयार रहे। बाद में छाँट लें।',
+    'Adding this message failed.': 'यह मैसेज जोड़ा नहीं जा सका।',
+    'Edit subcategories': 'उप-श्रेणियाँ बदलें',
+    'Couldn’t add this transaction': 'यह लेन-देन जोड़ा नहीं जा सका',
+    'Please try again.': 'कृपया फिर से कोशिश करें।',
+    'Please try again. If it keeps happening, send a report so it can be fixed.':
+      'कृपया फिर से कोशिश करें। अगर ऐसा बार-बार हो, तो रिपोर्ट भेजें ताकि इसे ठीक किया जा सके।',
+    '1 more from {payee}': '{payee} से 1 और',
+    '{count} more from {payee}': '{payee} से {count} और',
+    'Other payees, also paid from {where}. Now that it’s set to {account}, they have an account and a guessed category. Check the categories before adding them.':
+      'दूसरे पाने वाले, जिन्हें {where} से भी भुगतान हुआ। अब यह {account} पर सेट है, इसलिए इनका खाता और अनुमानित श्रेणी तय है। जोड़ने से पहले श्रेणियाँ जाँच लें।',
+    '1 added automatically': '1 अपने आप जोड़ा गया',
+    '{count} added automatically': '{count} अपने आप जोड़े गए',
+    'In the last day. Open to check or undo.': 'पिछले एक दिन में। जाँचने या पहले जैसा करने के लिए खोलें।',
   },
   ta: {
     '7 days': '7 நாட்கள்',
@@ -505,6 +518,19 @@ const sms: StringTable = {
     'Put the rest in Uncategorized': 'மீதியை “வகையில்லை” என்பதில் வை',
     'When no category is found, use “Uncategorized”, so every message is ready to add. Sort them out later.':
       'வகை கிடைக்காதபோது “வகையில்லை” பயன்படும், அதனால் ஒவ்வொரு செய்தியும் சேர்க்கத் தயாராக இருக்கும். பின்னர் வரிசைப்படுத்தலாம்.',
+    'Adding this message failed.': 'இந்தச் செய்தியைச் சேர்க்க முடியவில்லை.',
+    'Edit subcategories': 'துணை வகைகளைத் திருத்து',
+    'Couldn’t add this transaction': 'இந்தப் பரிவர்த்தனையைச் சேர்க்க முடியவில்லை',
+    'Please try again.': 'மீண்டும் முயலவும்.',
+    'Please try again. If it keeps happening, send a report so it can be fixed.':
+      'மீண்டும் முயலவும். தொடர்ந்து இப்படி நடந்தால், சரிசெய்ய ஒரு அறிக்கையை அனுப்பவும்.',
+    '1 more from {payee}': '{payee}-இடமிருந்து இன்னும் 1',
+    '{count} more from {payee}': '{payee}-இடமிருந்து இன்னும் {count}',
+    'Other payees, also paid from {where}. Now that it’s set to {account}, they have an account and a guessed category. Check the categories before adding them.':
+      '{where}-இலிருந்து பணம் செலுத்திய பிற பெறுநர்கள். இப்போது அது {account} என அமைக்கப்பட்டதால், இவற்றுக்குக் கணக்கும் ஊகித்த வகையும் உள்ளன. சேர்க்கும் முன் வகைகளைச் சரிபார்க்கவும்.',
+    '1 added automatically': '1 தானாகச் சேர்க்கப்பட்டது',
+    '{count} added automatically': '{count} தானாகச் சேர்க்கப்பட்டன',
+    'In the last day. Open to check or undo.': 'கடந்த ஒரு நாளில். சரிபார்க்க அல்லது செயல்தவிர்க்கத் திறக்கவும்.',
   },
 };
 

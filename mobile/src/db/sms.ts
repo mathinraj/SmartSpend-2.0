@@ -283,16 +283,55 @@ export interface SmsChoice {
 /**
  * Records the transaction, marks the message added and remembers the choices, atomically. With `split`,
  * an expense is shared like one from the form (`deductMyShare` from the split settings).
+ *
+ * Safe to call twice for one message (a double tap, or automatic adding racing the Add button): a message
+ * that's no longer waiting, or whose transaction already exists (SMS data cleared, or a backup restored,
+ * and the message read again), is linked to that transaction instead of being recorded again.
  */
-export async function addSmsTransaction(
+export function addSmsTransaction(
   db: SQLiteDatabase,
   id: string,
   choice: SmsChoice,
   auto = false,
   split?: { shares: SplitShare[]; deductMyShare: boolean }
 ): Promise<string> {
+  // One at a time: overlapping SQL transactions on the one connection fail.
+  const run = addQueue.then(() => addSmsTransactionNow(db, id, choice, auto, split));
+  addQueue = run.catch(() => undefined);
+  return run;
+}
+
+let addQueue: Promise<unknown> = Promise.resolve();
+
+async function addSmsTransactionNow(
+  db: SQLiteDatabase,
+  id: string,
+  choice: SmsChoice,
+  auto: boolean,
+  split?: { shares: SplitShare[]; deductMyShare: boolean }
+): Promise<string> {
   let txnId = '';
   await db.withTransactionAsync(async () => {
+    const current = await db.getFirstAsync<{ status: SmsStatus; transaction_id: string | null }>(
+      'SELECT status, transaction_id FROM sms_messages WHERE id = ?',
+      id
+    );
+    if (current && current.status !== 'pending' && current.transaction_id) {
+      txnId = current.transaction_id;
+      return;
+    }
+    const existing = choice.transaction.sourceRef
+      ? await db.getFirstAsync<{ id: string }>(
+          'SELECT id FROM transactions WHERE source = ? AND source_ref = ?',
+          choice.transaction.source,
+          choice.transaction.sourceRef
+        )
+      : null;
+    if (existing) {
+      txnId = existing.id;
+      await setStatus(db, id, 'added', { transactionId: txnId });
+      return;
+    }
     txnId = split?.shares.length
       ? await recordSplitExpense(db, { ...choice.transaction, deductMyShare: split.deductMyShare }, split.shares)
       : await recordTransaction(db, choice.transaction);

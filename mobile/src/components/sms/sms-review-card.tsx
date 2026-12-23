@@ -1,11 +1,11 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SmsMessage } from '@/components/sms/sms-message';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Chip, ChipGroup } from '@/components/ui/chip';
+import { Chip, ChipGroup, ChipRow } from '@/components/ui/chip';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -29,6 +29,7 @@ import { showDialog } from '@/lib/dialog';
 import { track } from '@/lib/analytics';
 import { formatCurrency, formatShortDate, formatTime } from '@/lib/format';
 import { fetchRate } from '@/lib/fx';
+import { showSmsAddFailed } from '@/lib/sms/add-failed';
 import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
 import { foreignAmount } from '@/lib/sms/parser';
 import type { SmsReviewItem } from '@/lib/sms/review';
@@ -41,8 +42,8 @@ export interface SmsReviewCardProps {
   expenseCategories: Category[];
   incomeCategories: Category[];
   settings: Settings;
-  /** After this message was added with the Add button. */
-  onAdded?: () => void;
+  /** After this message was added with the Add button, to `accountId`. */
+  onAdded?: (accountId: string) => void;
 }
 
 const MODE_LABEL: Record<string, string> = { upi: 'UPI', card: tKey('Card'), atm: 'ATM', neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS', netbanking: tKey('Net banking'), wallet: tKey('Wallet') };
@@ -62,16 +63,20 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   const [splitOpen, setSplitOpen] = useState(false);
   const [splitWith, setSplitWith] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // State alone lets a quick double tap through before the re-render.
+  const running = useRef(false);
   const currency = settings.currency;
 
-  async function run(task: () => Promise<unknown>) {
-    if (busy) return;
+  async function run(task: () => Promise<unknown>, failedTitle = t('Something went wrong')) {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     try {
       await task();
     } catch (error) {
-      showDialog(t('Something went wrong'), error instanceof Error ? error.message : String(error));
+      showSmsAddFailed(message.id, error, failedTitle);
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
@@ -177,6 +182,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   const pick = (picks: Partial<SmsPicks>) => void setSmsPicks(db, [message.id], picks);
   const categories = kind === 'income' ? incomeCategories : expenseCategories;
   const category = categories.find((c) => c.id === resolvedCategory);
+  const sub = category?.subcategories.find((s) => s.id === resolvedSub);
   const account = accounts.find((a) => a.id === resolvedAccount);
   const other = accounts.find((a) => a.id === resolvedOther);
 
@@ -232,7 +238,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
       ? `${other?.name} → ${account?.name}`
       : kind === 'atm'
         ? `${account?.name} → ${other?.name}`
-        : [account?.name, category ? `${category.icon} ${translateBuiltIn(category.name)}` : null].filter(Boolean).join(' · ');
+        : [account?.name, category ? `${category.icon} ${translateBuiltIn(category.name)}${sub ? ` › ${translateBuiltIn(sub.name)}` : ''}` : null].filter(Boolean).join(' · ');
 
   return (
     <Card style={styles.card}>
@@ -326,6 +332,31 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
               </Text>
             </Pressable>
           ) : null}
+          {/* One sideways-scrolling line, only once a category was picked here, so cards don't grow. */}
+          {kind === 'expense' && category && category.subcategories.length > 0 && (editing || categoryId) ? (
+            <ChipRow>
+              {category.subcategories.map((s) => (
+                <Chip
+                  key={s.id}
+                  size="small"
+                  label={translateBuiltIn(s.name)}
+                  selected={s.id === resolvedSub}
+                  onPress={() => {
+                    const next = s.id === resolvedSub ? null : s.id;
+                    setCategoryId(category.id);
+                    setSubcategoryId(next);
+                    pick({ categoryId: category.id, subcategoryId: next });
+                  }}
+                />
+              ))}
+              <Chip
+                size="small"
+                icon="edit"
+                label={t('Edit subcategories')}
+                onPress={() => router.push(`/categories/${category.id}`)}
+              />
+            </ChipRow>
+          ) : null}
         </>
       ) : null}
 
@@ -397,8 +428,8 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
                   track('sms_review_action', { action: shares.length > 0 ? 'added_split' : 'added' });
                   // Others from the same payee or account may now be ready to add by themselves.
                   await autoAddReady(db);
-                  onAdded?.();
-                })}
+                  onAdded?.(choice.hint?.accountId ?? resolvedAccount!);
+                }, t('Couldn’t add this transaction'))}
               />
             </View>
             <Button

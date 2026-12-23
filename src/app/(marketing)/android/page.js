@@ -2,7 +2,8 @@ import Link from 'next/link';
 import AndroidShowcase from '../../../components/AndroidShowcase';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import FAQAccordion from '../../../components/FAQAccordion';
-import { ANDROID_APK_UNIVERSAL_URL, ANDROID_APK_URL, ANDROID_FEATURES, ANDROID_INSTALL_STEPS, ANDROID_PLAY_URL } from '../../../utils/androidApp';
+import ApkDownloadMenu from '../../../components/ApkDownloadMenu';
+import { ANDROID_APK_UNIVERSAL_URL, ANDROID_FEATURES, ANDROID_INSTALL_STEPS, ANDROID_PLAY_URL } from '../../../utils/androidApp';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
 
@@ -109,9 +110,9 @@ const faqs = [
     q: 'Which file should I download?',
     a: (
       <p>
-        Google Play picks the right version for your phone. The APK download button gives the version for most phones from 2017
-        onward. If it won&apos;t install, get the <a href={ANDROID_APK_UNIVERSAL_URL}>universal APK</a>, which works on every phone; it
-        is just a bigger download.
+        Google Play picks the right version for your phone. The APK download menu offers two builds: arm64-v8a, for most phones
+        from 2017 onward, and universal. If arm64-v8a won&apos;t install, get the <a href={ANDROID_APK_UNIVERSAL_URL}>universal APK</a>,
+        which works on every phone; it is just a bigger download.
       </p>
     ),
   },
@@ -189,7 +190,7 @@ export default function AndroidPage() {
           <i className="fa-brands fa-google-play" /> Get it on Google Play
         </a>
         <div className="mkt-cross-links">
-          <a href={ANDROID_APK_URL} className="mkt-cross-link">Download the APK</a>
+          <ApkDownloadMenu summaryClassName="mkt-cross-link" align="center" />
           <Link href="/" className="mkt-cross-link">Use it on the web instead</Link>
           <Link href="/features" className="mkt-cross-link">See all features</Link>
         </div>

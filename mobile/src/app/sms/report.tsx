@@ -25,12 +25,13 @@ import { router } from '@/lib/router';
 export default function SmsReportScreen() {
   const t = useT();
   const colors = useTheme();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `error`: opened from "Couldn't add this transaction", to send what failed along with the message.
+  const { id, error } = useLocalSearchParams<{ id: string; error?: string }>();
   const message = useDbQuery(getSmsMessage, [], id);
   const [masked, setMasked] = useState<string | null>(null);
   const [full, setFull] = useState('');
   const [mode, setMode] = useState<'masked' | 'full'>('full');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(() => (error ? t('Adding this message failed.') : ''));
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -79,9 +80,11 @@ export default function SmsReportScreen() {
     setSending(true);
     try {
       const report = [
-        'SMS format report',
+        error ? 'SMS add failed report' : 'SMS format report',
         `Sender: ${message!.senderCode ?? 'unknown'}`,
         outcome,
+        `Status: ${message!.status}${message!.transactionId ? ' (has transaction)' : ''}`,
+        ...(error ? [`Error: ${error}`] : []),
         `Parser version: ${SMS_PARSER_VERSION}`,
         `Text: ${mode === 'full' ? 'FULL, delete once fixed' : 'masked'}`,
         `What went wrong: ${note.trim()}`,

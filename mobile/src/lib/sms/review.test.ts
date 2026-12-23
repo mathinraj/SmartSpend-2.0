@@ -100,3 +100,26 @@ test('a bank SMS can be added as a split expense straight from the review list',
   const entries = await db.getAllAsync<{ person: string; amount: number }>('SELECT person, amount FROM split_entries WHERE transaction_id = ? ORDER BY person', id);
   assert.deepEqual(entries.map((e) => [e.person, e.amount]), [['Asha', 150], ['Ravi', 150]]);
 });
+
+test('adding the same message twice, or again after SMS data was cleared, records it once', async () => {
+  const db = await migratedTestDb();
+  await ingestMessages(db, [{ id: 1, address: 'JD-AXISBK-S', body: SWIGGY, date: at(14, 8) }], options);
+  const bank = await createAccount(db, {
+    name: 'Axis Savings', type: 'bank', subType: null, balance: 1000, icon: null, color: null, creditLimit: null, billingDay: null, dueDay: null, customTypeId: null, logoUrl: null,
+  });
+  const [message] = await listSmsReview(db);
+  const choice = buildChoice(message, { accountId: bank, otherAccountId: null, categoryId: 'food', subcategoryId: null })!;
+  // A double tap: both calls start while the message is still waiting.
+  const [first, second] = await Promise.all([addSmsTransaction(db, message.id, choice), addSmsTransaction(db, message.id, choice)]);
+  assert.equal(first, second);
+
+  // The message is read again as new (SMS data cleared, or a backup restored) while its transaction stays.
+  await db.runAsync('DELETE FROM sms_messages');
+  await ingestMessages(db, [{ id: 1, address: 'JD-AXISBK-S', body: SWIGGY, date: at(14, 8) }], options);
+  const [again] = await listSmsReview(db);
+  assert.equal(await addSmsTransaction(db, again.id, buildChoice(again, { accountId: bank, otherAccountId: null, categoryId: 'food', subcategoryId: null })!), first);
+
+  assert.equal((await listTransactions(db, {})).length, 1);
+  const row = await db.getFirstAsync<{ balance: number }>('SELECT balance FROM accounts WHERE id = ?', bank);
+  assert.equal(row?.balance, 550);
+});

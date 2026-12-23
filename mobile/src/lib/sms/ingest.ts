@@ -310,11 +310,20 @@ export function buildChoice(m: SmsMessage, draft: SmsDraft): SmsChoice | null {
   };
 }
 
+let autoAddQueue: Promise<unknown> = Promise.resolve();
+
 /**
  * With automatic adding on, adds every waiting item that has become ready: for example other messages
  * about the same payee or account, right after the user confirmed one. Returns how many were added.
  */
-export async function autoAddReady(db: SQLiteDatabase): Promise<number> {
+export function autoAddReady(db: SQLiteDatabase): Promise<number> {
+  // One pass at a time: two at once (an Add tap and a background scan) would both pick the same messages.
+  const run = autoAddQueue.then(() => autoAddPass(db));
+  autoAddQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function autoAddPass(db: SQLiteDatabase): Promise<number> {
   if (!(await getSettings(db)).smsAutoAdd) return 0;
   let added = 0;
   // Each addition can teach an account or merchant that makes others ready, so go round until nothing changes.

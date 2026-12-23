@@ -258,7 +258,7 @@ export default function HomeScreen() {
         {showGuide && isEmpty && !settings?.sampleHintDismissed && !customizing ? <SampleDataHint /> : null}
         {sampleLoaded && !customizing ? <SampleDataBanner /> : null}
 
-        {showGuide && settings && !customizing ? <GettingStarted settings={settings} /> : null}
+        {showGuide && settings && !customizing ? <GettingStarted settings={settings} collapsed={Boolean(sampleLoaded)} /> : null}
 
         {isEmpty && !showGuide && !customizing ? (
           <EmptyState

@@ -60,15 +60,31 @@ export function bulkCategoryKind(items: SmsReviewItem[]): 'expense' | 'income' |
   return kind === 'expense' || kind === 'income' ? kind : null;
 }
 
+/** Adding one message failed; carries which one, so the error can be reported with it. */
+export class SmsAddError extends Error {
+  readonly messageId: string;
+
+  constructor(messageId: string, error: unknown) {
+    super(error instanceof Error ? error.message : String(error));
+    this.messageId = messageId;
+  }
+}
+
+async function addOne(db: SQLiteDatabase, item: SmsReviewItem) {
+  const choice = buildChoice(item.message, item.suggestion);
+  if (!choice) return false;
+  try {
+    await addSmsTransaction(db, item.message.id, choice);
+  } catch (error) {
+    throw new SmsAddError(item.message.id, error);
+  }
+  return true;
+}
+
 /** Adds each item that's complete with what was picked or suggested. Returns how many were added and how many still need something. */
 export async function addSelected(db: SQLiteDatabase, items: SmsReviewItem[]) {
   let added = 0;
-  for (const item of items) {
-    const choice = buildChoice(item.message, item.suggestion);
-    if (!choice) continue;
-    await addSmsTransaction(db, item.message.id, choice);
-    added += 1;
-  }
+  for (const item of items) if (await addOne(db, item)) added += 1;
   if (added > 0) await autoAddReady(db);
   return { added, incomplete: items.length - added };
 }
@@ -78,10 +94,7 @@ export async function addAllReady(db: SQLiteDatabase, items: SmsReviewItem[]): P
   let added = 0;
   for (const item of items) {
     if (item.message.status !== 'pending' || !item.suggestion.ready) continue;
-    const choice = buildChoice(item.message, item.suggestion);
-    if (!choice) continue;
-    await addSmsTransaction(db, item.message.id, choice);
-    added += 1;
+    if (await addOne(db, item)) added += 1;
   }
   return added;
 }
@@ -90,7 +103,12 @@ export async function addAllReady(db: SQLiteDatabase, items: SmsReviewItem[]): P
 export async function smsDraft(db: SQLiteDatabase, id: string): Promise<{ message: SmsMessage; draft: Partial<NewTransaction> } | null> {
   const message = await getSmsMessage(db, id);
   const t = message?.parsed;
-  if (!message || !t) return null;
+  if (!message || !t || message.status !== 'pending') return null;
+  const existing = await db.getFirstAsync<{ id: string }>("SELECT id FROM transactions WHERE source = 'sms' AND source_ref = ?", message.key);
+  if (existing) {
+    await markSmsAdded(db, message.id, existing.id);
+    return null;
+  }
   const s = await suggestFor(db, message);
   const base: Partial<NewTransaction> = { amount: t.amountMinor / 100, date: t.date, time: t.time, source: 'sms', sourceRef: message.key };
   let draft: Partial<NewTransaction>;

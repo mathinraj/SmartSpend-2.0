@@ -319,7 +319,10 @@ export function TransactionForm({ initial, defaultType = 'expense', draft, onSav
             </ChipGroup>
           </Field>
           {type === 'expense' && category && category.subcategories.length > 0 ? (
-            <Field label={t('Subcategory')} hint={t('Optional')}>
+            <Field
+              label={t('Subcategory')}
+              hint={t('Optional')}
+              action={{ icon: 'edit', accessibilityLabel: t('Edit subcategories'), onPress: () => router.push(`/categories/${category.id}`) }}>
               <ChipGroup>
                 {category.subcategories.map((s) => (
                   <Chip

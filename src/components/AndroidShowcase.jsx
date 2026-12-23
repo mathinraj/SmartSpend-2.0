@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ANDROID_APK_URL, ANDROID_HIGHLIGHTS, ANDROID_PLAY_URL, ANDROID_REQUIREMENTS, SHOT_QUALITY } from '../utils/androidApp';
+import ApkDownloadMenu from './ApkDownloadMenu';
+import { ANDROID_HIGHLIGHTS, ANDROID_PLAY_URL, ANDROID_REQUIREMENTS, SHOT_QUALITY } from '../utils/androidApp';
 import './SiteTheme.css';
 import './AndroidShowcase.css';
 
@@ -36,6 +37,7 @@ export default function AndroidShowcase({ showDetailsLink = false }) {
           <a className="st-btn st-btn--primary" href={ANDROID_PLAY_URL} target="_blank" rel="noopener noreferrer">
             <i className="fa-brands fa-google-play" aria-hidden="true" /> Get it on Google Play
           </a>
+          <ApkDownloadMenu summaryClassName="st-btn st-btn--ghost" />
           {showDetailsLink && (
             <Link href="/android" className="android-details">
               More about the app
@@ -43,7 +45,7 @@ export default function AndroidShowcase({ showDetailsLink = false }) {
           )}
         </div>
         <p className="android-meta">
-          {ANDROID_REQUIREMENTS}. Or <a href={ANDROID_APK_URL}>download the APK</a> directly.
+          {ANDROID_REQUIREMENTS}. The APK comes in two builds: arm64-v8a for most phones, universal for every phone.
         </p>
       </div>
     </div>
