@@ -8,6 +8,7 @@ import './Feedback.css';
 const EMAILJS_SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
 const EMAILJS_TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
 const EMAILJS_PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
+const FEEDBACK_URL = 'https://mailrio.vercel.app/api/feedback';
 
 const FEEDBACK_TYPES = [
   { id: 'bug', icon: 'fa-solid fa-bug', label: 'Bug Report', color: '#FF6B6B' },
@@ -47,6 +48,12 @@ export default function Feedback() {
 
     setSending(true);
     try {
+      // Mailr runs alongside EmailJS during the transition; its failures only log.
+      fetch(FEEDBACK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ app: 'spendtrak-web', type, message: message.trim(), email: email.trim(), website: '' }),
+      }).catch((e) => console.warn('Mailr relay failed', e));
       const result = await emailjs.send(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,

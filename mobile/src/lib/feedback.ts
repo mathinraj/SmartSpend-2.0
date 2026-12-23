@@ -5,6 +5,7 @@ import { tKey } from '@/i18n';
 const SERVICE_ID = process.env.EXPO_PUBLIC_EMAILJS_SERVICE_ID ?? '';
 const TEMPLATE_ID = process.env.EXPO_PUBLIC_EMAILJS_TEMPLATE_ID ?? '';
 const PUBLIC_KEY = process.env.EXPO_PUBLIC_EMAILJS_PUBLIC_KEY ?? '';
+const FEEDBACK_URL = 'https://mailrio.vercel.app/api/feedback';
 
 /** False when the EmailJS keys aren't configured; the feedback screen explains that instead of sending. */
 export const feedbackAvailable = SERVICE_ID !== '' && TEMPLATE_ID !== '' && PUBLIC_KEY !== '';
@@ -21,6 +22,18 @@ export class FeedbackError extends Error {}
 
 /** Sends through the same EmailJS service and template as the web app. */
 export async function sendFeedback(type: FeedbackType, message: string, email: string) {
+  // Mailr runs alongside EmailJS during the transition; its failures only log.
+  fetch(FEEDBACK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      app: 'spendtrak-android',
+      type,
+      message: `${message}\n\nApp version: ${Constants.expoConfig?.version ?? '?'}`,
+      email,
+      website: '',
+    }),
+  }).catch((e) => console.warn('Mailr relay failed', e));
   const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
