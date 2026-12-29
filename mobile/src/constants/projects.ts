@@ -50,8 +50,6 @@ export const PROJECTS: Project[] = [
     name: 'Undrive',
     description: 'Private files hidden inside your Google Drive',
     url: 'https://undrive-app.vercel.app',
-    icon: null,
-    emoji: '🗂️',
-    tint: '#3B82F6',
+    icon: require('@/assets/images/projects/undrive.png'),
   },
 ];

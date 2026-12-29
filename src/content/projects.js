@@ -28,7 +28,6 @@ export const PROJECTS = [
     name: 'Undrive',
     description: 'Private files hidden inside your Google Drive',
     url: 'https://undrive-app.vercel.app',
-    emoji: '🗂️',
-    tint: '#3B82F6',
+    icon: '/projects/undrive.png',
   },
 ];
