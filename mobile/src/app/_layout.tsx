@@ -16,6 +16,7 @@ import { useDailyBackup } from '@/hooks/use-daily-backup';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useMonthlySummary } from '@/hooks/use-monthly-summary';
 import { useDriveSync } from '@/hooks/use-drive-sync';
+import { useAnnouncements } from '@/hooks/use-announcements';
 import { useReminderSync } from '@/hooks/use-reminder-sync';
 import { useSettings } from '@/hooks/use-settings';
 import { useSmsImport } from '@/hooks/use-sms-import';
@@ -86,6 +87,7 @@ function AppStack({ settings }: { settings: Settings }) {
   useDriveSync();
   useDailyBackup();
   useUpdateCheck();
+  useAnnouncements(settings);
   useSmsImport(settings);
   useAppAnalytics(settings);
 

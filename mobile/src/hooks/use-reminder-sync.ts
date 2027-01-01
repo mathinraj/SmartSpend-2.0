@@ -6,6 +6,7 @@ import { listAccounts } from '@/db/accounts';
 import { listPlanned } from '@/db/planned';
 import { updateSettings } from '@/db/settings';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { openAnnouncementLink, useAnnouncementsVersion } from '@/lib/announcements';
 import { toDateKey } from '@/lib/format';
 import { syncReminders } from '@/lib/notifications';
 import { showReminderShortcut } from '@/lib/reminder-shortcut';
@@ -28,15 +29,18 @@ export function useReminderSync(settings: Settings) {
     }
   }, [db, hasData, settings.onboarded, settings.lastBackupAt, settings.backupClockStart]);
 
+  const announcements = useAnnouncementsVersion();
   useEffect(() => {
     if (!planned || !accounts) return;
     syncReminders(settings, planned, hasData).catch((error) => console.warn('Could not schedule reminders', error));
-  }, [settings, planned, accounts, hasData]);
+  }, [settings, planned, accounts, hasData, announcements]);
 
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const url = response.notification.request.content.data?.url;
-      if (typeof url === 'string' && url in TAP_ROUTES) router.push(TAP_ROUTES[url as keyof typeof TAP_ROUTES]);
+      const { url, announcement } = response.notification.request.content.data ?? {};
+      if (typeof url !== 'string') return;
+      if (announcement) openAnnouncementLink(url);
+      else if (url in TAP_ROUTES) router.push(TAP_ROUTES[url as keyof typeof TAP_ROUTES]);
     });
     return () => subscription.remove();
   }, []);

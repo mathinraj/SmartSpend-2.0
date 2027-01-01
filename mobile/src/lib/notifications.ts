@@ -3,6 +3,7 @@ import { AndroidImportance } from 'expo-notifications';
 import { Linking } from 'react-native';
 
 import { t, translateBuiltIn } from '@/i18n';
+import { activeAnnouncements } from '@/lib/announcements';
 import { showDialog } from '@/lib/dialog';
 import { addDays, formatCurrency, fromDateTimeKeys } from '@/lib/format';
 import { withLockSuppressed } from '@/lib/lock';
@@ -24,6 +25,7 @@ const LEGACY_DAILY_ID = 'daily-reminder';
 const REMINDER_PREFIX = 'reminder-';
 const BACKUP_ID = 'backup-reminder';
 const DUE_PREFIX = 'due-';
+const ANNOUNCEMENT_PREFIX = 'announcement-';
 const BACKUP_INTERVAL_DAYS = 7;
 const BACKUP_ALERT_TIME = '10:00';
 /** Android caps pending alarms per app; only the soonest payments get one. */
@@ -62,10 +64,10 @@ export async function confirmNotifications(): Promise<boolean> {
 }
 
 /** Shows a notification right away, if notifications are allowed. `url` opens on tap. */
-export async function notifyNow(title: string, body: string, url: string) {
+export async function notifyNow(title: string, body: string, url: string, data?: Record<string, unknown>) {
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   await ensureChannel();
-  await Notifications.scheduleNotificationAsync({ content: { title, body, data: { url } }, trigger: null });
+  await Notifications.scheduleNotificationAsync({ content: { title, body, data: { ...data, url } }, trigger: null });
 }
 
 /** Schedules (or replaces) one notification at `date`, if notifications are allowed. `url` opens on tap. */
@@ -109,14 +111,17 @@ export async function syncReminders(settings: Settings, planned: PlannedPaymentL
           n.identifier === LEGACY_DAILY_ID ||
           n.identifier === BACKUP_ID ||
           n.identifier.startsWith(REMINDER_PREFIX) ||
-          n.identifier.startsWith(DUE_PREFIX)
+          n.identifier.startsWith(DUE_PREFIX) ||
+          n.identifier.startsWith(ANNOUNCEMENT_PREFIX)
       )
       .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))
   );
 
   const backupAt = hasData ? nextBackupReminder(settings) : null;
   const reminders = settings.reminders.filter((r) => r.enabled);
-  if (reminders.length === 0 && !settings.dueReminders && !backupAt) return;
+  // Announcements with a time; those without one go out right away from `useAnnouncements`.
+  const announcements = activeAnnouncements(settings).filter((a) => a.notification && a.notifyAt && a.notifyAt > Date.now());
+  if (reminders.length === 0 && !settings.dueReminders && !backupAt && announcements.length === 0) return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   await ensureChannel();
 
@@ -182,5 +187,13 @@ export async function syncReminders(settings: Settings, planned: PlannedPaymentL
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL_ID },
       });
     }
+  }
+
+  for (const a of announcements) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: `${ANNOUNCEMENT_PREFIX}${a.id}`,
+      content: { title: a.title, body: a.body, data: { url: a.action?.url ?? '', announcement: true } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(a.notifyAt!), channelId: CHANNEL_ID },
+    });
   }
 }

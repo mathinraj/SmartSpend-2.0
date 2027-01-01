@@ -113,6 +113,7 @@ export default function PrivacyPage() {
             <li><strong>Web page views</strong>: the website counts page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
             <li><strong>Icons</strong>: the website loads its icons from Font Awesome.</li>
             <li><strong>Updates</strong>: the Android app from Google Play updates through Google Play. The APK downloaded from this website checks for new versions with GitHub, which hosts the download.</li>
+            <li><strong>Announcements</strong>: the Android app downloads a short list of announcements (like a holiday greeting or an important notice) from GitHub every few hours. Nothing about you or your data is sent; the app decides on the phone whether an announcement applies to you, by app version, language and similar settings.</li>
             <li><strong>Reminders</strong> are scheduled on your device; no notification server is involved.</li>
           </ul>
           <p className="mkt-about-text">

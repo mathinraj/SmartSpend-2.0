@@ -1,0 +1,19 @@
+{
+  "announcements": [
+    {
+      "id": "new-year-2027",
+      "title": { "en": "Happy New Year! 🎉", "hi": "नया साल मुबारक! 🎉", "ta": "இனிய புத்தாண்டு வாழ்த்துகள்! 🎉" },
+      "body": {
+        "en": "Thanks for tracking with SpendTrak. Set a budget for January to start the year right.",
+        "hi": "SpendTrak के साथ ट्रैक करने के लिए धन्यवाद। साल की अच्छी शुरुआत के लिए जनवरी का बजट बनाएँ।",
+        "ta": "SpendTrak உடன் கணக்கு வைத்ததற்கு நன்றி. ஆண்டை நன்றாகத் தொடங்க ஜனவரிக்கு ஒரு பட்ஜெட் அமையுங்கள்."
+      },
+      "start": "2026-12-31T00:00:00+05:30",
+      "end": "2027-01-08T00:00:00+05:30",
+      "show": ["popup", "notification"],
+      "notifyAt": "2027-01-01T09:00:00+05:30",
+      "action": { "label": { "en": "Set a budget", "hi": "बजट बनाएँ", "ta": "பட்ஜெட் அமை" }, "url": "/budgets" },
+      "when": { "minVersion": "2.7.1" }
+    }
+  ]
+}
