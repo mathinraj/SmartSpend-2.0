@@ -36,7 +36,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { key: 'planned', title: tKey('Planned payments'), section: TOOLS, icon: 'repeat', keywords: 'planned recurring subscription emi bill rent due', href: '/planned' },
   { key: 'categories', title: tKey('Categories'), section: TOOLS, icon: 'category', keywords: 'category subcategory reorder icons', href: '/categories' },
   { key: 'splits', title: tKey('Split money'), section: TOOLS, icon: 'people', keywords: 'split friends owe settle share bill', href: '/splits' },
-  { key: 'sms', title: tKey('Traky · Auto-capture'), section: TOOLS, icon: 'bot', keywords: 'sms message bank import automatic auto capture notification upi gpay phonepe paytm assistant', href: '/sms/settings' },
+  { key: 'sms', title: tKey('Traky · Auto-capture'), section: TOOLS, icon: 'traky', keywords: 'sms message bank import automatic auto capture notification upi gpay phonepe paytm assistant', href: '/sms/settings' },
   { key: 'autocat', title: tKey('Auto-categorize'), section: TOOLS, icon: 'category', keywords: 'auto categorize category rules merchant uber zomato swiggy sms', href: '/sms/rules' },
   { key: 'lock', title: tKey('App lock'), section: SECURITY, icon: 'lock', keywords: 'lock pin password fingerprint biometric security', href: '/security' },
   { key: 'privacy', title: tKey('Privacy'), section: SECURITY, icon: 'verified', keywords: 'privacy usage crash reports analytics telemetry tracking data policy', href: '/privacy' },

@@ -53,6 +53,13 @@ export const SMS_FIXTURES: SmsFixture[] = [
     expect: { kind: 'card-payment', direction: 'credit', amount: 200, accountHint: '6194', accountIsCard: true, date: '2026-11-12' },
   },
   {
+    name: 'Flipkart Pay Later bill paid (amount without a currency)',
+    sender: 'JD-FFPLCS-S',
+    body: 'Hi, Payment of 636.70 received against your Flipkart Finance Pay Later A/C xxxxxxxxxx4410 on 01/01/27. Support: customercare@flipkartfinance.com',
+    received: '2027-01-01T12:00',
+    expect: { kind: 'card-payment', direction: 'credit', amount: 636.7, accountHint: '4410', institution: 'Flipkart Pay Later', mode: 'other', date: '2027-01-01' },
+  },
+  {
     name: 'Axis NEFT salary credit',
     sender: 'AD-AXISBK-S',
     body: 'INR 67680.00 credited to Axis Bank A/c XX4821 on 30-10-26 at 15:39:12 IST. Ref: NEFT/ABCDH00001234567/ACME.View bal: https:/ ccm.axis.bank.in/AXISBK/xxxxxxxx',

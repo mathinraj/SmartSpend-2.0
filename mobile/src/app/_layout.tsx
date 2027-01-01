@@ -151,6 +151,7 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="reminder" options={{ title: t('Reminder'), presentation: 'modal' }} />
           <Stack.Screen name="sms/index" options={{ title: t('Traky') }} />
           <Stack.Screen name="sms/settings" options={{ title: t('Traky') }} />
+          <Stack.Screen name="sms/quick" options={{ presentation: 'transparentModal', headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="sms/messages" options={{ title: t('Messages looked at') }} />
           <Stack.Screen name="sms/report" options={{ title: t('Report a message'), presentation: 'modal' }} />
           <Stack.Screen name="sms/reliable" options={{ title: t('Reliable alerts') }} />

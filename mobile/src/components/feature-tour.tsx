@@ -61,7 +61,7 @@ const SLIDES: Slide[] = [
   },
   {
     key: 'sms',
-    icon: 'bot',
+    icon: 'traky',
     color: '#0984E3',
     title: tKey('Meet Traky'),
     text: tKey('Traky reads payment SMS from your bank and notifications from payment apps on this phone, and turns them into entries you review.'),

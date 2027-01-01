@@ -33,7 +33,7 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="bank" hidden={!smsTab}>
         <NativeTabs.Trigger.Label>{t('Traky')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'face.smiling', selected: 'face.smiling.inverse' }} md="smart_toy" />
+        <NativeTabs.Trigger.Icon src={require('@/assets/images/traky-tab.png')} />
         {smsOn && smsPending ? <NativeTabs.Trigger.Badge>{smsPending > 99 ? '99+' : String(smsPending)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">

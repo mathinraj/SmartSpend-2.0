@@ -8,7 +8,8 @@ object SmsFilter {
   private val dlt = Regex("^[A-Za-z]{2}-[A-Za-z0-9]{3,9}(-[STGstg])?$")
   private val promotional = Regex("^[A-Za-z]{2}-[A-Za-z0-9]{3,9}-[Pp]$")
   private val phone = Regex("^\\+?[0-9][0-9\\s-]{5,}$")
-  private val amount = Regex("(?i)(?:₹|\\brs\\.?|\\binr)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)")
+  // "payment of 636.70": some card and pay-later messages leave the currency out (as in parser.ts).
+  private val amount = Regex("(?i)(?:₹|\\brs\\.?|\\binr|\\bpayment of)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)")
   private val verb = Regex("(?i)\\b(debited|credited|spent|paid|sent|received|withdrawn|refunded|reversed)\\b")
   private val skip = Regex("(?i)\\b(otp|one time password|verification code|will be debited|failed|declined|requested|statement)\\b")
 

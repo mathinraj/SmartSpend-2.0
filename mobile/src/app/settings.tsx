@@ -286,7 +286,7 @@ export default function SettingsScreen() {
             {smsImportAvailable ? (
               <ListRow
                 divider
-                leading={<Icon name="bot" color={colors.primary} />}
+                leading={<Icon name="traky" color={colors.primary} />}
                 title={t('Traky · Auto-capture')}
                 subtitle={
                   settings && autoCaptureOn(settings)

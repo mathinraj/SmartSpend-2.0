@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SvgXml } from 'react-native-svg';
 
-import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
+import { TRAKY_AVATAR_XML } from '@/constants/traky';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -15,12 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 const AVATAR = 36;
 
 export function TrakyAvatar() {
-  const colors = useTheme();
-  return (
-    <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-      <Icon name="bot" size={20} color={colors.onPrimary} />
-    </View>
-  );
+  return <SvgXml xml={TRAKY_AVATAR_XML} width={AVATAR} height={AVATAR} />;
 }
 
 /** Fades in `step` beats after the screen opens, so a chat arrives one message at a time. */
@@ -74,13 +70,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: Spacing.sm,
-  },
-  avatar: {
-    width: AVATAR,
-    height: AVATAR,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   spacer: {
     width: AVATAR,

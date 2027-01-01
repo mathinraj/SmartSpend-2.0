@@ -7,7 +7,7 @@ import { parseSender, type Institution, type InstitutionKind } from './senders';
  */
 
 /** Bump when parsing changes, so stored unparsed messages are read again once. */
-export const SMS_PARSER_VERSION = 2;
+export const SMS_PARSER_VERSION = 3;
 
 export type IgnoreReason =
   | 'personal'
@@ -75,8 +75,8 @@ export interface SmsInput {
 export const READY_CONFIDENCE = 0.7;
 
 const AMOUNT = /(?:₹|\brs\.?|\binr)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/gi;
-// SBI's UPI alerts omit the currency: "debited by 150.0"; KVB: "A debit transaction of 5000.00".
-const BARE_AMOUNT = /\b(?:(?:debited|credited)\s+(?:by|with|for)|(?:debit|credit) transaction of)\s+([0-9][0-9,]*(?:\.\d{1,2})?)\b/i;
+// SBI's UPI alerts omit the currency: "debited by 150.0"; KVB: "A debit transaction of 5000.00"; Flipkart Pay Later: "Payment of 636.70 received".
+const BARE_AMOUNT = /\b(?:(?:debited|credited)\s+(?:by|with|for)|(?:debit|credit) transaction of|payment of)\s+([0-9][0-9,]*(?:\.\d{1,2})?)\b/i;
 const FOREIGN = /\b(usd|eur|gbp|aed|qar|sar|sgd|aud|cad|jpy|chf|thb|myr|omr|kwd|bhd|nzd|hkd|cny|lkr|npr)\s*([0-9][0-9,]*(?:\.\d+)?)/i;
 const NOT_AMOUNT_BEFORE = /(?:bal(?:ance)?|limit|outstanding|avl|available|due|fee|min(?:imum)?|total)\b[^0-9]{0,12}$/i;
 
@@ -104,7 +104,7 @@ const RULES: [IgnoreReason, RegExp][] = [
 const STATEMENT = /\bstatement\b.{0,60}\b(generated|is sent|sent to|is ready)\b|\b(min(?:imum)?\.?\s*(?:amt|amount)\s*due|total (?:amt|amount) due|minimum of (?:rs|inr|₹)|is due (?:by|on)|due by|due on|please ignore if paid|bill (?:of [^.]{0,30})?is due)\b/i;
 const OFFER = /\b(offer|cashback offer|voucher|coupon|reward points?|pre[\s-]?approved|loan of up ?to|eligible for|apply now|limited period|congratulations|rummy|betting|jackpot|emi conversion|convert (?:it |this |the )?(?:in)?to emi)\b/i;
 const BALANCE_ONLY = /\b(?:balance|bal)\b.{0,40}\b(?:is|as of|as on)\b|\bis the balance\b|\bavailable balance (?:in|of)\b/i;
-const CARD_PAYMENT = /\breceived payment of\b.{0,80}\bcredit card\b|\bpayment of\b.{0,40}\b(?:has been )?received\b.{0,40}\b(?:towards|on|for|in)\b.{0,30}\b(?:credit card|card|bobcard)\b|\bpayment\b.{0,40}\breceived (?:towards|for|on) your\b.{0,40}\bcard\b|\bcredit card (?:bill )?payment\b.{0,40}\b(?:received|successful|credited)\b/i;
+const CARD_PAYMENT = /\breceived payment of\b.{0,80}\bcredit card\b|\bpayment of\b.{0,40}\b(?:has been )?received\b.{0,40}\b(?:towards|on|for|in|against)\b.{0,30}\b(?:credit card|card|bobcard|pay ?later)\b|\bpayment\b.{0,40}\breceived (?:towards|for|on) your\b.{0,40}\bcard\b|\bcredit card (?:bill )?payment\b.{0,40}\b(?:received|successful|credited)\b/i;
 const REFUND = /\b(refund(?:ed)?|reversed|reversal)\b/i;
 
 export function parseSms(input: SmsInput): SmsParseResult {
@@ -383,7 +383,8 @@ function findBalance(body: string): number | null {
 
 function findMode(body: string, isCard: boolean): PaymentMode {
   if (/\b(atm|cash withdrawal|withdrawn at|cash wdl|atm wdl)\b/i.test(body)) return 'atm';
-  if (/\bupi\b|@[a-z]{2,}\b|\bvpa\b/i.test(body)) return 'upi';
+  // A UPI ID (name@okhdfcbank), not an email address (care@bank.com).
+  if (/\bupi\b|@[a-z]{2,}\b(?!\.[a-z])|\bvpa\b/i.test(body)) return 'upi';
   if (/\bimps\b/i.test(body)) return 'imps';
   if (/\bneft\b/i.test(body)) return 'neft';
   if (/\brtgs\b/i.test(body)) return 'rtgs';

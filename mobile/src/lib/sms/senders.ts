@@ -37,6 +37,7 @@ const INSTITUTIONS: [code: string, institution: Institution][] = [
   ['SLICEIT', { name: 'slice', kind: 'card' }],
   ['UNICRD', { name: 'Uni Card', kind: 'card' }],
   ['AMEXIN', { name: 'American Express', kind: 'card' }],
+  ['FFPL', { name: 'Flipkart Pay Later', kind: 'card' }],
   ['JIOPBS', { name: 'Jio Payments Bank', kind: 'bank' }],
   ['PAYTMB', { name: 'Paytm Payments Bank', kind: 'bank' }],
   ['AIRBNK', { name: 'Airtel Payments Bank', kind: 'bank' }],

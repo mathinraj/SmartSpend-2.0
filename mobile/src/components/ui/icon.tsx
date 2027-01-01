@@ -1,6 +1,8 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Platform, useWindowDimensions, type ColorValue } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 
+import { TRAKY_GLYPH_XML } from '@/constants/traky';
 import { useTheme } from '@/hooks/use-theme';
 
 /** SF Symbols on iOS, Material Symbols on Android. Add new icons here rather than inline. */
@@ -13,7 +15,8 @@ const ICONS = {
   chevronUp: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' },
   lock: { ios: 'lock', android: 'lock', web: 'lock' },
   bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
-  bot: { ios: 'face.smiling', android: 'smart_toy', web: 'smart_toy' },
+  /** Traky's owl; drawn from `TRAKY_GLYPH_XML`, these names are unused. */
+  traky: { ios: 'face.smiling', android: 'smart_toy', web: 'smart_toy' },
   upload: { ios: 'square.and.arrow.up', android: 'upload', web: 'upload' },
   download: { ios: 'square.and.arrow.down', android: 'download', web: 'download' },
   table: { ios: 'tablecells', android: 'table_view', web: 'table_view' },
@@ -92,6 +95,7 @@ export function Icon({ name, size = 24, color }: IconProps) {
   // Android draws these as font glyphs, which grow with the system font size while their box stays `size`;
   // with large text or display zoom they'd be cut off. `style` keeps the box, the smaller size undoes the scaling.
   const { fontScale } = useWindowDimensions();
+  if (name === 'traky') return <SvgXml xml={TRAKY_GLYPH_XML} width={size} height={size} color={color ?? colors.text} />;
   const glyph = Platform.OS === 'android' ? size / fontScale : size;
   return <SymbolView name={ICONS[name]} size={glyph} style={{ width: size, height: size }} tintColor={color ?? colors.text} />;
 }

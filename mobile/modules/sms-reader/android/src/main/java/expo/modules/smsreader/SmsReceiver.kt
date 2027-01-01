@@ -16,7 +16,8 @@ import android.provider.Telephony
 
 /**
  * Posts "₹450.00 debited · HDFCBK" when a bank SMS arrives, even with the app closed. It stores nothing:
- * tapping the notification opens the app, which scans the inbox and parses the message itself.
+ * tapping the notification opens the app's quick-add sheet (`…/sms/quick`), which scans the inbox and parses
+ * the message itself.
  * Message text is never logged.
  */
 class SmsReceiver : BroadcastReceiver() {
@@ -30,7 +31,11 @@ class SmsReceiver : BroadcastReceiver() {
       if (!SmsFilter.isBusinessSender(address)) continue
       val body = parts.joinToString("") { it.displayMessageBody ?: "" }
       val alert = SmsFilter.alertFor(body) ?: continue
-      notify(context, prefs.getString(KEY_LINK, null), SmsFilter.senderLabel(address), alert, (address + body).hashCode())
+      // The tap opens a quick-add sheet for this message; the text rides in the link so the app can find it.
+      val link = prefs.getString(KEY_LINK, null)?.let {
+        Uri.parse(it).buildUpon().appendPath("quick").appendQueryParameter("sender", address).appendQueryParameter("body", body).build().toString()
+      }
+      notify(context, link, SmsFilter.senderLabel(address), alert, (address + body).hashCode())
     }
   }
 
@@ -51,7 +56,8 @@ class SmsReceiver : BroadcastReceiver() {
     val open = (if (link != null) Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(context.packageName)
       else context.packageManager.getLaunchIntentForPackage(context.packageName))
       ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP) ?: return
-    val tap = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    // One PendingIntent per message (request code `id`), or every notification would open the latest one.
+    val tap = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     val icon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
       .takeIf { it != 0 } ?: context.applicationInfo.icon
 

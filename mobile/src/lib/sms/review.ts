@@ -1,11 +1,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { isUncategorized } from '@/db/categories';
-import { addSmsTransaction, getSmsMessage, listSmsReview, markSmsAdded, rememberChoice, type SmsMessage } from '@/db/sms';
+import { addSmsTransaction, findSmsIdByKey, getSmsMessage, listSmsReview, markSmsAdded, rememberChoice, type SmsMessage } from '@/db/sms';
 import { getTransaction, type NewTransaction } from '@/db/transactions';
 import { tKey } from '@/i18n';
 import { merchantKey } from '@/lib/sms/categorize';
 import { autoAddReady, buildChoice, loadSuggestContext, suggestFor, suggestWith, type SmsSuggestion } from '@/lib/sms/ingest';
+import { parseSms } from '@/lib/sms/parser';
 
 export interface SmsDuplicateInfo {
   kind: 'sms' | 'txn';
@@ -26,6 +27,15 @@ export interface SmsReviewItem {
 export function smsSourceLabel(m: Pick<SmsMessage, 'source' | 'sender' | 'senderCode'>, t: (text: string, vars?: Record<string, string>) => string): string {
   const name = m.senderCode ?? m.sender;
   return m.source === 'notification' ? t('{app} notification', { app: name }) : name;
+}
+
+/** The waiting item for one SMS (from its notification's link), or null once it's added, ignored or not found. */
+export async function loadQuickItem(db: SQLiteDatabase, sender: string, body: string): Promise<SmsReviewItem | null> {
+  const parse = parseSms({ sender, body, receivedAt: Date.now() });
+  if (parse.kind === 'ignored') return null;
+  const id = await findSmsIdByKey(db, parse.key);
+  if (!id) return null;
+  return (await loadSmsReview(db)).find((i) => i.message.id === id && i.message.status === 'pending') ?? null;
 }
 
 /** The review list with account/category suggestions and what each possible duplicate matches. */

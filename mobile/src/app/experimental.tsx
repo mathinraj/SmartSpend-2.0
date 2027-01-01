@@ -55,7 +55,7 @@ export default function ExperimentalScreen() {
           <SectionHeader title={t('In testing')} />
           <Card flush>
             <ListRow
-              leading={<Icon name="bot" color={colors.primary} />}
+              leading={<Icon name="traky" color={colors.primary} />}
               title={t('Traky · Auto-capture')}
               subtitle={settings && autoCaptureOn(settings) ? t('On') : t('Add transactions from bank SMS and app notifications')}
               trailing={<BetaBadge />}

@@ -321,6 +321,8 @@ const sms: StringTable = {
     'I can add your payments from bank SMS and payment app notifications, so you don’t have to type them in. Want me to?':
       'मैं बैंक SMS और पेमेंट ऐप की सूचनाओं से आपके भुगतान जोड़ सकता हूँ, ताकि आपको टाइप न करना पड़े। क्या मैं जोड़ूँ?',
     'Set me up': 'मुझे सेट करें',
+    'New payment': 'नया भुगतान',
+    'This payment isn’t waiting any more. It may already be added or ignored.': 'यह भुगतान अब इंतज़ार में नहीं है। शायद यह पहले ही जोड़ा या अनदेखा किया जा चुका है।',
     'Great! I can read two things on this phone. Turn on one or both.': 'बढ़िया! मैं इस फ़ोन पर दो चीज़ें पढ़ सकता हूँ। एक या दोनों चालू करें।',
     'Open Traky': 'Traky खोलें',
     'Nothing is read until SpendTrak is allowed.': 'SpendTrak को अनुमति मिलने तक कुछ भी नहीं पढ़ा जाता।',
@@ -658,6 +660,8 @@ const sms: StringTable = {
     'I can add your payments from bank SMS and payment app notifications, so you don’t have to type them in. Want me to?':
       'வங்கி SMS, பேமெண்ட் ஆப் அறிவிப்புகளிலிருந்து உங்கள் பணம் செலுத்தல்களை நான் சேர்க்க முடியும், நீங்கள் தட்டச்சு செய்ய வேண்டாம். சேர்க்கட்டுமா?',
     'Set me up': 'என்னை அமையுங்கள்',
+    'New payment': 'புதிய பணம் செலுத்தல்',
+    'This payment isn’t waiting any more. It may already be added or ignored.': 'இந்தப் பணம் செலுத்தல் இனி காத்திருக்கவில்லை. ஏற்கெனவே சேர்க்கப்பட்டிருக்கலாம் அல்லது புறக்கணிக்கப்பட்டிருக்கலாம்.',
     'Great! I can read two things on this phone. Turn on one or both.': 'அருமை! இந்த ஃபோனில் இரண்டைப் படிக்க முடியும். ஒன்றையோ இரண்டையுமோ இயக்கவும்.',
     'Open Traky': 'Traky-ஐத் திற',
     'Nothing is read until SpendTrak is allowed.': 'SpendTrak-க்கு அனுமதி கிடைக்கும் வரை எதுவும் படிக்கப்படாது.',
