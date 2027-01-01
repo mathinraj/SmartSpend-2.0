@@ -24,6 +24,7 @@ import { track } from '@/lib/analytics';
 import { MASKED_AMOUNT } from '@/lib/balance-privacy';
 import { showDialog } from '@/lib/dialog';
 import { openHomeCustomizer } from '@/lib/home-customizer';
+import { pickDate } from '@/lib/pickers';
 import { router } from '@/lib/router';
 import {
   ADD_BUTTONS_WIDGET,
@@ -138,22 +139,20 @@ export default function CustomizeScreen() {
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title={t('Month starts on')} />
-        <Card>
-          <Text variant="caption" tone="secondary">
-            {t('For “this month” on Home, budgets, Analytics and the monthly summary. Pick your payday to see spending per pay cycle.')}
-          </Text>
-          <ChipGroup>
-            {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
-              <Chip
-                key={day}
-                size="small"
-                label={day === 1 ? t('1st (calendar month)') : String(day)}
-                selected={settings.monthStartDay === day}
-                onPress={() => void updateSettings(db, { monthStartDay: day })}
-              />
-            ))}
-          </ChipGroup>
+        <Card flush>
+          <ListRow
+            leading={<Icon name="calendar" color={colors.primary} />}
+            title={t('Month starts on')}
+            subtitle={settings.monthStartDay === 1 ? t('1st (calendar month)') : t('Day {day} of each month, e.g. your payday', { day: settings.monthStartDay })}
+            onPress={() => {
+              const now = new Date();
+              pickDate(new Date(now.getFullYear(), now.getMonth(), settings.monthStartDay), (date) => {
+                const day = date.getDate();
+                if (day > 28) showDialog(t('Pick a day up to the 28th'), t('Not every month has day {day}, so months can start on the 1st to the 28th.', { day }));
+                else void updateSettings(db, { monthStartDay: day });
+              });
+            }}
+          />
         </Card>
       </View>
 

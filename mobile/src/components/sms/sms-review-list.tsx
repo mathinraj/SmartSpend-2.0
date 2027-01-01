@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, BackHandler, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, BackHandler, FlatList, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import { BetaBadge } from '@/components/sms/beta-badge';
 import { BulkPicker } from '@/components/sms/bulk-picker';
 import { SmsReviewCard } from '@/components/sms/sms-review-card';
 import { TrakySays, TrakyStep } from '@/components/sms/traky';
+import { TrakySettings } from '@/components/sms/traky-settings';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -53,6 +54,8 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
   const expenseCategories = useDbQuery(listCategories, ['categories', 'subcategories'], 'expense');
   const incomeCategories = useDbQuery(listCategories, ['categories', 'subcategories'], 'income');
   const uncategorized = useDbQuery(countUncategorizedCaptured, ['transactions']);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const introScroll = useRef<ScrollViewInstance>(null);
   const [adding, setAdding] = useState(false);
   const [scanning, setScanning] = useState(false);
   // Selecting several messages to ignore, categorize or add together.
@@ -100,20 +103,27 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
     );
   }
 
-  if (!autoCaptureOn(settings)) {
+  // The setup continues as a chat right here, and stays until its Continue, even once something is on.
+  if (!autoCaptureOn(settings) || setupOpen) {
     return (
-      <View style={[styles.flex, styles.content, contentWidth, padding, { backgroundColor: colors.background }]}>
+      <ScrollView ref={introScroll} style={[styles.flex, { backgroundColor: colors.background }]} contentContainerStyle={[styles.content, contentWidth, padding]}>
         {header}
         <View style={styles.intro}>
           <TrakySays step={0}>{t('Hi, I’m Traky 👋')}</TrakySays>
           <TrakySays step={1} avatar={false}>
             {t('I can add your payments from bank SMS and payment app notifications, so you don’t have to type them in. Want me to?')}
           </TrakySays>
-          <TrakyStep step={2}>
-            <Button label={t('Set me up')} icon="sparkles" onPress={() => router.push('/sms/settings')} />
-          </TrakyStep>
+          {setupOpen ? (
+            <View onLayout={(e) => introScroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y), animated: true })}>
+              <TrakySettings embedded onContinue={() => setSetupOpen(false)} />
+            </View>
+          ) : (
+            <TrakyStep step={2}>
+              <Button label={t('Set me up')} icon="sparkles" onPress={() => setSetupOpen(true)} />
+            </TrakyStep>
+          )}
         </View>
-      </View>
+      </ScrollView>
     );
   }
 

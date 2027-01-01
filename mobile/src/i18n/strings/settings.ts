@@ -416,6 +416,10 @@ const settings: StringTable = {
     'For “this month” on Home, budgets, Analytics and the monthly summary. Pick your payday to see spending per pay cycle.':
       'होम पर “इस महीने”, बजट, एनालिटिक्स और मासिक सारांश के लिए। हर वेतन-चक्र का खर्च देखने के लिए अपनी सैलरी की तारीख चुनें।',
     '1st (calendar month)': '1 (कैलेंडर महीना)',
+    'Day {day} of each month, e.g. your payday': 'हर महीने की {day} तारीख, जैसे आपकी सैलरी की तारीख',
+    'Pick a day up to the 28th': '28 तारीख तक का कोई दिन चुनें',
+    'Not every month has day {day}, so months can start on the 1st to the 28th.': 'हर महीने में {day} तारीख नहीं होती, इसलिए महीना 1 से 28 तारीख के बीच ही शुरू हो सकता है।',
+    'For all savings accounts, on Home. Also in Settings → Customize.': 'सभी सेविंग्स खातों के लिए, होम पर। सेटिंग्स → कस्टमाइज़ में भी।',
     'Explore with sample data first': 'पहले सैंपल डेटा के साथ देखें',
     'Used for your greeting on the Home screen. Both are optional and can be changed later in Settings.':
       'होम स्क्रीन पर आपके अभिवादन के लिए। दोनों वैकल्पिक हैं और बाद में सेटिंग्स में बदले जा सकते हैं।',
@@ -833,6 +837,10 @@ const settings: StringTable = {
     'For “this month” on Home, budgets, Analytics and the monthly summary. Pick your payday to see spending per pay cycle.':
       'முகப்பில் “இந்த மாதம்”, பட்ஜெட்கள், பகுப்பாய்வு, மாதச் சுருக்கம் ஆகியவற்றுக்கு. ஒவ்வொரு சம்பளச் சுழற்சியின் செலவைப் பார்க்க உங்கள் சம்பள நாளைத் தேர்ந்தெடுக்கவும்.',
     '1st (calendar month)': '1 (நாட்காட்டி மாதம்)',
+    'Day {day} of each month, e.g. your payday': 'ஒவ்வொரு மாதமும் {day}-ஆம் தேதி, உதாரணமாக உங்கள் சம்பள நாள்',
+    'Pick a day up to the 28th': '28-ஆம் தேதி வரையிலான ஒரு நாளைத் தேர்ந்தெடுக்கவும்',
+    'Not every month has day {day}, so months can start on the 1st to the 28th.': 'எல்லா மாதங்களிலும் {day}-ஆம் தேதி இருப்பதில்லை, அதனால் மாதம் 1 முதல் 28-ஆம் தேதிக்குள் தொடங்கலாம்.',
+    'For all savings accounts, on Home. Also in Settings → Customize.': 'எல்லாச் சேமிப்புக் கணக்குகளுக்கும், முகப்பில். அமைப்புகள் → தனிப்பயனாக்கு பகுதியிலும் உள்ளது.',
     'Explore with sample data first': 'முதலில் மாதிரித் தரவுடன் பாருங்கள்',
     'Used for your greeting on the Home screen. Both are optional and can be changed later in Settings.':
       'முகப்புத் திரையில் உங்களை வாழ்த்த. இரண்டும் விருப்பத்தேர்வு, பின்னர் அமைப்புகளில் மாற்றலாம்.',

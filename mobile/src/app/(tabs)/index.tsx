@@ -203,7 +203,15 @@ export default function HomeScreen() {
             {showCurrencyChip(settings) && settings ? (
               <CurrencyChip code={settings.currency} onPress={() => router.push('/currency')} />
             ) : null}
-            {reminderShortcut ? <IconButton icon="bell" accessibilityLabel={t('Reminder settings')} onPress={() => router.push('/reminders')} /> : null}
+            {reminderShortcut ? (
+              <View>
+                <IconButton icon="bell" accessibilityLabel={t('Reminder settings')} onPress={() => router.push('/reminders')} />
+                {/* A small gear so the bell reads as "reminder settings", not notifications. */}
+                <View pointerEvents="none" style={[styles.gearBadge, { backgroundColor: colors.primary, borderColor: colors.background }]}>
+                  <Icon name="settings" size={11} color={colors.onPrimary} />
+                </View>
+              </View>
+            ) : null}
             {smsTab ? <IconButton icon="wallet" accessibilityLabel={t('Accounts')} onPress={() => router.push('/account')} /> : null}
             <View>
             <IconButton
@@ -396,6 +404,17 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
     borderWidth: 2,
+  },
+  gearBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 19,
+    height: 19,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   root: {
     flex: 1,

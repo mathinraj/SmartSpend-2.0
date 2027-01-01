@@ -5,6 +5,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Chip, ChipGroup } from '@/components/ui/chip';
 import { FormScreen } from '@/components/ui/form-screen';
+import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { Field, Input, TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
@@ -283,6 +284,14 @@ export function AccountForm({ initial }: AccountFormProps) {
               />
             ))}
           </ChipGroup>
+          {type === 'bank' && subType === 'savings' && settings ? (
+            <SwitchRow
+              title={t('Leave savings accounts out of the total')}
+              subtitle={t('For all savings accounts, on Home. Also in Settings → Customize.')}
+              value={settings.excludeSavingsFromBalance}
+              onValueChange={(excludeSavingsFromBalance) => void updateSettings(db, { excludeSavingsFromBalance })}
+            />
+          ) : null}
         </Field>
       ) : null}
 
