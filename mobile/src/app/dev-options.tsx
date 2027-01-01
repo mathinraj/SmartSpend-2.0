@@ -149,7 +149,7 @@ export default function DevOptionsScreen() {
             />
           </Card>
           <Text variant="caption" tone="secondary">
-            {t('Needs notification access. Recording follows “Read payment app notifications” in Auto-capture.')}
+            {t('Needs notification access. Recording follows “Read payment app notifications” in Traky.')}
           </Text>
           <Card flush>
             <ListRow

@@ -274,7 +274,6 @@ const sms: StringTable = {
     'Payment app notifications': 'पेमेंट ऐप की सूचनाएँ',
     'Allow notification access': 'सूचना एक्सेस की अनुमति दें',
     'Read payment app notifications': 'पेमेंट ऐप की सूचनाएँ पढ़ें',
-    'Auto-capture': 'ऑटो-कैप्चर',
     '{count} notifications found': '{count} सूचनाएँ मिलीं',
     '1 notification found': '1 सूचना मिली',
     '{pending} new in the review list, {auto} added automatically. All of them are in the export.':
@@ -282,26 +281,39 @@ const sms: StringTable = {
     'Fetch notifications on screen': 'स्क्रीन पर मौजूद सूचनाएँ लाएँ',
     'From bank, UPI and card apps, including ones from before capture was on': 'बैंक, UPI और कार्ड ऐप्स से, कैप्चर चालू होने से पहले की भी',
     'Accept adb test notifications': 'adb टेस्ट सूचनाएँ स्वीकार करें',
-    'Needs notification access. Recording follows “Read payment app notifications” in Auto-capture.':
-      'सूचना एक्सेस चाहिए। रिकॉर्डिंग ऑटो-कैप्चर के “पेमेंट ऐप की सूचनाएँ पढ़ें” के अनुसार होती है।',
+    'Needs notification access. Recording follows “Read payment app notifications” in Traky.':
+      'सूचना एक्सेस चाहिए। रिकॉर्डिंग Traky के “पेमेंट ऐप की सूचनाएँ पढ़ें” के अनुसार होती है।',
     'Add transactions from bank SMS and app notifications': 'बैंक SMS और ऐप सूचनाओं से लेन-देन जोड़ें',
     'UPI and wallet apps': 'UPI और वॉलेट ऐप्स',
     'Bank apps': 'बैंक ऐप्स',
     'Credit card apps': 'क्रेडिट कार्ड ऐप्स',
     'Reads only messages from banks and other business senders, and notifications from the payment apps you choose. Messages from people are never read.':
       'सिर्फ़ बैंकों और दूसरे व्यावसायिक भेजने वालों के मैसेज, और आपके चुने पेमेंट ऐप्स की सूचनाएँ पढ़ता है। लोगों के मैसेज कभी नहीं पढ़े जाते।',
-    'Add transactions automatically': 'लेन-देन अपने-आप जोड़ें',
-    'SpendTrak reads your bank SMS and payment app notifications on this phone and offers each payment as a transaction. Turn on either or both.':
-      'SpendTrak इसी फ़ोन पर आपके बैंक SMS और पेमेंट ऐप की सूचनाएँ पढ़ता है और हर भुगतान को लेन-देन के रूप में सुझाता है। किसी एक को या दोनों को चालू करें।',
     'UPI, bank and credit card apps. Catches small UPI payments that banks no longer send SMS for.':
       'UPI, बैंक और क्रेडिट कार्ड ऐप्स। उन छोटे UPI भुगतानों को पकड़ता है जिनका SMS बैंक अब नहीं भेजते।',
     'None of the {count} apps SpendTrak reads are installed on this phone. Ones you install later are read too.':
       'SpendTrak जिन {count} ऐप्स को पढ़ता है, उनमें से कोई इस फ़ोन पर इंस्टॉल नहीं है। बाद में इंस्टॉल करने पर वे भी पढ़े जाएँगे।',
     'For both': 'दोनों के लिए',
-    'Turn on Auto-capture': 'ऑटो-कैप्चर चालू करें',
-    'Auto-capture is off': 'ऑटो-कैप्चर बंद है',
-    'Turn it on to add transactions from bank SMS and payment app notifications.': 'बैंक SMS और पेमेंट ऐप की सूचनाओं से लेन-देन जोड़ने के लिए इसे चालू करें।',
-    'Set up Auto-capture': 'ऑटो-कैप्चर सेट करें',
+    Traky: 'Traky',
+    'Traky found 1 payment to review': 'Traky को समीक्षा के लिए 1 भुगतान मिला',
+    'Traky found {count} payments to review': 'Traky को समीक्षा के लिए {count} भुगतान मिले',
+    'From bank SMS and app notifications': 'बैंक SMS और ऐप सूचनाओं से',
+    'When Google Pay, PhonePe, your bank’s app or your card’s app tells you about a payment, SpendTrak reads it too. This catches the small UPI payments banks no longer send SMS for.':
+      'जब Google Pay, PhonePe, आपके बैंक या कार्ड का ऐप किसी भुगतान की सूचना देता है, तो SpendTrak उसे भी पढ़ता है। इससे वे छोटे UPI भुगतान भी पकड़ में आते हैं जिनका SMS बैंक अब नहीं भेजते।',
+    'Turn on notification access': 'सूचना एक्सेस चालू करें',
+    'What Traky reads': 'Traky क्या पढ़ता है',
+    'Hi, I’m Traky 👋': 'नमस्ते, मैं Traky हूँ 👋',
+    'I add your payments to SpendTrak for you, so you don’t have to type them in. I can read two things on this phone. Turn on one or both.':
+      'मैं आपके भुगतान SpendTrak में खुद जोड़ देता हूँ, ताकि आपको टाइप न करना पड़े। मैं इस फ़ोन पर दो चीज़ें पढ़ सकता हूँ। एक या दोनों चालू करें।',
+    'My promises to you:': 'आपसे मेरे वादे:',
+    'Meet Traky': 'Traky से मिलिए',
+    'Traky reads payment SMS from your bank and notifications from payment apps on this phone, and turns them into entries you review.':
+      'Traky इस फ़ोन पर आपके बैंक के भुगतान SMS और पेमेंट ऐप्स की सूचनाएँ पढ़कर उन्हें ऐसी एंट्री में बदलता है जिन्हें आप जाँचते हैं।',
+    'Traky settings': 'Traky सेटिंग्स',
+    'I can add your payments from bank SMS and payment app notifications, so you don’t have to type them in. Want me to?':
+      'मैं बैंक SMS और पेमेंट ऐप की सूचनाओं से आपके भुगतान जोड़ सकता हूँ, ताकि आपको टाइप न करना पड़े। क्या मैं जोड़ूँ?',
+    'Set me up': 'मुझे सेट करें',
+    'Open Traky': 'Traky खोलें',
     'Nothing is read until SpendTrak is allowed.': 'SpendTrak को अनुमति मिलने तक कुछ भी नहीं पढ़ा जाता।',
     'Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.':
       'यहाँ चुने गए ऐप्स की सूचनाएँ ही इसी फ़ोन पर 7 दिन तक रखी जाती हैं। बाकी सूचनाएँ कभी नहीं पढ़ी जातीं।',
@@ -590,7 +602,6 @@ const sms: StringTable = {
     'Payment app notifications': 'பேமெண்ட் ஆப் அறிவிப்புகள்',
     'Allow notification access': 'அறிவிப்பு அணுகலை அனுமதி',
     'Read payment app notifications': 'பேமெண்ட் ஆப் அறிவிப்புகளைப் படி',
-    'Auto-capture': 'தானியங்கிப் பதிவு',
     '{count} notifications found': '{count} அறிவிப்புகள் கிடைத்தன',
     '1 notification found': '1 அறிவிப்பு கிடைத்தது',
     '{pending} new in the review list, {auto} added automatically. All of them are in the export.':
@@ -598,26 +609,39 @@ const sms: StringTable = {
     'Fetch notifications on screen': 'திரையில் உள்ள அறிவிப்புகளைப் பெறு',
     'From bank, UPI and card apps, including ones from before capture was on': 'வங்கி, UPI, கார்டு ஆப்களிலிருந்து, பதிவு இயக்கப்படும் முன் வந்தவை உட்பட',
     'Accept adb test notifications': 'adb சோதனை அறிவிப்புகளை ஏற்று',
-    'Needs notification access. Recording follows “Read payment app notifications” in Auto-capture.':
-      'அறிவிப்பு அணுகல் தேவை. தானியங்கிப் பதிவில் உள்ள “பேமெண்ட் ஆப் அறிவிப்புகளைப் படி” அமைப்பின்படி பதிவாகும்.',
+    'Needs notification access. Recording follows “Read payment app notifications” in Traky.':
+      'அறிவிப்பு அணுகல் தேவை. Traky-இல் உள்ள “பேமெண்ட் ஆப் அறிவிப்புகளைப் படி” அமைப்பின்படி பதிவாகும்.',
     'Add transactions from bank SMS and app notifications': 'வங்கி SMS, ஆப் அறிவிப்புகளிலிருந்து பரிவர்த்தனைகளைச் சேர்',
     'UPI and wallet apps': 'UPI, வாலட் ஆப்கள்',
     'Bank apps': 'வங்கி ஆப்கள்',
     'Credit card apps': 'கிரெடிட் கார்டு ஆப்கள்',
     'Reads only messages from banks and other business senders, and notifications from the payment apps you choose. Messages from people are never read.':
       'வங்கிகள், பிற வணிக அனுப்புநர்களின் செய்திகளையும், நீங்கள் தேர்ந்தெடுக்கும் பேமெண்ட் ஆப்களின் அறிவிப்புகளையும் மட்டுமே படிக்கும். மனிதர்களின் செய்திகள் ஒருபோதும் படிக்கப்படாது.',
-    'Add transactions automatically': 'பரிவர்த்தனைகளைத் தானாகச் சேர்',
-    'SpendTrak reads your bank SMS and payment app notifications on this phone and offers each payment as a transaction. Turn on either or both.':
-      'SpendTrak இந்த ஃபோனிலேயே உங்கள் வங்கி SMS, பேமெண்ட் ஆப் அறிவிப்புகளைப் படித்து, ஒவ்வொரு பணம் செலுத்தலையும் பரிவர்த்தனையாகப் பரிந்துரைக்கும். ஒன்றையோ இரண்டையுமோ இயக்கவும்.',
     'UPI, bank and credit card apps. Catches small UPI payments that banks no longer send SMS for.':
       'UPI, வங்கி, கிரெடிட் கார்டு ஆப்கள். வங்கிகள் இனி SMS அனுப்பாத சிறிய UPI பணம் செலுத்தல்களைப் பிடிக்கும்.',
     'None of the {count} apps SpendTrak reads are installed on this phone. Ones you install later are read too.':
       'SpendTrak படிக்கும் {count} ஆப்களில் எதுவும் இந்த ஃபோனில் நிறுவப்படவில்லை. பின்னர் நிறுவுபவையும் படிக்கப்படும்.',
     'For both': 'இரண்டுக்கும்',
-    'Turn on Auto-capture': 'தானியங்கிப் பதிவை இயக்கு',
-    'Auto-capture is off': 'தானியங்கிப் பதிவு முடக்கத்தில் உள்ளது',
-    'Turn it on to add transactions from bank SMS and payment app notifications.': 'வங்கி SMS, பேமெண்ட் ஆப் அறிவிப்புகளிலிருந்து பரிவர்த்தனைகளைச் சேர்க்க இதை இயக்கவும்.',
-    'Set up Auto-capture': 'தானியங்கிப் பதிவை அமை',
+    Traky: 'Traky',
+    'Traky found 1 payment to review': 'மதிப்பாய்வுக்கு Traky 1 பணம் செலுத்தலைக் கண்டது',
+    'Traky found {count} payments to review': 'மதிப்பாய்வுக்கு Traky {count} பணம் செலுத்தல்களைக் கண்டது',
+    'From bank SMS and app notifications': 'வங்கி SMS, ஆப் அறிவிப்புகளிலிருந்து',
+    'When Google Pay, PhonePe, your bank’s app or your card’s app tells you about a payment, SpendTrak reads it too. This catches the small UPI payments banks no longer send SMS for.':
+      'Google Pay, PhonePe, உங்கள் வங்கி அல்லது கார்டு ஆப் ஒரு பணம் செலுத்தல் பற்றி அறிவிக்கும்போது, SpendTrak அதையும் படிக்கும். வங்கிகள் இனி SMS அனுப்பாத சிறிய UPI பணம் செலுத்தல்களையும் இது பிடிக்கும்.',
+    'Turn on notification access': 'அறிவிப்பு அணுகலை இயக்கு',
+    'What Traky reads': 'Traky எதைப் படிக்கிறது',
+    'Hi, I’m Traky 👋': 'வணக்கம், நான் Traky 👋',
+    'I add your payments to SpendTrak for you, so you don’t have to type them in. I can read two things on this phone. Turn on one or both.':
+      'உங்கள் பணம் செலுத்தல்களை நானே SpendTrak-இல் சேர்க்கிறேன், நீங்கள் தட்டச்சு செய்ய வேண்டாம். இந்த ஃபோனில் இரண்டைப் படிக்க முடியும். ஒன்றையோ இரண்டையுமோ இயக்கவும்.',
+    'My promises to you:': 'உங்களுக்கு என் வாக்குறுதிகள்:',
+    'Meet Traky': 'Traky-ஐ சந்தியுங்கள்',
+    'Traky reads payment SMS from your bank and notifications from payment apps on this phone, and turns them into entries you review.':
+      'இந்த ஃபோனில் உங்கள் வங்கியின் பணம் செலுத்தல் SMS-களையும் பேமெண்ட் ஆப் அறிவிப்புகளையும் Traky படித்து, நீங்கள் சரிபார்க்கும் பதிவுகளாக மாற்றும்.',
+    'Traky settings': 'Traky அமைப்புகள்',
+    'I can add your payments from bank SMS and payment app notifications, so you don’t have to type them in. Want me to?':
+      'வங்கி SMS, பேமெண்ட் ஆப் அறிவிப்புகளிலிருந்து உங்கள் பணம் செலுத்தல்களை நான் சேர்க்க முடியும், நீங்கள் தட்டச்சு செய்ய வேண்டாம். சேர்க்கட்டுமா?',
+    'Set me up': 'என்னை அமையுங்கள்',
+    'Open Traky': 'Traky-ஐத் திற',
     'Nothing is read until SpendTrak is allowed.': 'SpendTrak-க்கு அனுமதி கிடைக்கும் வரை எதுவும் படிக்கப்படாது.',
     'Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.':
       'இங்கே தேர்ந்தெடுத்த ஆப்களின் அறிவிப்புகள் மட்டுமே இந்த ஃபோனில் 7 நாட்கள் வரை வைக்கப்படும். மற்ற அறிவிப்புகள் ஒருபோதும் படிக்கப்படாது.',

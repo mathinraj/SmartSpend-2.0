@@ -29,7 +29,7 @@ interface Step {
 const STEPS: Step[] = [
   { key: 'account', icon: 'wallet', title: tKey('Add the account you spend from'), hint: tKey('A bank account, card, cash or wallet'), href: '/account/new' },
   { key: 'transaction', icon: 'add', title: tKey('Log your first expense'), hint: tKey('Tap + any time to add one'), href: '/transaction/new' },
-  { key: 'sms', icon: 'sms', title: tKey('Turn on Auto-capture'), hint: tKey('Let SpendTrak fill in payments for you'), href: '/sms/settings' },
+  { key: 'sms', icon: 'bot', title: tKey('Meet Traky'), hint: tKey('Let SpendTrak fill in payments for you'), href: '/sms/settings' },
   { key: 'budget', icon: 'target', title: tKey('Set a monthly budget'), hint: tKey('Get a heads-up before you overspend'), href: '/budgets' },
   { key: 'planned', icon: 'repeat', title: tKey('Add a bill or subscription'), hint: tKey('Never miss a payment again'), href: '/planned/new' },
   { key: 'backup', icon: 'cloud', title: tKey('Back up your data'), hint: tKey('To your own Google Drive or a file'), href: '/drive' },

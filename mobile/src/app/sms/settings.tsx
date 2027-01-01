@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { BetaBadge } from '@/components/sms/beta-badge';
+import { TrakySays, TrakyStep } from '@/components/sms/traky';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -213,129 +214,144 @@ export default function SmsSettingsScreen() {
   const toggleApp = (pkg: string, value: boolean) =>
     void updateSettings(db, { notifyApps: value ? [...settings.notifyApps, pkg] : settings.notifyApps.filter((p) => p !== pkg) });
 
-  return (
-    <Screen variant="stack">
-      {!on ? (
+  const smsFeature = settings.smsImportEnabled ? (
+    <>
+      {!permission ? (
         <>
-          <View style={styles.row}>
-            <Text variant="title" style={styles.flex}>
-              {t('Add transactions automatically')}
+          <Card style={[styles.warning, { borderColor: colors.warning }]}>
+            <Text variant="bodyStrong">{t('SMS access is off')}</Text>
+            <Text variant="caption" tone="secondary">
+              {t("SpendTrak can't read new bank messages until you allow SMS access again.")}
             </Text>
-            <BetaBadge />
-          </View>
-          <Text variant="body" tone="secondary">
-            {t('SpendTrak reads your bank SMS and payment app notifications on this phone and offers each payment as a transaction. Turn on either or both.')}
-          </Text>
-          <Card style={styles.promises}>
-            {PROMISES.map(([icon, text]) => (
-              <View key={text} style={styles.row}>
-                <Icon name={icon} size={20} color={colors.primary} />
-                <Text variant="body" style={styles.flex}>
-                  {t(text)}
-                </Text>
-              </View>
-            ))}
           </Card>
+          {restrictedGuide}
         </>
       ) : null}
+      <Card flush>
+        <SwitchRow title={t('SMS import')} subtitle={t('Read bank messages and offer them as transactions')} value onValueChange={confirmTurnOff} leading={<Icon name="sms" color={colors.primary} />} />
+        <SwitchRow divider title={t('Notify me when a bank SMS arrives')} value={settings.smsNotify} onValueChange={setNotify} leading={<Icon name="bell" color={colors.primary} />} />
+      </Card>
+    </>
+  ) : (
+    <>
+      <Card style={styles.guide}>
+        <FeatureTitle icon="sms" title={t('Bank SMS')} />
+        <Text variant="body" tone="secondary">
+          {t('When your bank texts you about a payment, SpendTrak reads the amount, account and merchant and offers it as a transaction.')}
+        </Text>
+        <Text variant="caption" tone="secondary">
+          {t('Start with messages from the last')}
+        </Text>
+        <SegmentedControl options={HISTORY_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={days} onChange={setDays} />
+        {declined && !guide ? (
+          <>
+            <Text variant="bodyStrong">{t('SMS access not allowed')}</Text>
+            <Text variant="caption" tone="secondary">
+              {t("That's fine. SpendTrak works without it, and you can still add transactions yourself. Tap the button below whenever you want to try again.")}
+            </Text>
+          </>
+        ) : null}
+        {guide ? null : <Button label={busy ? t('Setting up…') : t('Turn on SMS import')} icon="sms" disabled={busy} onPress={turnOn} />}
+        <Text variant="caption" tone="secondary">
+          {t(
+            'Android\'s prompt says "send and view SMS messages", its name for all SMS access. SpendTrak never sends a message. It\'s a beta: some banks\' messages may be read wrongly, and you can report those from the review list.'
+          )}
+        </Text>
+      </Card>
+      {guide ? restrictedGuide : null}
+    </>
+  );
 
-      <SectionHeader title={t('Bank SMS')} />
-      {settings.smsImportEnabled ? (
+  const keptNote = (
+    <Text variant="caption" tone="secondary">
+      {t('Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.')}
+    </Text>
+  );
+  const notificationFeature = !NotificationReader ? null : settings.notifyCaptureEnabled ? (
+    <>
+      <Card flush>
+        <SwitchRow
+          title={t('Read payment app notifications')}
+          subtitle={t('UPI, bank and credit card apps. Catches small UPI payments that banks no longer send SMS for.')}
+          value
+          onValueChange={(value) => void setCapture(value)}
+          leading={<Icon name="bell" color={colors.primary} />}
+        />
+        {!notificationAccess ? (
+          <ListRow
+            divider
+            leading={<Icon name="warning" color={colors.warning} />}
+            title={t('Allow notification access')}
+            subtitle={t('Nothing is read until SpendTrak is allowed.')}
+            onPress={askNotificationAccess}
+          />
+        ) : null}
+      </Card>
+      {shownApps.length === 0 ? (
+        <Text variant="caption" tone="secondary">
+          {t('None of the {count} apps SpendTrak reads are installed on this phone. Ones you install later are read too.', { count: CAPTURE_APPS.length })}
+        </Text>
+      ) : null}
+      {APP_GROUPS.map(([kind, label]) => {
+        const apps = shownApps.filter((a) => a.kind === kind);
+        if (apps.length === 0) return null;
+        return (
+          <View key={kind} style={styles.group}>
+            <Text variant="caption" tone="secondary">
+              {t(label)}
+            </Text>
+            <Card flush>
+              {apps.map((a, i) => (
+                <SwitchRow key={a.pkg} divider={i > 0} title={a.label} value={settings.notifyApps.includes(a.pkg)} onValueChange={(value) => toggleApp(a.pkg, value)} />
+              ))}
+            </Card>
+          </View>
+        );
+      })}
+      {keptNote}
+    </>
+  ) : (
+    <Card style={styles.guide}>
+      <FeatureTitle icon="bell" title={t('Payment app notifications')} />
+      <Text variant="body" tone="secondary">
+        {t('When Google Pay, PhonePe, your bank’s app or your card’s app tells you about a payment, SpendTrak reads it too. This catches the small UPI payments banks no longer send SMS for.')}
+      </Text>
+      <Button label={t('Turn on notification access')} icon="bell" onPress={() => void setCapture(true)} />
+      {keptNote}
+    </Card>
+  );
+
+  return (
+    <Screen variant="stack">
+      {on ? (
         <>
-          {!permission ? (
-            <>
-              <Card style={[styles.warning, { borderColor: colors.warning }]}>
-                <Text variant="bodyStrong">{t('SMS access is off')}</Text>
-                <Text variant="caption" tone="secondary">
-                  {t("SpendTrak can't read new bank messages until you allow SMS access again.")}
-                </Text>
-              </Card>
-              {restrictedGuide}
-            </>
-          ) : null}
-          <Card flush>
-            <SwitchRow title={t('SMS import')} subtitle={t('Read bank messages and offer them as transactions')} value onValueChange={confirmTurnOff} leading={<Icon name="sms" color={colors.primary} />} />
-            <SwitchRow divider title={t('Notify me when a bank SMS arrives')} value={settings.smsNotify} onValueChange={setNotify} leading={<Icon name="bell" color={colors.primary} />} />
-          </Card>
+          <SectionHeader title={t('What Traky reads')} />
+          {smsFeature}
+          {notificationFeature}
         </>
       ) : (
         <>
-          <Card style={styles.guide}>
-            <Text variant="body" tone="secondary">
-              {t('When your bank texts you about a payment, SpendTrak reads the amount, account and merchant and offers it as a transaction.')}
-            </Text>
-            <Text variant="caption" tone="secondary">
-              {t('Start with messages from the last')}
-            </Text>
-            <SegmentedControl options={HISTORY_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={days} onChange={setDays} />
-            {declined && !guide ? (
-              <>
-                <Text variant="bodyStrong">{t('SMS access not allowed')}</Text>
-                <Text variant="caption" tone="secondary">
-                  {t("That's fine. SpendTrak works without it, and you can still add transactions yourself. Tap the button below whenever you want to try again.")}
-                </Text>
-              </>
-            ) : null}
-            {guide ? null : <Button label={busy ? t('Setting up…') : t('Turn on SMS import')} icon="sms" disabled={busy} onPress={turnOn} />}
-            <Text variant="caption" tone="secondary">
-              {t(
-                'Android\'s prompt says "send and view SMS messages", its name for all SMS access. SpendTrak never sends a message. It\'s a beta: some banks\' messages may be read wrongly, and you can report those from the review list.'
-              )}
-            </Text>
-          </Card>
-          {guide ? restrictedGuide : null}
+          <TrakySays step={0}>{t('Hi, I’m Traky 👋')}</TrakySays>
+          <TrakySays step={1} avatar={false}>
+            {t('I add your payments to SpendTrak for you, so you don’t have to type them in. I can read two things on this phone. Turn on one or both.')}
+          </TrakySays>
+          <TrakyStep step={2}>{smsFeature}</TrakyStep>
+          <TrakyStep step={3}>{notificationFeature}</TrakyStep>
+          <TrakySays step={4}>{t('My promises to you:')}</TrakySays>
+          <TrakyStep step={5}>
+            <Card style={styles.promises}>
+              {PROMISES.map(([icon, text]) => (
+                <View key={text} style={styles.row}>
+                  <Icon name={icon} size={20} color={colors.primary} />
+                  <Text variant="body" style={styles.flex}>
+                    {t(text)}
+                  </Text>
+                </View>
+              ))}
+            </Card>
+          </TrakyStep>
         </>
       )}
-
-      {NotificationReader ? (
-        <>
-          <SectionHeader title={t('Payment app notifications')} />
-          <Card flush>
-            <SwitchRow
-              title={t('Read payment app notifications')}
-              subtitle={t('UPI, bank and credit card apps. Catches small UPI payments that banks no longer send SMS for.')}
-              value={settings.notifyCaptureEnabled}
-              onValueChange={(value) => void setCapture(value)}
-              leading={<Icon name="bell" color={colors.primary} />}
-            />
-            {settings.notifyCaptureEnabled && !notificationAccess ? (
-              <ListRow
-                divider
-                leading={<Icon name="warning" color={colors.warning} />}
-                title={t('Allow notification access')}
-                subtitle={t('Nothing is read until SpendTrak is allowed.')}
-                onPress={askNotificationAccess}
-              />
-            ) : null}
-          </Card>
-          {settings.notifyCaptureEnabled && shownApps.length === 0 ? (
-            <Text variant="caption" tone="secondary">
-              {t('None of the {count} apps SpendTrak reads are installed on this phone. Ones you install later are read too.', { count: CAPTURE_APPS.length })}
-            </Text>
-          ) : null}
-          {settings.notifyCaptureEnabled
-            ? APP_GROUPS.map(([kind, label]) => {
-                const apps = shownApps.filter((a) => a.kind === kind);
-                if (apps.length === 0) return null;
-                return (
-                  <View key={kind} style={styles.group}>
-                    <Text variant="caption" tone="secondary">
-                      {t(label)}
-                    </Text>
-                    <Card flush>
-                      {apps.map((a, i) => (
-                        <SwitchRow key={a.pkg} divider={i > 0} title={a.label} value={settings.notifyApps.includes(a.pkg)} onValueChange={(value) => toggleApp(a.pkg, value)} />
-                      ))}
-                    </Card>
-                  </View>
-                );
-              })
-            : null}
-          <Text variant="caption" tone="secondary">
-            {t('Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.')}
-          </Text>
-        </>
-      ) : null}
 
       {on ? (
         <>
@@ -446,7 +462,28 @@ export default function SmsSettingsScreen() {
   );
 }
 
+function FeatureTitle({ icon, title }: { icon: IconName; title: string }) {
+  const colors = useTheme();
+  return (
+    <View style={styles.row}>
+      <View style={[styles.featureIcon, { backgroundColor: `${colors.primary}1F` }]}>
+        <Icon name={icon} size={20} color={colors.primary} />
+      </View>
+      <Text variant="bodyStrong" style={styles.flex}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  featureIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -28,7 +28,7 @@ export function useAppShortcuts() {
       { id: 'add_expense', title: t('Add expense'), icon: 'shortcut_add', params: { href: '/transaction/new?type=expense' } },
       { id: 'add_income', title: t('Add income'), icon: 'shortcut_income', params: { href: '/transaction/new?type=income' } },
       smsOn
-        ? { id: 'review_sms', title: t('Review bank SMS'), icon: 'shortcut_sms', params: { href: '/sms' } }
+        ? { id: 'review_sms', title: t('Open Traky'), icon: 'shortcut_sms', params: { href: '/sms' } }
         : { id: 'analytics', title: t('Analytics'), icon: 'shortcut_analytics', params: { href: '/analytics' } },
       { id: SHARE_ID, title: t('Share SpendTrak'), icon: 'shortcut_share' },
     ];

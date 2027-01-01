@@ -247,9 +247,9 @@ export default function HomeScreen() {
         {settings && autoCaptureOn(settings) && smsPending && !customizing ? (
           <Card flush>
             <ListRow
-              leading={<Icon name="sms" color={colors.primary} />}
-              title={smsPending === 1 ? t('1 bank transaction to review') : t('{count} bank transactions to review', { count: smsPending })}
-              subtitle={t('From your bank messages')}
+              leading={<Icon name="bot" color={colors.primary} />}
+              title={smsPending === 1 ? t('Traky found 1 payment to review') : t('Traky found {count} payments to review', { count: smsPending })}
+              subtitle={t('From bank SMS and app notifications')}
               onPress={() => router.navigate('/bank')}
             />
           </Card>

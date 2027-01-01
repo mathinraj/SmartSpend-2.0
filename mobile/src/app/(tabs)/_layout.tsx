@@ -13,8 +13,8 @@ export default function TabsLayout() {
   const t = useT();
   const settings = useSettings();
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
-  // Fixed tabs wherever SMS import exists (Android): Bank SMS stays put, on or off, and Accounts is the
-  // wallet button on Home. The Bank SMS tab offers to set import up while it's off.
+  // Fixed tabs wherever SMS import exists (Android): Traky stays put, on or off, and Accounts is the
+  // wallet button on Home. The Traky tab offers to set it up while it's off.
   const smsTab = smsImportAvailable;
   const smsOn = smsTab && !!settings && autoCaptureOn(settings);
   useAppShortcuts();
@@ -32,15 +32,15 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="bank" hidden={!smsTab}>
-        <NativeTabs.Trigger.Label>{t('Bank SMS')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'message', selected: 'message.fill' }} md="sms" />
+        <NativeTabs.Trigger.Label>{t('Traky')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'face.smiling', selected: 'face.smiling.inverse' }} md="smart_toy" />
         {smsOn && smsPending ? <NativeTabs.Trigger.Badge>{smsPending > 99 ? '99+' : String(smsPending)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Label>{t('History')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" md="history" />
       </NativeTabs.Trigger>
-      {/* Only where there's no Bank SMS tab; otherwise Accounts is the wallet button on Home. */}
+      {/* Only where there's no Traky tab; otherwise Accounts is the wallet button on Home. */}
       <NativeTabs.Trigger name="accounts" hidden={smsTab}>
         <NativeTabs.Trigger.Label>{t('Accounts')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

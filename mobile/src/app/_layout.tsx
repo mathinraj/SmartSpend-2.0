@@ -145,8 +145,8 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="lock-verify" options={{ title: t('Turn off app lock'), presentation: 'modal' }} />
           <Stack.Screen name="reminders" options={{ title: t('Reminders') }} />
           <Stack.Screen name="reminder" options={{ title: t('Reminder'), presentation: 'modal' }} />
-          <Stack.Screen name="sms/index" options={{ title: t('Bank transactions') }} />
-          <Stack.Screen name="sms/settings" options={{ title: t('Auto-capture') }} />
+          <Stack.Screen name="sms/index" options={{ title: t('Traky') }} />
+          <Stack.Screen name="sms/settings" options={{ title: t('Traky') }} />
           <Stack.Screen name="sms/messages" options={{ title: t('Messages looked at') }} />
           <Stack.Screen name="sms/report" options={{ title: t('Report a message'), presentation: 'modal' }} />
           <Stack.Screen name="sms/reliable" options={{ title: t('Reliable alerts') }} />

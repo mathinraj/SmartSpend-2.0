@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BetaBadge } from '@/components/sms/beta-badge';
 import { BulkPicker } from '@/components/sms/bulk-picker';
 import { SmsReviewCard } from '@/components/sms/sms-review-card';
+import { TrakySays, TrakyStep } from '@/components/sms/traky';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -73,8 +74,8 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
   const isTab = variant === 'tab';
   const header = isTab ? (
     <ScreenHeader
-      title={t('Bank transactions')}
-      right={<IconButton icon="settings" accessibilityLabel={t('SMS import settings')} onPress={() => router.push('/sms/settings')} />}
+      title={t('Traky')}
+      right={<IconButton icon="settings" accessibilityLabel={t('Traky settings')} onPress={() => router.push('/sms/settings')} />}
     />
   ) : null;
   const padding = {
@@ -100,12 +101,15 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
     return (
       <View style={[styles.flex, styles.content, contentWidth, padding, { backgroundColor: colors.background }]}>
         {header}
-        <EmptyState
-          emoji="✉️"
-          title={t('Auto-capture is off')}
-          message={t('Turn it on to add transactions from bank SMS and payment app notifications.')}
-          actions={<Button label={t('Set up Auto-capture')} onPress={() => router.push('/sms/settings')} />}
-        />
+        <View style={styles.intro}>
+          <TrakySays step={0}>{t('Hi, I’m Traky 👋')}</TrakySays>
+          <TrakySays step={1} avatar={false}>
+            {t('I can add your payments from bank SMS and payment app notifications, so you don’t have to type them in. Want me to?')}
+          </TrakySays>
+          <TrakyStep step={2}>
+            <Button label={t('Set me up')} icon="sparkles" onPress={() => router.push('/sms/settings')} />
+          </TrakyStep>
+        </View>
       </View>
     );
   }
@@ -498,7 +502,7 @@ function AutoAddedSummary({ items, accounts, categories, currency }: { items: Sm
               <View key={message.id} style={[styles.autoRow, { borderTopColor: colors.border }]}>
                 <View style={styles.flex}>
                   <Text variant="body" numberOfLines={1}>
-                    {txn.merchant ?? txn.institution ?? message.senderCode ?? t('Bank SMS')}
+                    {txn.merchant ?? txn.institution ?? message.senderCode ?? t('Payment')}
                   </Text>
                   <Text variant="caption" tone="secondary" numberOfLines={1}>
                     {detail}
@@ -630,6 +634,10 @@ function SelectionBar({
 }
 
 const styles = StyleSheet.create({
+  intro: {
+    gap: Spacing.md,
+    paddingTop: Spacing.lg,
+  },
   flex: {
     flex: 1,
   },

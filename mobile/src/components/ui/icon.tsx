@@ -13,6 +13,7 @@ const ICONS = {
   chevronUp: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' },
   lock: { ios: 'lock', android: 'lock', web: 'lock' },
   bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
+  bot: { ios: 'face.smiling', android: 'smart_toy', web: 'smart_toy' },
   upload: { ios: 'square.and.arrow.up', android: 'upload', web: 'upload' },
   download: { ios: 'square.and.arrow.down', android: 'download', web: 'download' },
   table: { ios: 'tablecells', android: 'table_view', web: 'table_view' },
