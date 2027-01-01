@@ -171,7 +171,8 @@ export function TrakySettings({ embedded = false, onContinue }: TrakySettingsPro
   function askNotificationAccess() {
     showDialog(
       t('Allow notification access'),
-      t('Turn on SpendTrak in the list that opens. If its switch is greyed out, open App info, tap ⋮ and choose “Allow restricted settings” first.'),
+      // Play's prominent-disclosure rule: say what is read and why right before the system screen.
+      `${t('SpendTrak reads notifications only from the payment, bank and card apps you choose, to find payments and offer them as transactions. They stay on this phone for up to 7 days and are never uploaded.')}\n\n${t('Turn on SpendTrak in the list that opens. If its switch is greyed out, open App info, tap ⋮ and choose “Allow restricted settings” first.')}`,
       [
         { text: t('Not now'), style: 'cancel' },
         { text: t('Open settings'), onPress: () => NotificationReader?.openAccessSettings() },

@@ -337,6 +337,8 @@ const sms: StringTable = {
     'Clear recorded notifications': 'रिकॉर्ड की गई सूचनाएँ मिटाएँ',
     'Masking can miss a name. Check the file before sharing it or adding samples to the code.':
       'छिपाने में कोई नाम छूट सकता है। फ़ाइल शेयर करने या कोड में नमूने जोड़ने से पहले उसे जाँच लें।',
+    'SpendTrak reads notifications only from the payment, bank and card apps you choose, to find payments and offer them as transactions. They stay on this phone for up to 7 days and are never uploaded.':
+      'SpendTrak सिर्फ़ आपके चुने हुए पेमेंट, बैंक और कार्ड ऐप्स की सूचनाएँ पढ़ता है, ताकि पेमेंट ढूँढकर उन्हें ट्रांज़ैक्शन के रूप में दिखा सके। ये इसी फ़ोन पर 7 दिन तक रहती हैं और कभी अपलोड नहीं होतीं।',
     'Turn on SpendTrak in the list that opens. If its switch is greyed out, open App info, tap ⋮ and choose “Allow restricted settings” first.':
       'खुलने वाली सूची में SpendTrak चालू करें। अगर उसका स्विच धुंधला है, तो पहले ऐप जानकारी खोलें, ⋮ दबाएँ और “Allow restricted settings” चुनें।',
     'No notifications recorded yet.': 'अभी तक कोई सूचना रिकॉर्ड नहीं हुई।',
@@ -676,6 +678,8 @@ const sms: StringTable = {
     'Clear recorded notifications': 'பதிவான அறிவிப்புகளை அழி',
     'Masking can miss a name. Check the file before sharing it or adding samples to the code.':
       'மறைக்கும்போது ஒரு பெயர் விடுபடலாம். கோப்பைப் பகிரும் முன் அல்லது மாதிரிகளைக் குறியீட்டில் சேர்க்கும் முன் சரிபார்க்கவும்.',
+    'SpendTrak reads notifications only from the payment, bank and card apps you choose, to find payments and offer them as transactions. They stay on this phone for up to 7 days and are never uploaded.':
+      'நீங்கள் தேர்ந்தெடுக்கும் பேமெண்ட், வங்கி, கார்டு ஆப்களின் அறிவிப்புகளை மட்டுமே SpendTrak படிக்கிறது, பேமெண்ட்களைக் கண்டறிந்து அவற்றைப் பரிவர்த்தனைகளாகக் காட்ட. அவை இந்த ஃபோனில் 7 நாட்கள் வரை மட்டுமே இருக்கும், ஒருபோதும் பதிவேற்றப்படாது.',
     'Turn on SpendTrak in the list that opens. If its switch is greyed out, open App info, tap ⋮ and choose “Allow restricted settings” first.':
       'திறக்கும் பட்டியலில் SpendTrak-ஐ இயக்கவும். அதன் சுவிட்ச் மங்கலாக இருந்தால், முதலில் ஆப் தகவலைத் திறந்து ⋮ தட்டி “Allow restricted settings” என்பதைத் தேர்ந்தெடுக்கவும்.',
     'No notifications recorded yet.': 'இன்னும் எந்த அறிவிப்பும் பதிவாகவில்லை.',

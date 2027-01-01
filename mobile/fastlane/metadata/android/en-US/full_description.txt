@@ -1,10 +1,11 @@
 SpendTrak is a private expense tracker for India. There's no account to create and no ads. Your money data is stored on your phone, and nothing leaves it unless you turn on Google Drive sync.
 
-ADD SPENDS FROM BANK SMS (BETA)
-• Turn on SMS import and SpendTrak reads bank and card messages on your phone, then suggests each spend with its amount, account and category.
-• Review each one before it's saved, or let reliable senders add themselves.
-• OTPs, promotions and personal messages are skipped. Messages are read on the phone and aren't uploaded. The only exception is a message you choose to report because SpendTrak misread it, and its account numbers are masked first.
-• It's optional and off until you turn it on. You can still add everything by hand.
+TRAKY: ADD SPENDS AUTOMATICALLY (BETA)
+• Turn on bank SMS and SpendTrak reads bank and card messages on your phone, then suggests each spend with its amount, account and category.
+• Turn on payment app notifications and it also reads payment alerts from the UPI, bank and card apps you choose (like Google Pay, PhonePe and your bank's app). This catches small UPI payments banks no longer text you about.
+• Tap a payment alert to add it from a quick popup. Review each one before it's saved, or let reliable senders add themselves.
+• OTPs, promotions, personal messages and notifications from other apps are skipped. Everything is read on the phone and isn't uploaded. The only exception is a message you choose to report because SpendTrak misread it, and its account numbers are masked first.
+• Both are optional and off until you turn them on. You can still add everything by hand.
 
 BUDGETS
 • A monthly budget for all spending, plus budgets for categories like Food or Shopping.
