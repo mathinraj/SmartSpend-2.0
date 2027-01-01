@@ -69,6 +69,18 @@ class NotificationReaderModule : Module() {
     Function("clearQueue") {
       NotificationQueue.clear(context)
     }
+
+    /** The ones of `packages` installed on this phone (visible through the launcher query in the manifest). */
+    Function("installedApps") { packages: List<String> ->
+      packages.filter { context.packageManager.getLaunchIntentForPackage(it) != null }
+    }
+
+    /** Queues the notifications on screen now from `packages` and returns them; null until access is granted. */
+    Function("fetchActive") { packages: List<String> ->
+      val service = NotificationCaptureService.instance ?: return@Function null
+      val allowed = packages.toSet()
+      service.activeNotifications.orEmpty().mapNotNull { NotificationCaptureService.keep(context, it, allowed) }
+    }
   }
 
   private fun start(intent: Intent): Boolean =

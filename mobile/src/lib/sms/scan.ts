@@ -9,7 +9,9 @@ import { bucket } from '@/lib/analytics-core';
 import { withLockSuppressed } from '@/lib/lock';
 import { autoAddReady, ingestMessages, ingestNotifications, reparseStored, type IngestResult } from '@/lib/sms/ingest';
 import { SmsReader } from '@/lib/sms/native';
-import { NotificationReader } from '@/lib/sms/notification-reader';
+import { CAPTURE_APPS } from '@/lib/sms/notification-parser';
+import { ADB_TEST_PACKAGE, NotificationReader } from '@/lib/sms/notification-reader';
+import type { Settings } from '@/types/models';
 import { SMS_PARSER_VERSION } from '@/lib/sms/parser';
 
 const DAY = 86_400_000;
@@ -78,7 +80,7 @@ export function scanSmsInbox(db: SQLiteDatabase): Promise<IngestResult | null> {
 async function runScan(db: SQLiteDatabase): Promise<IngestResult | null> {
   const settings = await getSettings(db);
   const readSms = settings.smsImportEnabled && (SmsReader?.hasPermission() ?? false);
-  const readNotifications = settings.smsImportEnabled && settings.notifyCaptureEnabled && NotificationReader !== null;
+  const readNotifications = settings.notifyCaptureEnabled && NotificationReader !== null;
   if (!readSms && !readNotifications) return null;
 
   if (Number((await getSmsState(db, 'parserVersion')) ?? 0) < SMS_PARSER_VERSION) {
@@ -135,6 +137,25 @@ function addResult(total: IngestResult, result: IngestResult) {
 /** Tells the native listener whether to keep notifications, and from which apps. */
 export function configureNotificationCapture(enabled: boolean, apps: string[]) {
   NotificationReader?.configure(enabled, apps);
+}
+
+/** Auto-capture is on: bank SMS, app notifications, or both. */
+export function autoCaptureOn(settings: Pick<Settings, 'smsImportEnabled' | 'notifyCaptureEnabled'>): boolean {
+  return settings.smsImportEnabled || settings.notifyCaptureEnabled;
+}
+
+/**
+ * Reads the notifications on screen now from the supported apps (and adb test ones, when allowed) into the
+ * review list, including ones posted before capture was on. Null without notification access.
+ */
+export async function fetchOnScreenNotifications(db: SQLiteDatabase): Promise<{ found: number; result: IngestResult } | null> {
+  const settings = await getSettings(db);
+  const packages = [...CAPTURE_APPS.map((a) => a.pkg), ...settings.notifyApps.filter((p) => p === ADB_TEST_PACKAGE)];
+  const found = NotificationReader?.fetchActive(packages) ?? null;
+  if (!found) return null;
+  found.sort((a, b) => a.postedAt - b.postedAt);
+  const result = await ingestNotifications(db, found, { ignoredSenders: settings.smsIgnoredSenders, autoAdd: settings.smsAutoAdd });
+  return { found: found.length, result };
 }
 
 /** One summary per scan, plus parse counts per bank (sender codes aren't personal; message counts only). */

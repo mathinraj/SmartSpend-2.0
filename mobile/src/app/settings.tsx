@@ -33,7 +33,7 @@ import { addDays, formatShortDate, toDateKey } from '@/lib/format';
 import { EMPTY_HISTORY_FILTERS, setHistoryFilters } from '@/lib/history-filters';
 import { openHomeCustomizer } from '@/lib/home-customizer';
 import { clearPin } from '@/lib/lock';
-import { smsImportAvailable } from '@/lib/sms/scan';
+import { autoCaptureOn, smsImportAvailable } from '@/lib/sms/scan';
 import { deleteProfilePhoto } from '@/lib/profile-photo';
 import { SETTINGS_INDEX, pickSuggestions, rememberSearch, searchSettings, type SettingsEntry } from '@/lib/settings-index';
 import { describeSync, formatSyncTime } from '@/lib/sync-status';
@@ -285,16 +285,16 @@ export default function SettingsScreen() {
               <ListRow
                 divider
                 leading={<Icon name="sms" color={colors.primary} />}
-                title={t('Bank SMS import')}
+                title={t('Auto-capture')}
                 subtitle={
-                  settings?.smsImportEnabled
+                  settings && autoCaptureOn(settings)
                     ? smsPending
                       ? t('On · {count} to review', { count: smsPending })
                       : t('On')
-                    : t('Add transactions from bank messages')
+                    : t('Add transactions from bank SMS and app notifications')
                 }
                 trailing={<BetaBadge />}
-                onPress={() => router.push(settings?.smsImportEnabled ? '/sms' : '/sms/settings')}
+                onPress={() => router.push('/sms/settings')}
               />
             ) : null}
           </Card>

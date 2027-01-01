@@ -41,7 +41,7 @@ import { formatCurrency, formatMonth, greeting, monthRange } from '@/lib/format'
 import { closeHomeCustomizer, homeOrder, homeSectionVisible, openHomeCustomizer, useHomeCustomizerOpen } from '@/lib/home-customizer';
 import { showCurrencyChip } from '@/lib/onboarding';
 import { daysUntil } from '@/lib/planned';
-import { smsImportAvailable } from '@/lib/sms/scan';
+import { autoCaptureOn, smsImportAvailable } from '@/lib/sms/scan';
 import { useUpdateState } from '@/lib/updates';
 import type { Account, HomeSection } from '@/types/models';
 import { router } from '@/lib/router';
@@ -244,7 +244,7 @@ export default function HomeScreen() {
         </Pressable>
         {customizing && settings ? <TopCardEditor settings={settings} /> : null}
 
-        {settings?.smsImportEnabled && smsPending && !customizing ? (
+        {settings && autoCaptureOn(settings) && smsPending && !customizing ? (
           <Card flush>
             <ListRow
               leading={<Icon name="sms" color={colors.primary} />}

@@ -32,7 +32,7 @@ import { autoAddReady } from '@/lib/sms/ingest';
 import { showSmsAddFailed } from '@/lib/sms/add-failed';
 import { merchantKey } from '@/lib/sms/categorize';
 import { addAllReady, addSelected, bulkCategoryKind, loadSmsReview, SmsAddError, type SmsReviewItem } from '@/lib/sms/review';
-import { scanSmsInbox } from '@/lib/sms/scan';
+import { autoCaptureOn, scanSmsInbox } from '@/lib/sms/scan';
 import type { Account, Category } from '@/types/models';
 
 /**
@@ -96,15 +96,15 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
     );
   }
 
-  if (!settings.smsImportEnabled) {
+  if (!autoCaptureOn(settings)) {
     return (
       <View style={[styles.flex, styles.content, contentWidth, padding, { backgroundColor: colors.background }]}>
         {header}
         <EmptyState
           emoji="✉️"
-          title={t('SMS import is off')}
-          message={t('Turn it on to add transactions from your bank messages.')}
-          actions={<Button label={t('Set up SMS import')} onPress={() => router.push('/sms/settings')} />}
+          title={t('Auto-capture is off')}
+          message={t('Turn it on to add transactions from bank SMS and payment app notifications.')}
+          actions={<Button label={t('Set up Auto-capture')} onPress={() => router.push('/sms/settings')} />}
         />
       </View>
     );
@@ -320,7 +320,7 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
         </View>
       )}
 
-      {!settings.smsSmallUpiNoticeDismissed && !selecting && !focusing ? (
+      {!settings.smsSmallUpiNoticeDismissed && !settings.notifyCaptureEnabled && !selecting && !focusing ? (
         <Card style={styles.tip}>
           <View style={styles.row}>
             <Icon name="info" color={colors.warning} />

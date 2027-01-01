@@ -16,7 +16,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { exportNotificationsForDeveloper, exportSmsForDeveloper } from '@/lib/developer';
 import { showDialog } from '@/lib/dialog';
-import { NotificationReader, RECORD_APPS } from '@/lib/sms/notification-reader';
+import { ADB_TEST_PACKAGE, NotificationReader } from '@/lib/sms/notification-reader';
+import { fetchOnScreenNotifications } from '@/lib/sms/scan';
 import { SMS_PARSER_VERSION } from '@/lib/sms/parser';
 import { APP_VERSION } from '@/lib/updates';
 import { router } from '@/lib/router';
@@ -58,6 +59,25 @@ export default function DevOptionsScreen() {
       if ((await exportSmsForDeveloper(db, which)) === 0) showDialog(t('Nothing to export'), t('SMS import has no messages like that on this phone.'));
     } catch (error) {
       showDialog(t('Export failed'), error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function fetchOnScreen() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const fetched = await fetchOnScreenNotifications(db);
+      setRecorded(countRecorded());
+      if (!fetched) showDialog(t('Allow notification access'), t('Nothing is read until SpendTrak is allowed.'));
+      else
+        showDialog(
+          fetched.found === 1 ? t('1 notification found') : t('{count} notifications found', { count: fetched.found }),
+          t('{pending} new in the review list, {auto} added automatically. All of them are in the export.', { pending: fetched.result.pending, auto: fetched.result.autoAdded })
+        );
+    } catch (error) {
+      showDialog(t('Something went wrong'), error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -111,20 +131,25 @@ export default function DevOptionsScreen() {
         <>
           <SectionHeader title={t('Payment app notifications')} />
           <Card flush>
-            {RECORD_APPS.map((app, i) => (
-              <SwitchRow
-                key={app.pkg}
-                divider={i > 0}
-                title={app.label}
-                value={settings.notifyApps.includes(app.pkg)}
-                onValueChange={(on) =>
-                  void updateSettings(db, { notifyApps: on ? [...settings.notifyApps, app.pkg] : settings.notifyApps.filter((p) => p !== app.pkg) })
-                }
-              />
-            ))}
+            <ListRow
+              leading={<Icon name="download" color={colors.primary} />}
+              title={t('Fetch notifications on screen')}
+              subtitle={t('From bank, UPI and card apps, including ones from before capture was on')}
+              onPress={() => void fetchOnScreen()}
+            />
+            <SwitchRow
+              divider
+              leading={<Icon name="science" color={colors.primary} />}
+              title={t('Accept adb test notifications')}
+              subtitle={`adb shell cmd notification post -t '<title>' <package> '<text>'`}
+              value={settings.notifyApps.includes(ADB_TEST_PACKAGE)}
+              onValueChange={(on) =>
+                void updateSettings(db, { notifyApps: on ? [...settings.notifyApps, ADB_TEST_PACKAGE] : settings.notifyApps.filter((p) => p !== ADB_TEST_PACKAGE) })
+              }
+            />
           </Card>
           <Text variant="caption" tone="secondary">
-            {t('Recorded while “Read payment app notifications” is on in SMS import settings, including apps SpendTrak can’t read yet.')}
+            {t('Needs notification access. Recording follows “Read payment app notifications” in Auto-capture.')}
           </Text>
           <Card flush>
             <ListRow

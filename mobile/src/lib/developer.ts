@@ -10,8 +10,8 @@ import { listAccountHints, listMerchantMemory, listSmsLog } from '@/db/sms';
 import { toDateKey, toTimeKey } from '@/lib/format';
 import { withLockSuppressed } from '@/lib/lock';
 import { SmsReader } from '@/lib/sms/native';
-import { parseStoredNotification } from '@/lib/sms/notification-parser';
-import { NotificationReader, RECORD_APPS } from '@/lib/sms/notification-reader';
+import { CAPTURE_APPS, parseStoredNotification } from '@/lib/sms/notification-parser';
+import { NotificationReader } from '@/lib/sms/notification-reader';
 import { parseSms, SMS_PARSER_VERSION } from '@/lib/sms/parser';
 import { redactNotification } from '@/lib/sms/redact';
 import { APP_VERSION } from '@/lib/updates';
@@ -87,7 +87,7 @@ export async function exportSmsForDeveloper(db: SQLiteDatabase, which: 'unparsed
 export async function exportNotificationsForDeveloper(): Promise<number> {
   const kept = NotificationReader?.readQueue() ?? [];
   if (kept.length === 0) return 0;
-  const labels = new Map(RECORD_APPS.map((a) => [a.pkg, a.label]));
+  const labels = new Map(CAPTURE_APPS.map((a) => [a.pkg, a.label]));
   await shareJson('spendtrak-notifications', {
     app: APP_VERSION,
     exportedAt: new Date().toISOString(),

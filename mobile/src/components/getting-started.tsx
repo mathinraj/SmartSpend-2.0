@@ -15,7 +15,7 @@ import { tKey, useT } from '@/i18n';
 import { loadSample, track } from '@/lib/analytics';
 import { confirmRemoveSample } from '@/lib/sample-data-actions';
 import { router } from '@/lib/router';
-import { smsImportAvailable } from '@/lib/sms/scan';
+import { autoCaptureOn, smsImportAvailable } from '@/lib/sms/scan';
 import type { Settings } from '@/types/models';
 
 interface Step {
@@ -29,7 +29,7 @@ interface Step {
 const STEPS: Step[] = [
   { key: 'account', icon: 'wallet', title: tKey('Add the account you spend from'), hint: tKey('A bank account, card, cash or wallet'), href: '/account/new' },
   { key: 'transaction', icon: 'add', title: tKey('Log your first expense'), hint: tKey('Tap + any time to add one'), href: '/transaction/new' },
-  { key: 'sms', icon: 'sms', title: tKey('Turn on bank SMS import'), hint: tKey('Let SpendTrak fill in payments for you'), href: '/sms/settings' },
+  { key: 'sms', icon: 'sms', title: tKey('Turn on Auto-capture'), hint: tKey('Let SpendTrak fill in payments for you'), href: '/sms/settings' },
   { key: 'budget', icon: 'target', title: tKey('Set a monthly budget'), hint: tKey('Get a heads-up before you overspend'), href: '/budgets' },
   { key: 'planned', icon: 'repeat', title: tKey('Add a bill or subscription'), hint: tKey('Never miss a payment again'), href: '/planned/new' },
   { key: 'backup', icon: 'cloud', title: tKey('Back up your data'), hint: tKey('To your own Google Drive or a file'), href: '/drive' },
@@ -52,7 +52,7 @@ export function GettingStarted({ settings, collapsed = false }: { settings: Sett
   const open = openChoice ?? !collapsed;
 
   const steps = STEPS.filter((s) => s.key !== 'sms' || smsImportAvailable);
-  const isDone = (s: Step) => (s.key === 'sms' ? settings.smsImportEnabled : progress[s.key]);
+  const isDone = (s: Step) => (s.key === 'sms' ? autoCaptureOn(settings) : progress[s.key]);
   const doneCount = steps.filter(isDone).length;
   if (doneCount === steps.length) return null;
   const next = steps.find((s) => !isDone(s));

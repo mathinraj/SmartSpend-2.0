@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { NOTIFICATION_FIXTURES } from '@/lib/sms/notification-fixtures';
-import { parseNotification, parseStoredNotification, storedNotification } from '@/lib/sms/notification-parser';
+import { CAPTURE_APPS, parseNotification, parseStoredNotification, storedNotification } from '@/lib/sms/notification-parser';
 import { READY_CONFIDENCE } from '@/lib/sms/parser';
+import { parseSender } from '@/lib/sms/senders';
 
 function receivedAt(local: string): number {
   const [date, time] = local.split('T');
@@ -64,7 +65,16 @@ describe('notification keys', () => {
     assert.deepEqual(again, parseNotification({ pkg: f.pkg, title: f.title, text: f.text, postedAt: at }));
   });
 
-  test('apps without samples are not read', () => {
-    assert.equal(parseNotification({ pkg: 'com.phonepe.app', title: 'Paid ₹40 to Shop', text: '', postedAt: 0 }), null);
+  test('apps not in the list are not read', () => {
+    assert.equal(parseNotification({ pkg: 'com.whatsapp', title: 'Paid ₹40 to Shop', text: '', postedAt: 0 }), null);
+  });
+
+  test('every app has a unique package and a sender the SMS parser accepts', () => {
+    assert.equal(new Set(CAPTURE_APPS.map((a) => a.pkg)).size, CAPTURE_APPS.length);
+    for (const a of CAPTURE_APPS) {
+      const info = parseSender(a.sender);
+      assert.ok(info && !info.nonFinancial, a.label);
+      assert.ok(info.institution ?? a.institution, `${a.label} has no institution`);
+    }
   });
 });

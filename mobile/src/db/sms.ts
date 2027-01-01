@@ -167,6 +167,16 @@ export async function knownSmsIds(db: SQLiteDatabase, ids: number[]): Promise<Se
   return new Set(rows.map((r) => r.sms_id));
 }
 
+/** `package:postedAt` of the given notifications that are already stored. */
+export async function knownNotifications(db: SQLiteDatabase, items: { pkg: string; postedAt: number }[]): Promise<Set<string>> {
+  if (items.length === 0) return new Set();
+  const rows = await db.getAllAsync<{ sender: string; received_at: number }>(
+    `SELECT sender, received_at FROM sms_messages WHERE source = 'notification' AND received_at IN (${items.map(() => '?').join(', ')})`,
+    ...items.map((i) => i.postedAt)
+  );
+  return new Set(rows.map((r) => `${r.sender}:${r.received_at}`));
+}
+
 export async function findSmsIdByKey(db: SQLiteDatabase, key: string): Promise<string | null> {
   const row = await db.getFirstAsync<{ id: string }>('SELECT id FROM sms_messages WHERE msg_key = ?', key);
   return row?.id ?? null;

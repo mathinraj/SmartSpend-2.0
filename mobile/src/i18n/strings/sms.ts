@@ -272,11 +272,36 @@ const sms: StringTable = {
     'From January 2027, banks may stop sending SMS for payments of ₹500 or less, so those won’t show up here. Keep your bank’s email alerts and your payment apps’ notifications on, and add small payments by hand for now.':
       'जनवरी 2027 से बैंक ₹500 या उससे कम के भुगतानों के SMS भेजना बंद कर सकते हैं, इसलिए वे यहाँ नहीं दिखेंगे। अपने बैंक के ईमेल अलर्ट और पेमेंट ऐप्स की सूचनाएँ चालू रखें, और अभी के लिए छोटे भुगतान खुद जोड़ें।',
     'Payment app notifications': 'पेमेंट ऐप की सूचनाएँ',
-    'Recorded while “Read payment app notifications” is on in SMS import settings, including apps SpendTrak can’t read yet.':
-      'SMS इंपोर्ट सेटिंग्स में “पेमेंट ऐप की सूचनाएँ पढ़ें” चालू रहने तक रिकॉर्ड होती हैं, उन ऐप्स की भी जिन्हें SpendTrak अभी नहीं पढ़ पाता।',
     'Allow notification access': 'सूचना एक्सेस की अनुमति दें',
     'Read payment app notifications': 'पेमेंट ऐप की सूचनाएँ पढ़ें',
-    'Catches small UPI payments that banks no longer send SMS for': 'उन छोटे UPI भुगतानों को पकड़ता है जिनका SMS बैंक अब नहीं भेजते',
+    'Auto-capture': 'ऑटो-कैप्चर',
+    '{count} notifications found': '{count} सूचनाएँ मिलीं',
+    '1 notification found': '1 सूचना मिली',
+    '{pending} new in the review list, {auto} added automatically. All of them are in the export.':
+      'समीक्षा सूची में {pending} नई, {auto} अपने-आप जोड़ी गईं। ये सभी एक्सपोर्ट में हैं।',
+    'Fetch notifications on screen': 'स्क्रीन पर मौजूद सूचनाएँ लाएँ',
+    'From bank, UPI and card apps, including ones from before capture was on': 'बैंक, UPI और कार्ड ऐप्स से, कैप्चर चालू होने से पहले की भी',
+    'Accept adb test notifications': 'adb टेस्ट सूचनाएँ स्वीकार करें',
+    'Needs notification access. Recording follows “Read payment app notifications” in Auto-capture.':
+      'सूचना एक्सेस चाहिए। रिकॉर्डिंग ऑटो-कैप्चर के “पेमेंट ऐप की सूचनाएँ पढ़ें” के अनुसार होती है।',
+    'Add transactions from bank SMS and app notifications': 'बैंक SMS और ऐप सूचनाओं से लेन-देन जोड़ें',
+    'UPI and wallet apps': 'UPI और वॉलेट ऐप्स',
+    'Bank apps': 'बैंक ऐप्स',
+    'Credit card apps': 'क्रेडिट कार्ड ऐप्स',
+    'Reads only messages from banks and other business senders, and notifications from the payment apps you choose. Messages from people are never read.':
+      'सिर्फ़ बैंकों और दूसरे व्यावसायिक भेजने वालों के मैसेज, और आपके चुने पेमेंट ऐप्स की सूचनाएँ पढ़ता है। लोगों के मैसेज कभी नहीं पढ़े जाते।',
+    'Add transactions automatically': 'लेन-देन अपने-आप जोड़ें',
+    'SpendTrak reads your bank SMS and payment app notifications on this phone and offers each payment as a transaction. Turn on either or both.':
+      'SpendTrak इसी फ़ोन पर आपके बैंक SMS और पेमेंट ऐप की सूचनाएँ पढ़ता है और हर भुगतान को लेन-देन के रूप में सुझाता है। किसी एक को या दोनों को चालू करें।',
+    'UPI, bank and credit card apps. Catches small UPI payments that banks no longer send SMS for.':
+      'UPI, बैंक और क्रेडिट कार्ड ऐप्स। उन छोटे UPI भुगतानों को पकड़ता है जिनका SMS बैंक अब नहीं भेजते।',
+    'None of the {count} apps SpendTrak reads are installed on this phone. Ones you install later are read too.':
+      'SpendTrak जिन {count} ऐप्स को पढ़ता है, उनमें से कोई इस फ़ोन पर इंस्टॉल नहीं है। बाद में इंस्टॉल करने पर वे भी पढ़े जाएँगे।',
+    'For both': 'दोनों के लिए',
+    'Turn on Auto-capture': 'ऑटो-कैप्चर चालू करें',
+    'Auto-capture is off': 'ऑटो-कैप्चर बंद है',
+    'Turn it on to add transactions from bank SMS and payment app notifications.': 'बैंक SMS और पेमेंट ऐप की सूचनाओं से लेन-देन जोड़ने के लिए इसे चालू करें।',
+    'Set up Auto-capture': 'ऑटो-कैप्चर सेट करें',
     'Nothing is read until SpendTrak is allowed.': 'SpendTrak को अनुमति मिलने तक कुछ भी नहीं पढ़ा जाता।',
     'Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.':
       'यहाँ चुने गए ऐप्स की सूचनाएँ ही इसी फ़ोन पर 7 दिन तक रखी जाती हैं। बाकी सूचनाएँ कभी नहीं पढ़ी जातीं।',
@@ -563,11 +588,36 @@ const sms: StringTable = {
     'From January 2027, banks may stop sending SMS for payments of ₹500 or less, so those won’t show up here. Keep your bank’s email alerts and your payment apps’ notifications on, and add small payments by hand for now.':
       'ஜனவரி 2027 முதல் ₹500 அல்லது அதற்குக் குறைவான பணம் செலுத்தல்களுக்கு வங்கிகள் SMS அனுப்புவதை நிறுத்தலாம், அதனால் அவை இங்கே தெரியாது. உங்கள் வங்கியின் மின்னஞ்சல் அறிவிப்புகளையும் பேமெண்ட் ஆப்களின் அறிவிப்புகளையும் இயக்கத்தில் வைத்து, இப்போதைக்குச் சிறிய தொகைகளை நீங்களே சேர்க்கவும்.',
     'Payment app notifications': 'பேமெண்ட் ஆப் அறிவிப்புகள்',
-    'Recorded while “Read payment app notifications” is on in SMS import settings, including apps SpendTrak can’t read yet.':
-      'SMS இறக்குமதி அமைப்புகளில் “பேமெண்ட் ஆப் அறிவிப்புகளைப் படி” இயக்கத்தில் இருக்கும் வரை பதிவாகும், SpendTrak இன்னும் படிக்க முடியாத ஆப்களுக்கும்.',
     'Allow notification access': 'அறிவிப்பு அணுகலை அனுமதி',
     'Read payment app notifications': 'பேமெண்ட் ஆப் அறிவிப்புகளைப் படி',
-    'Catches small UPI payments that banks no longer send SMS for': 'வங்கிகள் இனி SMS அனுப்பாத சிறிய UPI பணம் செலுத்தல்களைப் பிடிக்கும்',
+    'Auto-capture': 'தானியங்கிப் பதிவு',
+    '{count} notifications found': '{count} அறிவிப்புகள் கிடைத்தன',
+    '1 notification found': '1 அறிவிப்பு கிடைத்தது',
+    '{pending} new in the review list, {auto} added automatically. All of them are in the export.':
+      'மதிப்பாய்வுப் பட்டியலில் {pending} புதியவை, {auto} தானாகச் சேர்க்கப்பட்டன. அனைத்தும் ஏற்றுமதியில் உள்ளன.',
+    'Fetch notifications on screen': 'திரையில் உள்ள அறிவிப்புகளைப் பெறு',
+    'From bank, UPI and card apps, including ones from before capture was on': 'வங்கி, UPI, கார்டு ஆப்களிலிருந்து, பதிவு இயக்கப்படும் முன் வந்தவை உட்பட',
+    'Accept adb test notifications': 'adb சோதனை அறிவிப்புகளை ஏற்று',
+    'Needs notification access. Recording follows “Read payment app notifications” in Auto-capture.':
+      'அறிவிப்பு அணுகல் தேவை. தானியங்கிப் பதிவில் உள்ள “பேமெண்ட் ஆப் அறிவிப்புகளைப் படி” அமைப்பின்படி பதிவாகும்.',
+    'Add transactions from bank SMS and app notifications': 'வங்கி SMS, ஆப் அறிவிப்புகளிலிருந்து பரிவர்த்தனைகளைச் சேர்',
+    'UPI and wallet apps': 'UPI, வாலட் ஆப்கள்',
+    'Bank apps': 'வங்கி ஆப்கள்',
+    'Credit card apps': 'கிரெடிட் கார்டு ஆப்கள்',
+    'Reads only messages from banks and other business senders, and notifications from the payment apps you choose. Messages from people are never read.':
+      'வங்கிகள், பிற வணிக அனுப்புநர்களின் செய்திகளையும், நீங்கள் தேர்ந்தெடுக்கும் பேமெண்ட் ஆப்களின் அறிவிப்புகளையும் மட்டுமே படிக்கும். மனிதர்களின் செய்திகள் ஒருபோதும் படிக்கப்படாது.',
+    'Add transactions automatically': 'பரிவர்த்தனைகளைத் தானாகச் சேர்',
+    'SpendTrak reads your bank SMS and payment app notifications on this phone and offers each payment as a transaction. Turn on either or both.':
+      'SpendTrak இந்த ஃபோனிலேயே உங்கள் வங்கி SMS, பேமெண்ட் ஆப் அறிவிப்புகளைப் படித்து, ஒவ்வொரு பணம் செலுத்தலையும் பரிவர்த்தனையாகப் பரிந்துரைக்கும். ஒன்றையோ இரண்டையுமோ இயக்கவும்.',
+    'UPI, bank and credit card apps. Catches small UPI payments that banks no longer send SMS for.':
+      'UPI, வங்கி, கிரெடிட் கார்டு ஆப்கள். வங்கிகள் இனி SMS அனுப்பாத சிறிய UPI பணம் செலுத்தல்களைப் பிடிக்கும்.',
+    'None of the {count} apps SpendTrak reads are installed on this phone. Ones you install later are read too.':
+      'SpendTrak படிக்கும் {count} ஆப்களில் எதுவும் இந்த ஃபோனில் நிறுவப்படவில்லை. பின்னர் நிறுவுபவையும் படிக்கப்படும்.',
+    'For both': 'இரண்டுக்கும்',
+    'Turn on Auto-capture': 'தானியங்கிப் பதிவை இயக்கு',
+    'Auto-capture is off': 'தானியங்கிப் பதிவு முடக்கத்தில் உள்ளது',
+    'Turn it on to add transactions from bank SMS and payment app notifications.': 'வங்கி SMS, பேமெண்ட் ஆப் அறிவிப்புகளிலிருந்து பரிவர்த்தனைகளைச் சேர்க்க இதை இயக்கவும்.',
+    'Set up Auto-capture': 'தானியங்கிப் பதிவை அமை',
     'Nothing is read until SpendTrak is allowed.': 'SpendTrak-க்கு அனுமதி கிடைக்கும் வரை எதுவும் படிக்கப்படாது.',
     'Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.':
       'இங்கே தேர்ந்தெடுத்த ஆப்களின் அறிவிப்புகள் மட்டுமே இந்த ஃபோனில் 7 நாட்கள் வரை வைக்கப்படும். மற்ற அறிவிப்புகள் ஒருபோதும் படிக்கப்படாது.',

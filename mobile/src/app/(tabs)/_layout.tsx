@@ -4,7 +4,7 @@ import { countPendingSms } from '@/db/sms';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
-import { smsImportAvailable } from '@/lib/sms/scan';
+import { autoCaptureOn, smsImportAvailable } from '@/lib/sms/scan';
 import { useT } from '@/i18n';
 import { useAppShortcuts } from '@/lib/app-shortcuts';
 
@@ -16,7 +16,7 @@ export default function TabsLayout() {
   // Fixed tabs wherever SMS import exists (Android): Bank SMS stays put, on or off, and Accounts is the
   // wallet button on Home. The Bank SMS tab offers to set import up while it's off.
   const smsTab = smsImportAvailable;
-  const smsOn = smsTab && (settings?.smsImportEnabled ?? false);
+  const smsOn = smsTab && !!settings && autoCaptureOn(settings);
   useAppShortcuts();
 
   return (

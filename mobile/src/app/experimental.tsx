@@ -18,7 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { analyticsAvailable, analyticsIdentity, loadSample, setAnalyticsConsent, useAnalyticsChoice } from '@/lib/analytics';
 import { confirmRemoveSample } from '@/lib/sample-data-actions';
-import { smsImportAvailable } from '@/lib/sms/scan';
+import { autoCaptureOn, smsImportAvailable } from '@/lib/sms/scan';
 import { router } from '@/lib/router';
 
 /** Optional extras and features still being tested, kept out of the main Settings list. */
@@ -58,10 +58,10 @@ export default function ExperimentalScreen() {
           <Card flush>
             <ListRow
               leading={<Icon name="sms" color={colors.primary} />}
-              title={t('Bank SMS import')}
-              subtitle={settings?.smsImportEnabled ? t('On') : t('Add transactions from bank messages')}
+              title={t('Auto-capture')}
+              subtitle={settings && autoCaptureOn(settings) ? t('On') : t('Add transactions from bank SMS and app notifications')}
               trailing={<BetaBadge />}
-              onPress={() => router.push(settings?.smsImportEnabled ? '/sms' : '/sms/settings')}
+              onPress={() => router.push('/sms/settings')}
             />
           </Card>
         </>

@@ -10,6 +10,7 @@ import {
   getAccountHint,
   getSmsMessage,
   insertSmsMessage,
+  knownNotifications,
   knownSmsIds,
   listDedupCandidates,
   listHintRows,
@@ -82,10 +83,12 @@ export async function ingestMessages(db: SQLiteDatabase, messages: InboxSms[], o
   return ingestItems(db, items, options);
 }
 
-/** Stores notifications kept by the native listener (oldest first), from the apps SpendTrak can read. The caller skips ones already seen. */
+/** Stores notifications kept by the native listener (oldest first) from the apps SpendTrak can read, skipping ones already stored. */
 export async function ingestNotifications(db: SQLiteDatabase, notifications: KeptNotification[], options: IngestOptions): Promise<IngestResult> {
+  const known = await knownNotifications(db, notifications);
   const items: Incoming[] = [];
   for (const n of notifications) {
+    if (known.has(`${n.pkg}:${n.postedAt}`)) continue;
     const text = n.bigText.trim() || n.text.trim();
     const read = parseNotification({ pkg: n.pkg, title: n.title, text, postedAt: n.postedAt });
     if (!read) continue;

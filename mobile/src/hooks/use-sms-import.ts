@@ -2,20 +2,21 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { configureNotificationCapture, configureSmsAlerts, hasSmsPermission, scanSmsInbox, smsImportAvailable } from '@/lib/sms/scan';
+import { autoCaptureOn, configureNotificationCapture, configureSmsAlerts, hasSmsPermission, scanSmsInbox, smsImportAvailable } from '@/lib/sms/scan';
 import type { Settings } from '@/types/models';
 
-/** Reads new bank messages and app notifications on launch and on returning to the app, while SMS import is on. Mount once. */
+/** Reads new bank messages and app notifications on launch and on returning to the app, while Auto-capture is on. Mount once. */
 export function useSmsImport(settings: Settings) {
   const db = useSQLiteContext();
-  const enabled = smsImportAvailable && settings.smsImportEnabled;
-  const capture = enabled && settings.notifyCaptureEnabled;
+  const sms = smsImportAvailable && settings.smsImportEnabled;
+  const capture = smsImportAvailable && settings.notifyCaptureEnabled;
+  const enabled = smsImportAvailable && autoCaptureOn(settings);
   const apps = settings.notifyApps.join(',');
 
   useEffect(() => {
     if (!smsImportAvailable) return;
-    configureSmsAlerts(enabled && hasSmsPermission(), settings.smsNotify);
-  }, [enabled, settings.smsNotify]);
+    configureSmsAlerts(sms && hasSmsPermission(), settings.smsNotify);
+  }, [sms, settings.smsNotify]);
 
   useEffect(() => {
     if (!smsImportAvailable) return;
@@ -30,5 +31,5 @@ export function useSmsImport(settings: Settings) {
       if (state === 'active') void scan();
     });
     return () => subscription.remove();
-  }, [db, enabled]);
+  }, [db, enabled, capture]);
 }

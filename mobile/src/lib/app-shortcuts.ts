@@ -7,7 +7,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { shareApp } from '@/lib/share-app';
-import { smsImportAvailable } from '@/lib/sms/scan';
+import { autoCaptureOn, smsImportAvailable } from '@/lib/sms/scan';
 import { router } from '@/lib/router';
 
 const SHARE_ID = 'share';
@@ -20,7 +20,7 @@ const SHARE_ID = 'share';
 export function useAppShortcuts() {
   const t = useT();
   const settings = useSettings();
-  const smsOn = smsImportAvailable && Boolean(settings?.smsImportEnabled);
+  const smsOn = smsImportAvailable && !!settings && autoCaptureOn(settings);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;

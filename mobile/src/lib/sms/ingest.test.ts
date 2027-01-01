@@ -252,7 +252,7 @@ describe('notification capture', () => {
 
   test('cashback and apps SpendTrak does not read are not listed', async () => {
     const { db } = await setup();
-    await ingestNotifications(db, [note('net.one97.paytm', '₹20 cashback won!', 'See other offers & rewards for you', at(19, 39)), note('com.phonepe.app', 'Paid ₹40 to Shop', '', at(19, 40))], options);
+    await ingestNotifications(db, [note('net.one97.paytm', '₹20 cashback won!', 'See other offers & rewards for you', at(19, 39)), note('com.whatsapp', 'Paid ₹40 to Shop', '', at(19, 40))], options);
     assert.equal((await listSmsReview(db)).length, 0);
     const log = await listSmsLog(db);
     assert.deepEqual(log.map((m) => m.reason), ['offer']);

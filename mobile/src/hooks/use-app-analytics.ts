@@ -23,6 +23,7 @@ async function dailySummary(db: SQLiteDatabase, settings: Settings) {
     settings.lockEnabled && 'app_lock',
     settings.lockBiometric && 'fingerprint',
     settings.smsImportEnabled && 'sms_import',
+    settings.notifyCaptureEnabled && 'notification_capture',
     settings.smsAutoAdd && 'sms_auto_add',
     settings.reminders.some((r) => r.enabled) && 'reminders',
     settings.dueReminders && 'payment_due_reminders',
