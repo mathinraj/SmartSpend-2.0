@@ -2,7 +2,7 @@
   "expo": {
     "name": "SpendTrak",
     "slug": "spendtrak",
-    "version": "2.7.1",
+    "version": "2.8.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "spendtrak",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.mathinraj.spendtrak",
-      "versionCode": 19,
+      "versionCode": 20,
       "adaptiveIcon": {
         "backgroundColor": "#1C1245",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

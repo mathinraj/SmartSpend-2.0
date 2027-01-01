@@ -13,7 +13,7 @@
       "show": ["popup", "notification"],
       "notifyAt": "2027-01-01T09:00:00+05:30",
       "action": { "label": { "en": "Set a budget", "hi": "बजट बनाएँ", "ta": "பட்ஜெட் அமை" }, "url": "/budgets" },
-      "when": { "minVersion": "2.7.1" }
+      "when": { "minVersion": "2.8.0" }
     }
   ]
 }

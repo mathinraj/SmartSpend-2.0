@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- H. Watchful owl: big eyes that never miss a payment. Wise, calm, memorable. -->
+  <circle cx="64" cy="64" r="64" fill="#6C5CE7"/>
+  <path d="M33 48l5-20 18 14z" fill="#FFFFFF"/>
+  <path d="M95 48l-5-20-18 14z" fill="#FFFFFF"/>
+  <rect x="30" y="34" width="68" height="68" rx="32" fill="#FFFFFF"/>
+  <circle cx="50" cy="62" r="13" fill="#6C5CE7"/>
+  <circle cx="78" cy="62" r="13" fill="#6C5CE7"/>
+  <circle cx="52" cy="61" r="5" fill="#FFFFFF"/>
+  <circle cx="80" cy="61" r="5" fill="#FFFFFF"/>
+  <path d="M59 75h10l-5 8z" fill="#FDCB6E"/>
+  <path d="M50 90l5 4 5-4M68 90l5 4 5-4" fill="none" stroke="#A29BFE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

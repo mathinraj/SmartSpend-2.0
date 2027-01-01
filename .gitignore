@@ -57,3 +57,9 @@ references
 
 sample SMSes*
 mobile/docs/auto-capture-plan.md
+
+# Local notes and drafts, not part of the app
+SKILL.md
+*-analysis.md
+design/
+mobile/next-env.d.ts

@@ -1,0 +1,9 @@
+Meet Traky, your assistant for adding payments automatically:
+• Reads bank SMS and notifications from UPI, bank and card apps, all on your phone
+• Tap a payment alert to add it from a quick popup
+• Choose the day your month starts, like your payday
+• Leave savings accounts out of your total balance
+• Shorter setup with sample data to explore
+• Daily reminder at 9 pm, on by default
+• New Privacy screen
+• Fixes for occasional freezes and crashes
