@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 
 const SITE_URL = 'https://spendtrak.vercel.app';
-const UPDATED = '30 November 2026';
+const UPDATED = '1 January 2027';
 // Keep in step with what the apps send (src/utils/analytics.js, mobile/src/lib/analytics.ts,
 // mobile/src/lib/crash-reports.ts).
 
@@ -66,6 +66,19 @@ export default function PrivacyPage() {
             <li>For a card spend in a foreign currency, you can tap <strong>Use the rate</strong> for the day the message arrived. The app then asks a free exchange-rate service for that day&apos;s rate: api.frankfurter.dev (European Central Bank rates) or, for other currencies, cdn.jsdelivr.net, falling back to open.er-api.com for today&apos;s rate. Only the two currency codes (for example USD and INR) and the date are sent, never the amount or the message.</li>
           </ul>
           <p className="mkt-about-text">You can turn SMS import off and revoke the permission at any time in the app&apos;s settings.</p>
+        </section>
+
+        <section className="mkt-about-section">
+          <h2>Payment app notifications (Android, optional)</h2>
+          <p className="mkt-about-text">
+            If you turn on <strong>Read payment app notifications</strong> and give SpendTrak notification access, the app reads notifications from the payment and bank apps you choose (such as Google Pay, Paytm, Amazon and JioFinance) to suggest transactions, the same way as bank SMS:
+          </p>
+          <ul>
+            <li>Notifications from every other app are ignored on arrival and never stored.</li>
+            <li>Notifications from the chosen apps are kept in a private file on the phone for up to 7 days (at most 200), left out of Android&apos;s cloud backup, so ones that arrive while the app is closed aren&apos;t lost. After that the app keeps only what it extracted, like SMS, and the text while an item waits for your review.</li>
+            <li>Notification text is never sent anywhere, except when you choose to report one, as with SMS.</li>
+          </ul>
+          <p className="mkt-about-text">You can turn this off in the app, or remove notification access in Android&apos;s settings, at any time. Clearing SMS import data also deletes the kept notifications.</p>
         </section>
 
         <section className="mkt-about-section">

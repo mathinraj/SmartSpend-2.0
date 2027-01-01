@@ -21,12 +21,15 @@ import {
   type HintRow,
   type SmsChoice,
   type SmsMessage,
+  type SmsSource,
 } from '@/db/sms';
 import type { NewTransaction } from '@/db/transactions';
 import { guessCategory, merchantKey, userRuleFor, type CategorizeOptions, type CategoryGuess } from '@/lib/sms/categorize';
 import { duplicateScore, isCardPaymentPair, MERGE_SCORE, POSSIBLE_SCORE } from '@/lib/sms/dedup';
 import type { InboxSms } from '@/lib/sms/native';
-import { parseSms, READY_CONFIDENCE, SMS_PARSER_VERSION, type ParsedSms } from '@/lib/sms/parser';
+import { parseNotification, parseStoredNotification, storedNotification } from '@/lib/sms/notification-parser';
+import type { KeptNotification } from '@/lib/sms/notification-reader';
+import { parseSms, READY_CONFIDENCE, SMS_PARSER_VERSION, type ParsedSms, type SmsParseResult } from '@/lib/sms/parser';
 import { parseSender } from '@/lib/sms/senders';
 import type { Account, Category, CategoryKind } from '@/types/models';
 
@@ -45,15 +48,68 @@ export interface IngestResult {
   senders: Record<string, { parsed: number; unparsed: number }>;
 }
 
+/** One message from the SMS inbox or the notification queue, already parsed. */
+interface Incoming {
+  source: SmsSource;
+  smsId: number | null;
+  sender: string;
+  senderCode: string | null;
+  receivedAt: number;
+  body: string;
+  parse: SmsParseResult;
+  /** Key for a row that doesn't keep the parse key (ignored, or a copy of another message). */
+  ownKey: string;
+  /** Other keys the same message may already be stored under. */
+  nearKeys: string[];
+}
+
 /** Stores and parses inbox messages (oldest first), skipping ones already seen. */
 export async function ingestMessages(db: SQLiteDatabase, messages: InboxSms[], options: IngestOptions): Promise<IngestResult> {
-  const result: IngestResult = { pending: 0, autoAdded: 0, senders: {} };
   const known = await knownSmsIds(db, messages.map((m) => m.id));
+  const items = messages
+    .filter((sms) => !known.has(sms.id))
+    .map((sms): Incoming => ({
+      source: 'sms',
+      smsId: sms.id,
+      sender: sms.address,
+      senderCode: parseSender(sms.address)?.code ?? null,
+      receivedAt: sms.date,
+      body: sms.body,
+      parse: parseSms({ sender: sms.address, body: sms.body, receivedAt: sms.date }),
+      ownKey: `sms:${sms.id}`,
+      nearKeys: [],
+    }));
+  return ingestItems(db, items, options);
+}
+
+/** Stores notifications kept by the native listener (oldest first), from the apps SpendTrak can read. The caller skips ones already seen. */
+export async function ingestNotifications(db: SQLiteDatabase, notifications: KeptNotification[], options: IngestOptions): Promise<IngestResult> {
+  const items: Incoming[] = [];
+  for (const n of notifications) {
+    const text = n.bigText.trim() || n.text.trim();
+    const read = parseNotification({ pkg: n.pkg, title: n.title, text, postedAt: n.postedAt });
+    if (!read) continue;
+    items.push({
+      source: 'notification',
+      smsId: null,
+      sender: n.pkg,
+      senderCode: read.app.label,
+      receivedAt: n.postedAt,
+      body: storedNotification(n.title, text),
+      parse: read.result,
+      ownKey: `notification:${n.pkg}:${n.postedAt}`,
+      nearKeys: read.nearKeys,
+    });
+  }
+  return ingestItems(db, items, options);
+}
+
+async function ingestItems(db: SQLiteDatabase, items: Incoming[], options: IngestOptions): Promise<IngestResult> {
+  const result: IngestResult = { pending: 0, autoAdded: 0, senders: {} };
   // Reloaded only after an automatic addition, which may have taught something.
   let ctx: SuggestContext | null = null;
-  for (const sms of messages) {
-    if (known.has(sms.id)) continue;
-    const id = await ingestOne(db, sms, options, result.senders);
+  for (const item of items) {
+    const id = await ingestOne(db, item, options, result.senders);
     if (!id) continue;
     const stored = await getSmsMessage(db, id);
     if (stored?.status !== 'pending') continue;
@@ -66,35 +122,39 @@ export async function ingestMessages(db: SQLiteDatabase, messages: InboxSms[], o
   return result;
 }
 
-async function ingestOne(
-  db: SQLiteDatabase,
-  sms: InboxSms,
-  options: IngestOptions,
-  senders: IngestResult['senders']
-): Promise<string | null> {
-  const senderCode = parseSender(sms.address)?.code ?? null;
+async function ingestOne(db: SQLiteDatabase, item: Incoming, options: IngestOptions, senders: IngestResult['senders']): Promise<string | null> {
+  const { senderCode, parse } = item;
   const count = (kind: 'parsed' | 'unparsed') => {
     if (!senderCode) return;
     senders[senderCode] ??= { parsed: 0, unparsed: 0 };
     senders[senderCode][kind] += 1;
   };
-  const base = { smsId: sms.id, sender: sms.address, senderCode, receivedAt: sms.date, parserVersion: SMS_PARSER_VERSION, dupScore: null, duplicateOf: null };
+  const base = {
+    source: item.source,
+    smsId: item.smsId,
+    sender: item.sender,
+    senderCode,
+    receivedAt: item.receivedAt,
+    parserVersion: SMS_PARSER_VERSION,
+    dupScore: null,
+    duplicateOf: null,
+  };
 
   if (senderCode && options.ignoredSenders.includes(senderCode)) {
-    return insertSmsMessage(db, { ...base, key: `sms:${sms.id}`, body: null, result: 'ignored', reason: 'ignored-sender', parsed: null, confidence: null, status: 'ignored' });
+    return insertSmsMessage(db, { ...base, key: item.ownKey, body: null, result: 'ignored', reason: 'ignored-sender', parsed: null, confidence: null, status: 'ignored' });
   }
-  const parse = parseSms({ sender: sms.address, body: sms.body, receivedAt: sms.date });
   if (parse.kind !== 'ignored') count(parse.kind);
   if (parse.kind === 'ignored') {
-    return insertSmsMessage(db, { ...base, key: `sms:${sms.id}`, body: null, result: 'ignored', reason: parse.reason, parsed: null, confidence: null, status: 'ignored' });
+    return insertSmsMessage(db, { ...base, key: item.ownKey, body: null, result: 'ignored', reason: parse.reason, parsed: null, confidence: null, status: 'ignored' });
   }
-  // The same alert again (another sender ID, or the UPI app quoting the bank's reference): log it as a
-  // duplicate of the first, so it shows in the log and isn't read again.
-  const existing = await findSmsIdByKey(db, parse.key);
+  // The same alert again (another sender ID, the UPI app quoting the bank's reference, or the bank's app
+  // pushing its SMS text): log it as a duplicate of the first, so it shows in the log and isn't read again.
+  let existing = await findSmsIdByKey(db, parse.key);
+  for (const key of item.nearKeys) existing ??= await findSmsIdByKey(db, key);
   if (existing) {
     return insertSmsMessage(db, {
       ...base,
-      key: `sms:${sms.id}`,
+      key: item.ownKey,
       body: null,
       result: parse.kind,
       reason: parse.kind === 'unparsed' ? parse.reason : null,
@@ -105,14 +165,14 @@ async function ingestOne(
     });
   }
   if (parse.kind === 'unparsed') {
-    return insertSmsMessage(db, { ...base, key: parse.key, body: sms.body, result: 'unparsed', reason: parse.reason, parsed: null, confidence: null, status: 'pending' });
+    return insertSmsMessage(db, { ...base, key: parse.key, body: item.body, result: 'unparsed', reason: parse.reason, parsed: null, confidence: null, status: 'pending' });
   }
 
-  const dup = await findDuplicate(db, parse.txn, sms.date);
+  const dup = await findDuplicate(db, parse.txn, item.receivedAt, item.source);
   return insertSmsMessage(db, {
     ...base,
     key: parse.key,
-    body: sms.body,
+    body: item.body,
     result: 'parsed',
     reason: null,
     parsed: parse.txn,
@@ -123,11 +183,11 @@ async function ingestOne(
   });
 }
 
-async function findDuplicate(db: SQLiteDatabase, txn: ParsedSms, at: number): Promise<{ of: string; score: number } | null> {
+async function findDuplicate(db: SQLiteDatabase, txn: ParsedSms, at: number, source: SmsSource): Promise<{ of: string; score: number } | null> {
   let best: { of: string; score: number } | null = null;
   for (const other of await listDedupCandidates(db, at, 72 * HOUR)) {
     if (!other.parsed) continue;
-    const score = duplicateScore({ txn, receivedAt: at }, { txn: other.parsed, receivedAt: other.receivedAt });
+    const score = duplicateScore({ txn, receivedAt: at, source }, { txn: other.parsed, receivedAt: other.receivedAt, source: other.source });
     // A card's "payment received" never merges away silently: it carries the card side of the transfer.
     const capped = isCardPaymentPair(txn, other.parsed) ? Math.min(score, MERGE_SCORE - 0.01) : score;
     if (capped >= POSSIBLE_SCORE && (!best || capped > best.score)) best = { of: other.id, score: capped };
@@ -145,7 +205,8 @@ async function findDuplicate(db: SQLiteDatabase, txn: ParsedSms, at: number): Pr
 export async function reparseStored(db: SQLiteDatabase) {
   for (const m of await listReparseCandidates(db, SMS_PARSER_VERSION)) {
     if (!m.body) continue;
-    const parse = parseSms({ sender: m.sender, body: m.body, receivedAt: m.receivedAt });
+    const parse = m.source === 'notification' ? parseStoredNotification(m.sender, m.body, m.receivedAt)?.result : parseSms({ sender: m.sender, body: m.body, receivedAt: m.receivedAt });
+    if (!parse) continue;
     await updateSmsParse(db, m.id, {
       result: parse.kind,
       reason: parse.kind === 'parsed' ? null : parse.reason,

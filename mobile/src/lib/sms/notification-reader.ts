@@ -1,5 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 
+import { CAPTURE_APPS } from '@/lib/sms/notification-parser';
+
 /** One notification kept by the native listener. */
 export interface KeptNotification {
   pkg: string;
@@ -13,7 +15,6 @@ export interface KeptNotification {
 interface NotificationReaderModule {
   hasAccess(): boolean;
   openAccessSettings(): boolean;
-  getConfig(): { enabled: boolean; packages: string[] };
   configure(enabled: boolean, packages: string[]): void;
   readQueue(): KeptNotification[];
   clearQueue(): void;
@@ -22,11 +23,13 @@ interface NotificationReaderModule {
 /** The local module in `modules/notification-reader` (Android only); null on iOS, web, and builds without it. */
 export const NotificationReader = requireOptionalNativeModule<NotificationReaderModule>('NotificationReader');
 
-/** Payment and bank apps whose notifications may carry transactions. Package names still to confirm on real phones. */
-export const NOTIFICATION_APPS: { pkg: string; label: string }[] = [
-  { pkg: 'com.google.android.apps.nbu.paisa.user', label: 'Google Pay' },
+/**
+ * Apps whose notifications can be recorded from Developer options: the ones SpendTrak reads, plus ones
+ * still waiting for samples (package names to confirm on real phones).
+ */
+export const RECORD_APPS: { pkg: string; label: string }[] = [
+  ...CAPTURE_APPS.map(({ pkg, label }) => ({ pkg, label })),
   { pkg: 'com.phonepe.app', label: 'PhonePe' },
-  { pkg: 'net.one97.paytm', label: 'Paytm' },
   { pkg: 'in.org.npci.upiapp', label: 'BHIM' },
   { pkg: 'com.dreamplug.androidapp', label: 'CRED' },
   { pkg: 'com.csam.icici.bank.imobile', label: 'ICICI iMobile' },

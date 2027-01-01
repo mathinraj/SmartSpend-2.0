@@ -18,7 +18,7 @@ import { showDialog } from '@/lib/dialog';
 import { feedbackAvailable, sendFeedback } from '@/lib/feedback';
 import { SmsReader } from '@/lib/sms/native';
 import { SMS_PARSER_VERSION } from '@/lib/sms/parser';
-import { redactSms } from '@/lib/sms/redact';
+import { redactNotification, redactSms } from '@/lib/sms/redact';
 import { router } from '@/lib/router';
 
 /** "Report a message we got wrong": a redacted copy, shown and editable before anything is sent. */
@@ -43,7 +43,7 @@ export default function SmsReportScreen() {
       .catch(() => null)
       .then((body) => {
         if (!active) return;
-        setMasked(body ? redactSms(body) : '');
+        setMasked(body ? (message.source === 'notification' ? body.split('\n').map(redactNotification).join('\n') : redactSms(body)) : '');
         setFull(body ?? '');
       });
     return () => {
@@ -81,7 +81,7 @@ export default function SmsReportScreen() {
     try {
       const report = [
         error ? 'SMS add failed report' : 'SMS format report',
-        `Sender: ${message!.senderCode ?? 'unknown'}`,
+        `Sender: ${message!.senderCode ?? 'unknown'}${message!.source === 'notification' ? ' (notification)' : ''}`,
         outcome,
         `Status: ${message!.status}${message!.transactionId ? ' (has transaction)' : ''}`,
         ...(error ? [`Error: ${error}`] : []),

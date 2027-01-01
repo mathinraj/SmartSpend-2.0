@@ -11,11 +11,14 @@ import type { IgnoreReason, ParsedSms, UnparsedReason } from '@/lib/sms/parser';
  */
 
 export type SmsResult = 'parsed' | 'ignored' | 'unparsed';
+/** `notification`: from a payment or bank app's notification; `sender` is its package, `senderCode` its name. */
+export type SmsSource = 'sms' | 'notification';
 /** `pending` waits in the review list; `duplicate` was merged into `duplicateOf`. */
 export type SmsStatus = 'pending' | 'added' | 'auto_added' | 'dismissed' | 'duplicate' | 'ignored';
 
 export interface SmsMessage {
   id: string;
+  source: SmsSource;
   smsId: number | null;
   key: string;
   sender: string;
@@ -49,6 +52,7 @@ export interface SmsPicks {
 
 interface SmsRow {
   id: string;
+  source: SmsSource;
   sms_id: number | null;
   msg_key: string;
   sender: string;
@@ -75,6 +79,7 @@ interface SmsRow {
 function toMessage(r: SmsRow): SmsMessage {
   return {
     id: r.id,
+    source: r.source,
     smsId: r.sms_id,
     key: r.msg_key,
     sender: r.sender,
@@ -128,10 +133,11 @@ export async function insertSmsMessage(db: SQLiteDatabase, m: NewSmsMessage): Pr
   const id = generateId();
   const result = await db.runAsync(
     `INSERT OR IGNORE INTO sms_messages
-       (id, sms_id, msg_key, sender, sender_code, received_at, body, result, reason, parsed, confidence,
+       (id, source, sms_id, msg_key, sender, sender_code, received_at, body, result, reason, parsed, confidence,
         parser_version, status, duplicate_of, dup_score, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
+    m.source,
     m.smsId,
     m.key,
     m.sender,

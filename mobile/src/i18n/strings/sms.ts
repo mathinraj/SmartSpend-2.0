@@ -272,10 +272,18 @@ const sms: StringTable = {
     'From January 2027, banks may stop sending SMS for payments of ₹500 or less, so those won’t show up here. Keep your bank’s email alerts and your payment apps’ notifications on, and add small payments by hand for now.':
       'जनवरी 2027 से बैंक ₹500 या उससे कम के भुगतानों के SMS भेजना बंद कर सकते हैं, इसलिए वे यहाँ नहीं दिखेंगे। अपने बैंक के ईमेल अलर्ट और पेमेंट ऐप्स की सूचनाएँ चालू रखें, और अभी के लिए छोटे भुगतान खुद जोड़ें।',
     'Payment app notifications': 'पेमेंट ऐप की सूचनाएँ',
-    'Record notifications': 'सूचनाएँ रिकॉर्ड करें',
-    'From the apps below. Kept on this phone for 7 days, at most 200.': 'नीचे दिए ऐप्स से। इसी फ़ोन पर 7 दिन तक रखी जाती हैं, ज़्यादा से ज़्यादा 200।',
+    'Recorded while “Read payment app notifications” is on in SMS import settings, including apps SpendTrak can’t read yet.':
+      'SMS इंपोर्ट सेटिंग्स में “पेमेंट ऐप की सूचनाएँ पढ़ें” चालू रहने तक रिकॉर्ड होती हैं, उन ऐप्स की भी जिन्हें SpendTrak अभी नहीं पढ़ पाता।',
     'Allow notification access': 'सूचना एक्सेस की अनुमति दें',
-    'Nothing is recorded until SpendTrak is allowed.': 'SpendTrak को अनुमति मिलने तक कुछ भी रिकॉर्ड नहीं होगा।',
+    'Read payment app notifications': 'पेमेंट ऐप की सूचनाएँ पढ़ें',
+    'Catches small UPI payments that banks no longer send SMS for': 'उन छोटे UPI भुगतानों को पकड़ता है जिनका SMS बैंक अब नहीं भेजते',
+    'Nothing is read until SpendTrak is allowed.': 'SpendTrak को अनुमति मिलने तक कुछ भी नहीं पढ़ा जाता।',
+    'Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.':
+      'यहाँ चुने गए ऐप्स की सूचनाएँ ही इसी फ़ोन पर 7 दिन तक रखी जाती हैं। बाकी सूचनाएँ कभी नहीं पढ़ी जातीं।',
+    'SpendTrak no longer keeps the text of this notification.': 'SpendTrak अब इस सूचना का टेक्स्ट नहीं रखता।',
+    'View notification': 'सूचना देखें',
+    'Hide notification': 'सूचना छिपाएँ',
+    '{app} notification': '{app} सूचना',
     'Export recorded notifications': 'रिकॉर्ड की गई सूचनाएँ एक्सपोर्ट करें',
     '{count} recorded. Amounts, names and references are masked.': '{count} रिकॉर्ड की गईं। रकम, नाम और रेफ़रेंस छिपाए जाते हैं।',
     'Clear recorded notifications': 'रिकॉर्ड की गई सूचनाएँ मिटाएँ',
@@ -555,10 +563,18 @@ const sms: StringTable = {
     'From January 2027, banks may stop sending SMS for payments of ₹500 or less, so those won’t show up here. Keep your bank’s email alerts and your payment apps’ notifications on, and add small payments by hand for now.':
       'ஜனவரி 2027 முதல் ₹500 அல்லது அதற்குக் குறைவான பணம் செலுத்தல்களுக்கு வங்கிகள் SMS அனுப்புவதை நிறுத்தலாம், அதனால் அவை இங்கே தெரியாது. உங்கள் வங்கியின் மின்னஞ்சல் அறிவிப்புகளையும் பேமெண்ட் ஆப்களின் அறிவிப்புகளையும் இயக்கத்தில் வைத்து, இப்போதைக்குச் சிறிய தொகைகளை நீங்களே சேர்க்கவும்.',
     'Payment app notifications': 'பேமெண்ட் ஆப் அறிவிப்புகள்',
-    'Record notifications': 'அறிவிப்புகளைப் பதிவுசெய்',
-    'From the apps below. Kept on this phone for 7 days, at most 200.': 'கீழே உள்ள ஆப்களிலிருந்து. இந்த ஃபோனில் 7 நாட்கள் வரை, அதிகபட்சம் 200 வைக்கப்படும்.',
+    'Recorded while “Read payment app notifications” is on in SMS import settings, including apps SpendTrak can’t read yet.':
+      'SMS இறக்குமதி அமைப்புகளில் “பேமெண்ட் ஆப் அறிவிப்புகளைப் படி” இயக்கத்தில் இருக்கும் வரை பதிவாகும், SpendTrak இன்னும் படிக்க முடியாத ஆப்களுக்கும்.',
     'Allow notification access': 'அறிவிப்பு அணுகலை அனுமதி',
-    'Nothing is recorded until SpendTrak is allowed.': 'SpendTrak-க்கு அனுமதி கிடைக்கும் வரை எதுவும் பதிவாகாது.',
+    'Read payment app notifications': 'பேமெண்ட் ஆப் அறிவிப்புகளைப் படி',
+    'Catches small UPI payments that banks no longer send SMS for': 'வங்கிகள் இனி SMS அனுப்பாத சிறிய UPI பணம் செலுத்தல்களைப் பிடிக்கும்',
+    'Nothing is read until SpendTrak is allowed.': 'SpendTrak-க்கு அனுமதி கிடைக்கும் வரை எதுவும் படிக்கப்படாது.',
+    'Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.':
+      'இங்கே தேர்ந்தெடுத்த ஆப்களின் அறிவிப்புகள் மட்டுமே இந்த ஃபோனில் 7 நாட்கள் வரை வைக்கப்படும். மற்ற அறிவிப்புகள் ஒருபோதும் படிக்கப்படாது.',
+    'SpendTrak no longer keeps the text of this notification.': 'SpendTrak இனி இந்த அறிவிப்பின் உரையை வைத்திருக்காது.',
+    'View notification': 'அறிவிப்பைக் காட்டு',
+    'Hide notification': 'அறிவிப்பை மறை',
+    '{app} notification': '{app} அறிவிப்பு',
     'Export recorded notifications': 'பதிவான அறிவிப்புகளை ஏற்றுமதி செய்',
     '{count} recorded. Amounts, names and references are masked.': '{count} பதிவாகியுள்ளன. தொகைகள், பெயர்கள், குறிப்பு எண்கள் மறைக்கப்படும்.',
     'Clear recorded notifications': 'பதிவான அறிவிப்புகளை அழி',

@@ -7,8 +7,9 @@ import { getSmsState, pruneSms, setSmsState } from '@/db/sms';
 import { track } from '@/lib/analytics';
 import { bucket } from '@/lib/analytics-core';
 import { withLockSuppressed } from '@/lib/lock';
-import { autoAddReady, ingestMessages, reparseStored, type IngestResult } from '@/lib/sms/ingest';
+import { autoAddReady, ingestMessages, ingestNotifications, reparseStored, type IngestResult } from '@/lib/sms/ingest';
 import { SmsReader } from '@/lib/sms/native';
+import { NotificationReader } from '@/lib/sms/notification-reader';
 import { SMS_PARSER_VERSION } from '@/lib/sms/parser';
 
 const DAY = 86_400_000;
@@ -76,40 +77,64 @@ export function scanSmsInbox(db: SQLiteDatabase): Promise<IngestResult | null> {
 
 async function runScan(db: SQLiteDatabase): Promise<IngestResult | null> {
   const settings = await getSettings(db);
-  if (!settings.smsImportEnabled || !SmsReader || !SmsReader.hasPermission()) return null;
+  const readSms = settings.smsImportEnabled && (SmsReader?.hasPermission() ?? false);
+  const readNotifications = settings.smsImportEnabled && settings.notifyCaptureEnabled && NotificationReader !== null;
+  if (!readSms && !readNotifications) return null;
 
   if (Number((await getSmsState(db, 'parserVersion')) ?? 0) < SMS_PARSER_VERSION) {
     await reparseStored(db);
     await setSmsState(db, 'parserVersion', String(SMS_PARSER_VERSION));
   }
 
-  const lastScan = Number((await getSmsState(db, 'lastScanAt')) ?? 0);
-  const importFrom = Number((await getSmsState(db, 'importFrom')) ?? 0);
-  // Re-read the last day each time: messages can land in the inbox a little out of order.
-  let since = lastScan > 0 ? lastScan - DAY : importFrom || Date.now() - 7 * DAY;
+  const options = { ignoredSenders: settings.smsIgnoredSenders, autoAdd: settings.smsAutoAdd };
   const total: IngestResult = { pending: 0, autoAdded: 0, senders: {} };
-  let newest = lastScan;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const messages = await SmsReader.readInbox(since, PAGE);
-    if (messages.length === 0) break;
-    const result = await ingestMessages(db, messages, { ignoredSenders: settings.smsIgnoredSenders, autoAdd: settings.smsAutoAdd });
-    total.pending += result.pending;
-    total.autoAdded += result.autoAdded;
-    for (const [code, c] of Object.entries(result.senders)) {
-      total.senders[code] ??= { parsed: 0, unparsed: 0 };
-      total.senders[code].parsed += c.parsed;
-      total.senders[code].unparsed += c.unparsed;
+  if (readSms) {
+    const lastScan = Number((await getSmsState(db, 'lastScanAt')) ?? 0);
+    const importFrom = Number((await getSmsState(db, 'importFrom')) ?? 0);
+    // Re-read the last day each time: messages can land in the inbox a little out of order.
+    let since = lastScan > 0 ? lastScan - DAY : importFrom || Date.now() - 7 * DAY;
+    let newest = lastScan;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const messages = await SmsReader!.readInbox(since, PAGE);
+      if (messages.length === 0) break;
+      addResult(total, await ingestMessages(db, messages, options));
+      newest = Math.max(newest, messages[messages.length - 1].date);
+      if (messages.length < PAGE) break;
+      since = messages[messages.length - 1].date;
     }
-    newest = Math.max(newest, messages[messages.length - 1].date);
-    if (messages.length < PAGE) break;
-    since = messages[messages.length - 1].date;
+    await setSmsState(db, 'lastScanAt', String(Math.max(newest, Date.now() - DAY)));
+  }
+  if (readNotifications) {
+    // The native queue keeps notifications for 7 days (for the developer export too); read each once.
+    const readUntil = Number((await getSmsState(db, 'notificationsReadUntil')) ?? 0);
+    const fresh = NotificationReader!.readQueue()
+      .filter((n) => n.postedAt > readUntil)
+      .sort((a, b) => a.postedAt - b.postedAt);
+    if (fresh.length > 0) {
+      addResult(total, await ingestNotifications(db, fresh, options));
+      await setSmsState(db, 'notificationsReadUntil', String(fresh[fresh.length - 1].postedAt));
+    }
   }
   // Items read earlier may be ready now that more has been learned.
   total.autoAdded += await autoAddReady(db);
-  await setSmsState(db, 'lastScanAt', String(Math.max(newest, Date.now() - DAY)));
   await pruneSms(db);
   trackScan(total);
   return total;
+}
+
+function addResult(total: IngestResult, result: IngestResult) {
+  total.pending += result.pending;
+  total.autoAdded += result.autoAdded;
+  for (const [code, c] of Object.entries(result.senders)) {
+    total.senders[code] ??= { parsed: 0, unparsed: 0 };
+    total.senders[code].parsed += c.parsed;
+    total.senders[code].unparsed += c.unparsed;
+  }
+}
+
+/** Tells the native listener whether to keep notifications, and from which apps. */
+export function configureNotificationCapture(enabled: boolean, apps: string[]) {
+  NotificationReader?.configure(enabled, apps);
 }
 
 /** One summary per scan, plus parse counts per bank (sender codes aren't personal; message counts only). */

@@ -11,6 +11,7 @@ import { t, tKey, useT } from '@/i18n';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency, formatShortDate } from '@/lib/format';
 import { SmsReader } from '@/lib/sms/native';
+import { smsSourceLabel } from '@/lib/sms/review';
 import { router } from '@/lib/router';
 
 const REASONS: Record<string, string> = {
@@ -74,10 +75,10 @@ export default function SmsMessagesScreen() {
     let body = m.body;
     if (!body && m.smsId !== null && SmsReader) body = await SmsReader.readMessage(m.smsId).catch(() => null);
     const parts = [
-      body ?? t('This message is no longer in your inbox.'),
+      body ?? (m.source === 'notification' ? t('SpendTrak no longer keeps the text of this notification.') : t('This message is no longer in your inbox.')),
       `${statusText(m)}${m.parsed ? ` · ${formatCurrency(m.parsed.amountMinor / 100, settings!.currency)} · ${m.parsed.merchant ?? (KIND_LABEL[m.parsed.kind] ? t(KIND_LABEL[m.parsed.kind]) : m.parsed.kind)}` : ''}`,
     ];
-    showDialog(`${m.senderCode ?? m.sender} · ${formatShortDate(dateKey(m.receivedAt))}`, parts.join('\n\n'), [
+    showDialog(`${smsSourceLabel(m, t)} · ${formatShortDate(dateKey(m.receivedAt))}`, parts.join('\n\n'), [
       { text: t('Close'), style: 'cancel' },
       ...(body ? [{ text: t('Report a problem'), onPress: () => router.push({ pathname: '/sms/report', params: { id: m.id } }) }] : []),
     ]);
@@ -94,7 +95,7 @@ export default function SmsMessagesScreen() {
             key={m.id}
             divider={i > 0}
             title={m.parsed ? `${formatCurrency(m.parsed.amountMinor / 100, settings.currency)} · ${m.parsed.merchant ?? m.parsed.institution ?? m.senderCode}` : (m.senderCode ?? m.sender)}
-            subtitle={`${statusText(m)} · ${m.senderCode ?? m.sender} · ${formatShortDate(dateKey(m.receivedAt))}`}
+            subtitle={`${statusText(m)} · ${smsSourceLabel(m, t)} · ${formatShortDate(dateKey(m.receivedAt))}`}
             onPress={() => void open(m)}
           />
         ))}

@@ -287,6 +287,10 @@ export interface Settings {
   smsAutoAddTipDismissed: boolean;
   /** The notice that banks may stop SMS alerts for payments of ₹500 or less was closed. */
   smsSmallUpiNoticeDismissed: boolean;
+  /** Also read payment and bank app notifications (needs notification access). Device-only. */
+  notifyCaptureEnabled: boolean;
+  /** Packages whose notifications are kept. */
+  notifyApps: string[];
   /** Hidden developer options, unlocked by tapping the version in Settings. Phone-only. */
   developerMode: boolean;
 }

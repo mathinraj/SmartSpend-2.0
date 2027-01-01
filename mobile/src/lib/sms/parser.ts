@@ -1,4 +1,4 @@
-import { parseSender, type InstitutionKind } from './senders';
+import { parseSender, type Institution, type InstitutionKind } from './senders';
 
 /**
  * Reads one bank SMS into a transaction suggestion. Pure (no React Native), so `node:test` runs it
@@ -67,6 +67,8 @@ export interface SmsInput {
   body: string;
   /** Epoch milliseconds the phone received the SMS. */
   receivedAt: number;
+  /** Who sent it when the sender ID doesn't say (an app's notification). */
+  institution?: Institution;
 }
 
 /** Confidence at or above which an item can be added with one tap. */
@@ -111,6 +113,7 @@ export function parseSms(input: SmsInput): SmsParseResult {
   if (sender.suffix === 'P') return { kind: 'ignored', reason: 'promotion' };
   if (sender.nonFinancial) return { kind: 'ignored', reason: 'not-financial' };
 
+  const institution = sender.institution ?? input.institution ?? null;
   const body = input.body.replace(/\s+/g, ' ').trim();
   const key = messageKey(body);
 
@@ -167,10 +170,10 @@ export function parseSms(input: SmsInput): SmsParseResult {
     kind,
     direction,
     amountMinor,
-    institution: sender.institution?.name ?? null,
-    institutionKind: sender.institution?.kind ?? null,
+    institution: institution?.name ?? null,
+    institutionKind: institution?.kind ?? null,
     accountHint: account?.digits ?? null,
-    accountIsCard: account?.isCard ?? (sender.institution?.kind === 'card' || /\bcredit card\b/i.test(body)),
+    accountIsCard: account?.isCard ?? (institution?.kind === 'card' || /\bcredit card\b/i.test(body)),
     mode,
     merchant: counterparty?.name ?? null,
     toPerson: counterparty?.person ?? false,

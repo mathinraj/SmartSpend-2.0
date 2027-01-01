@@ -67,6 +67,8 @@ const DEFAULT_SETTINGS: Settings = {
   smsUncategorizedFallback: false,
   smsAutoAddTipDismissed: false,
   smsSmallUpiNoticeDismissed: false,
+  notifyCaptureEnabled: false,
+  notifyApps: [],
   developerMode: false,
 };
 

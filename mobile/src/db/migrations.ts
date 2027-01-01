@@ -262,6 +262,11 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
   async (db) => {
     await db.execAsync('ALTER TABLE sms_messages ADD COLUMN no_auto_add INTEGER NOT NULL DEFAULT 0;');
   },
+
+  // Where a detected transaction came from: a bank SMS or an app's notification (sms_id NULL, sender = package).
+  async (db) => {
+    await db.execAsync("ALTER TABLE sms_messages ADD COLUMN source TEXT NOT NULL DEFAULT 'sms';");
+  },
 ];
 
 async function seedCategories(db: SQLiteDatabase, kind: 'expense' | 'income', seeds: CategorySeed[]) {

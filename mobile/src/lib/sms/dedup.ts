@@ -11,6 +11,8 @@ export interface DedupItem {
   txn: ParsedSms;
   /** Epoch ms the SMS arrived. */
   receivedAt: number;
+  /** `sms` when not given. */
+  source?: 'sms' | 'notification';
 }
 
 const HOUR = 3_600_000;
@@ -44,6 +46,7 @@ export function duplicateScore(a: DedupItem, b: DedupItem): number {
     score += shared / Math.min(wx.size, wy.size) >= 0.5 ? 0.2 : -0.1;
   }
   // Banks don't send the same alert twice in different words: a repeat is more likely two real payments.
-  if (x.institution && x.institution === y.institution) score -= 0.45;
+  // Their SMS and their app's notification do say it twice, though.
+  if (x.institution && x.institution === y.institution && (a.source ?? 'sms') === (b.source ?? 'sms')) score -= 0.45;
   return Math.max(0, Math.min(1, Math.round(score * 100) / 100));
 }

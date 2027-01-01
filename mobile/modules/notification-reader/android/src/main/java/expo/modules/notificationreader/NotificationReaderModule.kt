@@ -43,14 +43,6 @@ class NotificationReaderModule : Module() {
       ).any { start(it) }
     }
 
-    Function("getConfig") {
-      val prefs = context.getSharedPreferences(NotificationQueue.PREFS, Context.MODE_PRIVATE)
-      mapOf(
-        "enabled" to prefs.getBoolean(NotificationQueue.KEY_ENABLED, false),
-        "packages" to (prefs.getStringSet(NotificationQueue.KEY_PACKAGES, null)?.toList() ?: emptyList())
-      )
-    }
-
     /** Which apps' notifications to keep; nothing is kept while `enabled` is false. */
     Function("configure") { enabled: Boolean, packages: List<String> ->
       context.getSharedPreferences(NotificationQueue.PREFS, Context.MODE_PRIVATE).edit()

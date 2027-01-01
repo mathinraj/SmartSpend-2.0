@@ -9,8 +9,9 @@ import { addSmsTransaction, getSmsMessage, linkSmsToTransaction, listSmsLog, lis
 import { migratedTestDb } from '@/db/test-db';
 import { addTransaction, listTransactions } from '@/db/transactions';
 import { updateSettings } from '@/db/settings';
-import { autoAddReady, buildChoice, ingestMessages, suggestFor } from '@/lib/sms/ingest';
+import { autoAddReady, buildChoice, ingestMessages, ingestNotifications, suggestFor } from '@/lib/sms/ingest';
 import type { InboxSms } from '@/lib/sms/native';
+import type { KeptNotification } from '@/lib/sms/notification-reader';
 
 const options = { ignoredSenders: [], autoAdd: false };
 const at = (h: number, m = 0) => new Date(2026, 10, 18, h, m).getTime();
@@ -183,5 +184,77 @@ describe('SMS import', () => {
     await ingestMessages(db, [sms('JD-AXISBK-S', SWIGGY, at(14, 8))], { ...options, ignoredSenders: ['AXISBK'] });
     assert.equal((await listSmsReview(db)).length, 0);
     assert.equal((await listSmsLog(db))[0].reason, 'ignored-sender');
+  });
+});
+
+const GPAY = 'com.google.android.apps.nbu.paisa.user';
+const JIO_CREDIT = 'A/c x5310 credited with Rs. 20.00 on 18-Nov-2026. Bal: Rs. 15336.42. - JPBL';
+const AMAZON_DEBIT =
+  'Your Amazon Pay Wallet has been debited via UPI with INR 1.00 on 18 Nov 2026 at 12:53 and account ka******21@okhdfcbank has been credited. UPI Ref no. 600000000501';
+
+function note(pkg: string, title: string, text: string, postedAt: number): KeptNotification {
+  return { pkg, title, text, bigText: '', postedAt };
+}
+
+describe('notification capture', () => {
+  test('a bank app pushing its SMS text is one item with the SMS, whichever comes first', async () => {
+    for (const notificationFirst of [true, false]) {
+      const { db } = await setup();
+      const push = () => ingestNotifications(db, [note('in.jfs.jiofinance', 'Jio Payments Bank Communication', JIO_CREDIT, at(17, 36))], options);
+      const text = () => ingestMessages(db, [sms('JD-JIOPBS-S', JIO_CREDIT, at(17, 36))], options);
+      if (notificationFirst) await push().then(text);
+      else await text().then(push);
+      assert.equal((await listSmsReview(db)).length, 1);
+      const log = await listSmsLog(db);
+      assert.deepEqual(log.map((m) => m.status).sort(), ['duplicate', 'pending']);
+      assert.equal(log.find((m) => m.status === 'pending')?.source, notificationFirst ? 'notification' : 'sms');
+    }
+  });
+
+  test('a payment app and a wallet reporting the same ₹1 ask before merging, in either order', async () => {
+    for (const walletFirst of [true, false]) {
+      const { db } = await setup();
+      const wallet = note('in.amazon.mShop.android.shopping', 'Amazon Pay Wallet UPI transaction was successful!', AMAZON_DEBIT, at(12, 54));
+      const paytm = note('net.one97.paytm', '₹1 sent successfully!', '₹500 cashback waiting for you!', at(12, 54));
+      await ingestNotifications(db, walletFirst ? [wallet, paytm] : [paytm, wallet], options);
+      const items = await listSmsReview(db);
+      assert.equal(items.length, 2, 'both stay until the user decides');
+      assert.equal(items.filter((m) => m.duplicateOf).length, 1);
+    }
+  });
+
+  test('the same notification posted again a minute later is logged once', async () => {
+    const { db } = await setup();
+    await ingestNotifications(db, [note(GPAY, 'Karthik paid you ₹1.00', 'Tap to view.', at(12, 51))], options);
+    await ingestNotifications(db, [note(GPAY, 'Karthik paid you ₹1.00', 'Tap to view.', at(12, 52))], options);
+    assert.equal((await listSmsReview(db)).length, 1);
+    assert.equal((await listSmsLog(db)).filter((m) => m.status === 'duplicate').length, 1);
+  });
+
+  test('two real ₹40 payments to the same person minutes apart stay separate', async () => {
+    const { db } = await setup();
+    await ingestNotifications(db, [note(GPAY, 'Karthik paid you ₹40.00', 'Tap to view.', at(12, 0)), note(GPAY, 'Karthik paid you ₹40.00', 'Tap to view.', at(12, 6))], options);
+    const items = await listSmsReview(db);
+    assert.equal(items.length, 2);
+    assert.ok(items.every((m) => !m.duplicateOf));
+  });
+
+  test('the account picked for one Google Pay notification is ready for the next', async () => {
+    const { db, bank } = await setup();
+    await ingestNotifications(db, [note(GPAY, 'Karthik paid you ₹1.00', 'Tap to view.', at(9))], options);
+    const [item] = await listSmsReview(db);
+    assert.equal(item.senderCode, 'Google Pay');
+    await addSmsTransaction(db, item.id, buildChoice(item, { ...(await suggestFor(db, item)), accountId: bank, categoryId: 'income_other' })!);
+    await ingestNotifications(db, [note(GPAY, 'Meena paid you ₹250.00', 'Tap to view.', at(10))], options);
+    const [next] = await listSmsReview(db);
+    assert.equal((await suggestFor(db, next)).accountId, bank);
+  });
+
+  test('cashback and apps SpendTrak does not read are not listed', async () => {
+    const { db } = await setup();
+    await ingestNotifications(db, [note('net.one97.paytm', '₹20 cashback won!', 'See other offers & rewards for you', at(19, 39)), note('com.phonepe.app', 'Paid ₹40 to Shop', '', at(19, 40))], options);
+    assert.equal((await listSmsReview(db)).length, 0);
+    const log = await listSmsLog(db);
+    assert.deepEqual(log.map((m) => m.reason), ['offer']);
   });
 });

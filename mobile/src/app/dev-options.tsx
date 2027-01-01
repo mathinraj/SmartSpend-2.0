@@ -16,15 +16,14 @@ import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { exportNotificationsForDeveloper, exportSmsForDeveloper } from '@/lib/developer';
 import { showDialog } from '@/lib/dialog';
-import { NOTIFICATION_APPS, NotificationReader } from '@/lib/sms/notification-reader';
+import { NotificationReader, RECORD_APPS } from '@/lib/sms/notification-reader';
 import { SMS_PARSER_VERSION } from '@/lib/sms/parser';
 import { APP_VERSION } from '@/lib/updates';
 import { router } from '@/lib/router';
 
-/** The notification recorder's state, or null where the native module is missing (iOS, Expo Go). */
-function readCapture() {
-  if (!NotificationReader) return null;
-  return { ...NotificationReader.getConfig(), access: NotificationReader.hasAccess(), count: NotificationReader.readQueue().length };
+/** Notifications in the native queue, or null where the module is missing (iOS, Expo Go). */
+function countRecorded(): number | null {
+  return NotificationReader ? NotificationReader.readQueue().length : null;
 }
 
 /** Hidden tools for fixing the app, unlocked from Settings → About (tap the version 7 times, then the PIN). */
@@ -34,12 +33,11 @@ export default function DevOptionsScreen() {
   const t = useT();
   const settings = useSettings();
   const [busy, setBusy] = useState(false);
-  const [capture, setCapture] = useState(readCapture);
+  const [recorded, setRecorded] = useState(countRecorded);
 
-  // Notification access is granted in system settings, so look again on return.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setCapture(readCapture());
+      if (state === 'active') setRecorded(countRecorded());
     });
     return () => sub.remove();
   }, []);
@@ -62,23 +60,6 @@ export default function DevOptionsScreen() {
       showDialog(t('Export failed'), error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
-    }
-  }
-
-  function configureCapture(enabled: boolean, packages: string[]) {
-    NotificationReader?.configure(enabled, packages);
-    const next = readCapture();
-    setCapture(next);
-    if (enabled && next && !next.access) {
-      showDialog(
-        t('Allow notification access'),
-        t('Turn on SpendTrak in the list that opens. If its switch is greyed out, open App info, tap ⋮ and choose “Allow restricted settings” first.'),
-        [
-          { text: t('Not now'), style: 'cancel' },
-          { text: t('Open settings'), onPress: () => NotificationReader?.openAccessSettings() },
-        ],
-        { icon: 'bell' }
-      );
     }
   }
 
@@ -126,43 +107,30 @@ export default function DevOptionsScreen() {
         {t('Exports hold full message text. Share them only with yourself, and delete them once the fix is done.')}
       </Text>
 
-      {capture ? (
+      {recorded !== null ? (
         <>
           <SectionHeader title={t('Payment app notifications')} />
           <Card flush>
-            <SwitchRow
-              leading={<Icon name="bell" color={colors.primary} />}
-              title={t('Record notifications')}
-              subtitle={t('From the apps below. Kept on this phone for 7 days, at most 200.')}
-              value={capture.enabled}
-              onValueChange={(on) => configureCapture(on, capture.packages)}
-            />
-            {capture.enabled && !capture.access ? (
-              <ListRow
-                divider
-                leading={<Icon name="warning" color={colors.warning} />}
-                title={t('Allow notification access')}
-                subtitle={t('Nothing is recorded until SpendTrak is allowed.')}
-                onPress={() => NotificationReader?.openAccessSettings()}
-              />
-            ) : null}
-            {NOTIFICATION_APPS.map((app) => (
+            {RECORD_APPS.map((app, i) => (
               <SwitchRow
                 key={app.pkg}
-                divider
+                divider={i > 0}
                 title={app.label}
-                value={capture.packages.includes(app.pkg)}
+                value={settings.notifyApps.includes(app.pkg)}
                 onValueChange={(on) =>
-                  configureCapture(capture.enabled, on ? [...capture.packages, app.pkg] : capture.packages.filter((p) => p !== app.pkg))
+                  void updateSettings(db, { notifyApps: on ? [...settings.notifyApps, app.pkg] : settings.notifyApps.filter((p) => p !== app.pkg) })
                 }
               />
             ))}
           </Card>
+          <Text variant="caption" tone="secondary">
+            {t('Recorded while “Read payment app notifications” is on in SMS import settings, including apps SpendTrak can’t read yet.')}
+          </Text>
           <Card flush>
             <ListRow
               leading={<Icon name="json" color={colors.primary} />}
               title={t('Export recorded notifications')}
-              subtitle={t('{count} recorded. Amounts, names and references are masked.', { count: capture.count })}
+              subtitle={t('{count} recorded. Amounts, names and references are masked.', { count: recorded })}
               onPress={() => void runNotificationExport()}
             />
             <ListRow
@@ -171,7 +139,7 @@ export default function DevOptionsScreen() {
               title={t('Clear recorded notifications')}
               onPress={() => {
                 NotificationReader?.clearQueue();
-                setCapture(readCapture());
+                setRecorded(countRecorded());
               }}
             />
           </Card>

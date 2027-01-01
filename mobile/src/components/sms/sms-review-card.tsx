@@ -32,7 +32,7 @@ import { fetchRate, type FxRate } from '@/lib/fx';
 import { showSmsAddFailed } from '@/lib/sms/add-failed';
 import { autoAddReady, buildChoice } from '@/lib/sms/ingest';
 import { foreignAmount } from '@/lib/sms/parser';
-import type { SmsReviewItem } from '@/lib/sms/review';
+import { smsSourceLabel, type SmsReviewItem } from '@/lib/sms/review';
 import type { Account, Category, Settings } from '@/types/models';
 import { router } from '@/lib/router';
 
@@ -84,6 +84,8 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
   function report() {
     router.push({ pathname: '/sms/report', params: { id: message.id } });
   }
+
+  const from = smsSourceLabel(message, t);
 
   function dismiss() {
     track('sms_review_action', { action: 'dismissed' });
@@ -141,7 +143,7 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
       });
     return (
       <Card style={styles.card}>
-        <Header icon="warning" iconColor={colors.warning} title={t("Couldn't read this message")} subtitle={`${message.senderCode ?? message.sender} · ${formatShortDate(dateKey(message.receivedAt))}`} />
+        <Header icon="warning" iconColor={colors.warning} title={t("Couldn't read this message")} subtitle={`${from} · ${formatShortDate(dateKey(message.receivedAt))}`} />
         {message.body ? (
           <Text variant="caption" tone="secondary" style={[styles.smsText, { backgroundColor: colors.cardMuted }]}>
             {message.body}
@@ -374,7 +376,8 @@ export function SmsReviewCard({ item, accounts, expenseCategories, incomeCategor
 
       {message.body ? (
         <SmsMessage
-          sender={message.senderCode ?? message.sender}
+          sender={from}
+          notification={message.source === 'notification'}
           body={message.body}
           receivedAt={message.receivedAt}
           trailing={canSplit && !splitOpen ? splitPill : undefined}

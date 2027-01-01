@@ -24,6 +24,8 @@ import { showDialog } from '@/lib/dialog';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { autoAddReady } from '@/lib/sms/ingest';
 import { SmsReader } from '@/lib/sms/native';
+import { CAPTURE_APPS } from '@/lib/sms/notification-parser';
+import { NotificationReader } from '@/lib/sms/notification-reader';
 import { disableSmsImport, enableSmsImport, hasSmsPermission, requestSmsPermission, scanSmsInbox, smsImportAvailable } from '@/lib/sms/scan';
 import { router } from '@/lib/router';
 
@@ -53,6 +55,7 @@ export default function SmsSettingsScreen() {
   const [guide, setGuide] = useState(false);
   const [declined, setDeclined] = useState(false);
   const [permission, setPermission] = useState(hasSmsPermission);
+  const [notificationAccess, setNotificationAccess] = useState(() => NotificationReader?.hasAccess() ?? false);
   const [busy, setBusy] = useState(false);
 
   async function finishEnable() {
@@ -69,6 +72,7 @@ export default function SmsSettingsScreen() {
   const onReturn = useEffectEvent(() => {
     const granted = hasSmsPermission();
     setPermission(granted);
+    setNotificationAccess(NotificationReader?.hasAccess() ?? false);
     if (granted && guide) void finishEnable();
   });
   useEffect(() => {
@@ -115,7 +119,14 @@ export default function SmsSettingsScreen() {
       t('Deletes the waiting items, the list of messages SpendTrak looked at, and the accounts and categories it learned. Transactions you added stay.'),
       [
         { text: t('Cancel'), style: 'cancel' },
-        { text: t('Clear'), style: 'destructive', onPress: () => void clearSmsData(db) },
+        {
+          text: t('Clear'),
+          style: 'destructive',
+          onPress: async () => {
+            await clearSmsData(db);
+            NotificationReader?.clearQueue();
+          },
+        },
       ]
     );
   }
@@ -123,6 +134,25 @@ export default function SmsSettingsScreen() {
   async function setNotify(value: boolean) {
     await updateSettings(db, { smsNotify: value });
     if (value) await ensureNotificationPermission();
+  }
+
+  async function setCapture(on: boolean) {
+    // First time on: every app SpendTrak can read; apps that aren't installed post nothing.
+    const apps = on && settings!.notifyApps.length === 0 ? { notifyApps: CAPTURE_APPS.map((a) => a.pkg) } : {};
+    await updateSettings(db, { notifyCaptureEnabled: on, ...apps });
+    if (on && !NotificationReader?.hasAccess()) askNotificationAccess();
+  }
+
+  function askNotificationAccess() {
+    showDialog(
+      t('Allow notification access'),
+      t('Turn on SpendTrak in the list that opens. If its switch is greyed out, open App info, tap ⋮ and choose “Allow restricted settings” first.'),
+      [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Open settings'), onPress: () => NotificationReader?.openAccessSettings() },
+      ],
+      { icon: 'bell' }
+    );
   }
 
   const restrictedGuide = (
@@ -236,6 +266,46 @@ export default function SmsSettingsScreen() {
           leading={<Icon name="sparkles" color={colors.primary} />}
         />
       </Card>
+
+      {NotificationReader ? (
+        <>
+          <SectionHeader title={t('Payment app notifications')} />
+          <Card flush>
+            <SwitchRow
+              title={t('Read payment app notifications')}
+              subtitle={t('Catches small UPI payments that banks no longer send SMS for')}
+              value={settings.notifyCaptureEnabled}
+              onValueChange={(on) => void setCapture(on)}
+              leading={<Icon name="bell" color={colors.primary} />}
+            />
+            {settings.notifyCaptureEnabled && !notificationAccess ? (
+              <ListRow
+                divider
+                leading={<Icon name="warning" color={colors.warning} />}
+                title={t('Allow notification access')}
+                subtitle={t('Nothing is read until SpendTrak is allowed.')}
+                onPress={askNotificationAccess}
+              />
+            ) : null}
+            {settings.notifyCaptureEnabled
+              ? CAPTURE_APPS.map((app) => (
+                  <SwitchRow
+                    key={app.pkg}
+                    divider
+                    title={app.label}
+                    value={settings.notifyApps.includes(app.pkg)}
+                    onValueChange={(on) =>
+                      void updateSettings(db, { notifyApps: on ? [...settings.notifyApps, app.pkg] : settings.notifyApps.filter((p) => p !== app.pkg) })
+                    }
+                  />
+                ))
+              : null}
+          </Card>
+          <Text variant="caption" tone="secondary">
+            {t('Only notifications from the apps chosen here are kept, on this phone, for up to 7 days. Other notifications are never read.')}
+          </Text>
+        </>
+      ) : null}
 
       <Card flush>
         <ListRow

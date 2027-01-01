@@ -4,7 +4,8 @@
  * (S = service, T = transactional, P = promotional, G = government).
  */
 
-export type InstitutionKind = 'bank' | 'card' | 'wallet';
+/** `app`: a UPI app that pays from a bank account (Google Pay), seen only through its notifications. */
+export type InstitutionKind = 'bank' | 'card' | 'wallet' | 'app';
 
 export interface Institution {
   name: string;

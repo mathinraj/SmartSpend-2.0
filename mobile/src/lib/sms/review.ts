@@ -22,6 +22,12 @@ export interface SmsReviewItem {
   duplicate: SmsDuplicateInfo | null;
 }
 
+/** Where an item came from, for display: the SMS sender code, or "Google Pay notification". */
+export function smsSourceLabel(m: Pick<SmsMessage, 'source' | 'sender' | 'senderCode'>, t: (text: string, vars?: Record<string, string>) => string): string {
+  const name = m.senderCode ?? m.sender;
+  return m.source === 'notification' ? t('{app} notification', { app: name }) : name;
+}
+
 /** The review list with account/category suggestions and what each possible duplicate matches. */
 export async function loadSmsReview(db: SQLiteDatabase): Promise<SmsReviewItem[]> {
   const [messages, ctx] = await Promise.all([listSmsReview(db), loadSuggestContext(db)]);

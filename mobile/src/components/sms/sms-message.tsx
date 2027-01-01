@@ -16,10 +16,12 @@ export interface SmsMessageProps {
   initiallyOpen?: boolean;
   /** Shown in the same row as "View message", e.g. another action on the message. */
   trailing?: ReactNode;
+  /** An app's notification rather than an SMS. */
+  notification?: boolean;
 }
 
 /** "View message", which opens the bank SMS as a message bubble, so a parsed result can be checked against it. */
-export function SmsMessage({ sender, body, receivedAt, initiallyOpen = false, trailing }: SmsMessageProps) {
+export function SmsMessage({ sender, body, receivedAt, initiallyOpen = false, trailing, notification = false }: SmsMessageProps) {
   const colors = useTheme();
   const t = useT();
   const [open, setOpen] = useState(initiallyOpen);
@@ -35,9 +37,9 @@ export function SmsMessage({ sender, body, receivedAt, initiallyOpen = false, tr
           onPress={() => setOpen(!open)}
           hitSlop={6}
           style={({ pressed }) => [styles.toggle, { backgroundColor: `${colors.primary}14` }, pressed && styles.pressed]}>
-          <Icon name="sms" size={16} color={colors.primary} />
+          <Icon name={notification ? 'bell' : 'sms'} size={16} color={colors.primary} />
           <Text variant="caption" tone="primary" style={styles.toggleText}>
-            {open ? t('Hide message') : t('View message')}
+            {notification ? (open ? t('Hide notification') : t('View notification')) : open ? t('Hide message') : t('View message')}
           </Text>
           <Icon name={open ? 'chevronUp' : 'chevronDown'} size={16} color={colors.primary} />
         </Pressable>

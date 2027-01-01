@@ -10,7 +10,8 @@ import { listAccountHints, listMerchantMemory, listSmsLog } from '@/db/sms';
 import { toDateKey, toTimeKey } from '@/lib/format';
 import { withLockSuppressed } from '@/lib/lock';
 import { SmsReader } from '@/lib/sms/native';
-import { NOTIFICATION_APPS, NotificationReader } from '@/lib/sms/notification-reader';
+import { parseStoredNotification } from '@/lib/sms/notification-parser';
+import { NotificationReader, RECORD_APPS } from '@/lib/sms/notification-reader';
 import { parseSms, SMS_PARSER_VERSION } from '@/lib/sms/parser';
 import { redactNotification } from '@/lib/sms/redact';
 import { APP_VERSION } from '@/lib/updates';
@@ -35,8 +36,9 @@ export async function exportSmsForDeveloper(db: SQLiteDatabase, which: 'unparsed
   const messages = [];
   for (const m of chosen) {
     const body = m.reason === 'otp' ? null : (m.body ?? (m.smsId !== null && SmsReader ? await SmsReader.readMessage(m.smsId).catch(() => null) : null));
-    const now = body ? parseSms({ sender: m.sender, body, receivedAt: m.receivedAt }) : null;
+    const now = !body ? null : m.source === 'notification' ? (parseStoredNotification(m.sender, body, m.receivedAt)?.result ?? null) : parseSms({ sender: m.sender, body, receivedAt: m.receivedAt });
     messages.push({
+      source: m.source,
       sender: m.sender,
       senderCode: m.senderCode,
       receivedAt: new Date(m.receivedAt).toISOString(),
@@ -85,7 +87,7 @@ export async function exportSmsForDeveloper(db: SQLiteDatabase, which: 'unparsed
 export async function exportNotificationsForDeveloper(): Promise<number> {
   const kept = NotificationReader?.readQueue() ?? [];
   if (kept.length === 0) return 0;
-  const labels = new Map(NOTIFICATION_APPS.map((a) => [a.pkg, a.label]));
+  const labels = new Map(RECORD_APPS.map((a) => [a.pkg, a.label]));
   await shareJson('spendtrak-notifications', {
     app: APP_VERSION,
     exportedAt: new Date().toISOString(),
