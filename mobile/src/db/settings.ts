@@ -66,6 +66,7 @@ const DEFAULT_SETTINGS: Settings = {
   smsRuleOverrides: {},
   smsUncategorizedFallback: false,
   smsAutoAddTipDismissed: false,
+  smsSmallUpiNoticeDismissed: false,
   developerMode: false,
 };
 

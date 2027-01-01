@@ -27,3 +27,13 @@ export function redactSms(body: string): string {
   for (const [re, replacement] of STEPS) text = text.replace(re, replacement as string);
   return text;
 }
+
+/**
+ * Like `redactSms`, plus the payee in payment app wording ("Paid to Nala Bakery") and titles that are only a
+ * name (Google Pay puts the person in the title: "Priya Raman" / "Paid you ₹500").
+ */
+export function redactNotification(text: string): string {
+  const clean = redactSms(text);
+  if (/^[A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*){0,4}$/.test(clean)) return '{name}';
+  return clean.replace(/\b([Tt]o|[Ff]rom|[Bb]y)\s+(?!\{)[A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*)*/g, '$1 {payee}');
+}

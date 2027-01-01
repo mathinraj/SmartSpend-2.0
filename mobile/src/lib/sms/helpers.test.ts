@@ -6,7 +6,7 @@ import { BUILT_IN_RULES, builtInRuleFor, guessCategory, merchantKey, userRuleFor
 import { duplicateScore, MERGE_SCORE, POSSIBLE_SCORE } from '@/lib/sms/dedup';
 import { SMS_FIXTURES } from '@/lib/sms/fixtures';
 import { parseSms, type ParsedSms } from '@/lib/sms/parser';
-import { redactSms } from '@/lib/sms/redact';
+import { redactNotification, redactSms } from '@/lib/sms/redact';
 
 const T0 = new Date(2026, 10, 18, 14, 0).getTime();
 
@@ -105,6 +105,14 @@ describe('redaction for reports', () => {
     const redacted = redactSms(body);
     assert.equal(original.kind, 'parsed');
     assert.match(redacted, /spent on your BOBCARD ending \{acct\} at Upi-cred on \{date\}/);
+  });
+
+  test('payment app notifications lose the payee and name-only titles', () => {
+    assert.equal(redactNotification('Paid ₹40.00 to Nala Bakery'), 'Paid ₹{amount} to {payee}');
+    assert.equal(redactNotification('Received ₹500 from Priya Raman'), 'Received ₹{amount} from {payee}');
+    assert.equal(redactNotification('Priya Raman'), '{name}');
+    assert.equal(redactNotification('Payment successful'), 'Payment successful');
+    assert.equal(redactNotification('Money sent to your bank account'), 'Money sent to your bank account');
   });
 });
 

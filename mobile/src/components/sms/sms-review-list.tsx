@@ -320,6 +320,21 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
         </View>
       )}
 
+      {!settings.smsSmallUpiNoticeDismissed && !selecting && !focusing ? (
+        <Card style={styles.tip}>
+          <View style={styles.row}>
+            <Icon name="info" color={colors.warning} />
+            <Text variant="bodyStrong" style={styles.flex}>
+              {t('Small UPI payments may not come by SMS')}
+            </Text>
+            <IconButton icon="close" accessibilityLabel={t('Close')} onPress={() => void updateSettings(db, { smsSmallUpiNoticeDismissed: true })} />
+          </View>
+          <Text variant="caption" tone="secondary">
+            {t('From January 2027, banks may stop sending SMS for payments of ₹500 or less, so those won’t show up here. Keep your bank’s email alerts and your payment apps’ notifications on, and add small payments by hand for now.')}
+          </Text>
+        </Card>
+      ) : null}
+
       {!settings.smsAutoAdd && !settings.smsAutoAddTipDismissed && waiting > 0 && !selecting && !focusing ? (
         <Card style={styles.tip}>
           <View style={styles.row}>

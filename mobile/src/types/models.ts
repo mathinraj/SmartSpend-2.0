@@ -285,6 +285,8 @@ export interface Settings {
   smsUncategorizedFallback: boolean;
   /** The "add confident ones automatically" tip on the review list was closed. */
   smsAutoAddTipDismissed: boolean;
+  /** The notice that banks may stop SMS alerts for payments of ₹500 or less was closed. */
+  smsSmallUpiNoticeDismissed: boolean;
   /** Hidden developer options, unlocked by tapping the version in Settings. Phone-only. */
   developerMode: boolean;
 }

@@ -268,6 +268,22 @@ const sms: StringTable = {
     '1 added automatically': '1 अपने आप जोड़ा गया',
     '{count} added automatically': '{count} अपने आप जोड़े गए',
     'In the last day. Open to check or undo.': 'पिछले एक दिन में। जाँचने या पहले जैसा करने के लिए खोलें।',
+    'Small UPI payments may not come by SMS': 'छोटे UPI भुगतानों का SMS शायद न आए',
+    'From January 2027, banks may stop sending SMS for payments of ₹500 or less, so those won’t show up here. Keep your bank’s email alerts and your payment apps’ notifications on, and add small payments by hand for now.':
+      'जनवरी 2027 से बैंक ₹500 या उससे कम के भुगतानों के SMS भेजना बंद कर सकते हैं, इसलिए वे यहाँ नहीं दिखेंगे। अपने बैंक के ईमेल अलर्ट और पेमेंट ऐप्स की सूचनाएँ चालू रखें, और अभी के लिए छोटे भुगतान खुद जोड़ें।',
+    'Payment app notifications': 'पेमेंट ऐप की सूचनाएँ',
+    'Record notifications': 'सूचनाएँ रिकॉर्ड करें',
+    'From the apps below. Kept on this phone for 7 days, at most 200.': 'नीचे दिए ऐप्स से। इसी फ़ोन पर 7 दिन तक रखी जाती हैं, ज़्यादा से ज़्यादा 200।',
+    'Allow notification access': 'सूचना एक्सेस की अनुमति दें',
+    'Nothing is recorded until SpendTrak is allowed.': 'SpendTrak को अनुमति मिलने तक कुछ भी रिकॉर्ड नहीं होगा।',
+    'Export recorded notifications': 'रिकॉर्ड की गई सूचनाएँ एक्सपोर्ट करें',
+    '{count} recorded. Amounts, names and references are masked.': '{count} रिकॉर्ड की गईं। रकम, नाम और रेफ़रेंस छिपाए जाते हैं।',
+    'Clear recorded notifications': 'रिकॉर्ड की गई सूचनाएँ मिटाएँ',
+    'Masking can miss a name. Check the file before sharing it or adding samples to the code.':
+      'छिपाने में कोई नाम छूट सकता है। फ़ाइल शेयर करने या कोड में नमूने जोड़ने से पहले उसे जाँच लें।',
+    'Turn on SpendTrak in the list that opens. If its switch is greyed out, open App info, tap ⋮ and choose “Allow restricted settings” first.':
+      'खुलने वाली सूची में SpendTrak चालू करें। अगर उसका स्विच धुंधला है, तो पहले ऐप जानकारी खोलें, ⋮ दबाएँ और “Allow restricted settings” चुनें।',
+    'No notifications recorded yet.': 'अभी तक कोई सूचना रिकॉर्ड नहीं हुई।',
   },
   ta: {
     '7 days': '7 நாட்கள்',
@@ -535,6 +551,22 @@ const sms: StringTable = {
     '1 added automatically': '1 தானாகச் சேர்க்கப்பட்டது',
     '{count} added automatically': '{count} தானாகச் சேர்க்கப்பட்டன',
     'In the last day. Open to check or undo.': 'கடந்த ஒரு நாளில். சரிபார்க்க அல்லது செயல்தவிர்க்கத் திறக்கவும்.',
+    'Small UPI payments may not come by SMS': 'சிறிய UPI பணம் செலுத்தல்களுக்கு SMS வராமல் போகலாம்',
+    'From January 2027, banks may stop sending SMS for payments of ₹500 or less, so those won’t show up here. Keep your bank’s email alerts and your payment apps’ notifications on, and add small payments by hand for now.':
+      'ஜனவரி 2027 முதல் ₹500 அல்லது அதற்குக் குறைவான பணம் செலுத்தல்களுக்கு வங்கிகள் SMS அனுப்புவதை நிறுத்தலாம், அதனால் அவை இங்கே தெரியாது. உங்கள் வங்கியின் மின்னஞ்சல் அறிவிப்புகளையும் பேமெண்ட் ஆப்களின் அறிவிப்புகளையும் இயக்கத்தில் வைத்து, இப்போதைக்குச் சிறிய தொகைகளை நீங்களே சேர்க்கவும்.',
+    'Payment app notifications': 'பேமெண்ட் ஆப் அறிவிப்புகள்',
+    'Record notifications': 'அறிவிப்புகளைப் பதிவுசெய்',
+    'From the apps below. Kept on this phone for 7 days, at most 200.': 'கீழே உள்ள ஆப்களிலிருந்து. இந்த ஃபோனில் 7 நாட்கள் வரை, அதிகபட்சம் 200 வைக்கப்படும்.',
+    'Allow notification access': 'அறிவிப்பு அணுகலை அனுமதி',
+    'Nothing is recorded until SpendTrak is allowed.': 'SpendTrak-க்கு அனுமதி கிடைக்கும் வரை எதுவும் பதிவாகாது.',
+    'Export recorded notifications': 'பதிவான அறிவிப்புகளை ஏற்றுமதி செய்',
+    '{count} recorded. Amounts, names and references are masked.': '{count} பதிவாகியுள்ளன. தொகைகள், பெயர்கள், குறிப்பு எண்கள் மறைக்கப்படும்.',
+    'Clear recorded notifications': 'பதிவான அறிவிப்புகளை அழி',
+    'Masking can miss a name. Check the file before sharing it or adding samples to the code.':
+      'மறைக்கும்போது ஒரு பெயர் விடுபடலாம். கோப்பைப் பகிரும் முன் அல்லது மாதிரிகளைக் குறியீட்டில் சேர்க்கும் முன் சரிபார்க்கவும்.',
+    'Turn on SpendTrak in the list that opens. If its switch is greyed out, open App info, tap ⋮ and choose “Allow restricted settings” first.':
+      'திறக்கும் பட்டியலில் SpendTrak-ஐ இயக்கவும். அதன் சுவிட்ச் மங்கலாக இருந்தால், முதலில் ஆப் தகவலைத் திறந்து ⋮ தட்டி “Allow restricted settings” என்பதைத் தேர்ந்தெடுக்கவும்.',
+    'No notifications recorded yet.': 'இன்னும் எந்த அறிவிப்பும் பதிவாகவில்லை.',
   },
 };
 

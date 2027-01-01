@@ -10,7 +10,9 @@ import { listAccountHints, listMerchantMemory, listSmsLog } from '@/db/sms';
 import { toDateKey, toTimeKey } from '@/lib/format';
 import { withLockSuppressed } from '@/lib/lock';
 import { SmsReader } from '@/lib/sms/native';
+import { NOTIFICATION_APPS, NotificationReader } from '@/lib/sms/notification-reader';
 import { parseSms, SMS_PARSER_VERSION } from '@/lib/sms/parser';
+import { redactNotification } from '@/lib/sms/redact';
 import { APP_VERSION } from '@/lib/updates';
 
 // shortcut: a 4-digit PIN behind a hash in a public repo only hides the tools (10,000 guesses); they read nothing beyond this phone's own data.
@@ -75,10 +77,34 @@ export async function exportSmsForDeveloper(db: SQLiteDatabase, which: 'unparsed
     learnedMerchants: merchants.map((m) => ({ merchant: m.key, categoryId: m.categoryId, categoryName: m.categoryName })),
     messages,
   };
+  await shareJson(`spendtrak-sms-${which}`, data);
+  return messages.length;
+}
+
+/** Shares the notifications recorded from the chosen apps as JSON, masked, as samples for the notification parser. */
+export async function exportNotificationsForDeveloper(): Promise<number> {
+  const kept = NotificationReader?.readQueue() ?? [];
+  if (kept.length === 0) return 0;
+  const labels = new Map(NOTIFICATION_APPS.map((a) => [a.pkg, a.label]));
+  await shareJson('spendtrak-notifications', {
+    app: APP_VERSION,
+    exportedAt: new Date().toISOString(),
+    notifications: kept.map((n) => ({
+      pkg: n.pkg,
+      app: labels.get(n.pkg) ?? n.pkg,
+      postedAt: new Date(n.postedAt).toISOString(),
+      title: redactNotification(n.title),
+      text: redactNotification(n.text),
+      bigText: redactNotification(n.bigText),
+    })),
+  });
+  return kept.length;
+}
+
+async function shareJson(name: string, data: unknown) {
   const now = new Date();
-  const file = new File(Paths.cache, `spendtrak-sms-${which}-${toDateKey(now)}-${toTimeKey(now).replace(':', '')}.json`);
+  const file = new File(Paths.cache, `${name}-${toDateKey(now)}-${toTimeKey(now).replace(':', '')}.json`);
   file.create({ overwrite: true });
   await file.write(JSON.stringify(data, null, 2));
   await withLockSuppressed(() => Sharing.shareAsync(file.uri, { mimeType: 'application/json' }));
-  return messages.length;
 }
