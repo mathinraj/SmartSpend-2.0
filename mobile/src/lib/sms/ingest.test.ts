@@ -5,7 +5,8 @@ import { describe, test } from 'node:test';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { createAccount, getAccount } from '@/db/accounts';
-import { addSmsTransaction, getSmsMessage, linkSmsToTransaction, listSmsLog, listSmsReview, undoSmsAdd } from '@/db/sms';
+import { ensureUncategorized } from '@/db/categories';
+import { addSmsTransaction, countUncategorizedCaptured, getSmsMessage, linkSmsToTransaction, listSmsLog, listSmsReview, undoSmsAdd } from '@/db/sms';
 import { migratedTestDb } from '@/db/test-db';
 import { addTransaction, listTransactions } from '@/db/transactions';
 import { updateSettings } from '@/db/settings';
@@ -177,6 +178,20 @@ describe('SMS import', () => {
     await ingestMessages(db, [sms('AD-AXISBK-S', body('129.00'), at(7))], options);
     const [next] = await listSmsReview(db);
     assert.equal((await suggestFor(db, next)).accountId, bank);
+  });
+
+  test('with "Put the rest in Uncategorized" on, uncategorized items go straight to History once the account is known', async () => {
+    const { db, bank } = await setup();
+    await ensureUncategorized(db);
+    await updateSettings(db, { smsUncategorizedFallback: true });
+    const body = (amount: string, ref: string) => `INR ${amount} debited A/c no. XX4821 18-11-26, 14:07:51 UPI/P2A/${ref}/Mr Someone Not you? Axis Bank`;
+    await ingestMessages(db, [sms('JD-AXISBK-S', body('75.00', '600000000701'), at(9))], options);
+    const [first] = await listSmsReview(db);
+    assert.equal(first.status, 'pending', 'waits while the account is unknown');
+    await addSmsTransaction(db, first.id, buildChoice(first, { ...(await suggestFor(db, first)), accountId: bank })!);
+    const result = await ingestMessages(db, [sms('JD-AXISBK-S', body('60.00', '600000000702'), at(10))], options);
+    assert.equal(result.autoAdded, 1);
+    assert.equal(await countUncategorizedCaptured(db), 2);
   });
 
   test('ignored senders are skipped', async () => {

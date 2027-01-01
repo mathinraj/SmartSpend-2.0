@@ -4,7 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { budgetUsed, listBudgets } from '@/db/budgets';
 import { getSettings } from '@/db/settings';
 import { t, translateBuiltIn } from '@/i18n';
-import { formatCurrency, formatMonth, toDateKey } from '@/lib/format';
+import { formatCurrency, monthKeyLabel, monthKeyOf } from '@/lib/format';
 import { notifyNow } from '@/lib/notifications';
 import type { BudgetProgress } from '@/types/models';
 
@@ -49,7 +49,7 @@ function message(b: BudgetProgress, currency: string, now: Date) {
   if (b.spent >= b.amount) {
     return {
       title: b.categoryId ? t('{name} budget used up', { name }) : t('Monthly budget used up'),
-      body: t('{spent} of {limit} spent in {month}.', { spent, limit, month: formatMonth(now) }),
+      body: t('{spent} of {limit} spent in {month}.', { spent, limit, month: monthKeyLabel(monthKeyOf(now)) }),
     };
   }
   const percent = Math.round(budgetUsed(b) * 100);
@@ -68,7 +68,7 @@ export async function checkBudgetAlerts(db: SQLiteDatabase, { notify = true } = 
   const now = new Date();
   // The first check on a phone only records where budgets stand.
   if (!stateFile().exists) notify = false;
-  const state = readState(toDateKey(now).slice(0, 7));
+  const state = readState(monthKeyOf(now));
   const budgets = await listBudgets(db, now);
   let changed = false;
   for (const b of budgets) {

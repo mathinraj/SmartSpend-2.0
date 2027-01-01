@@ -76,7 +76,7 @@ export default function SmsRulesScreen() {
         <SwitchRow
           divider
           title={t('Put the rest in Uncategorized')}
-          subtitle={t('When no category is found, use “Uncategorized”, so every message is ready to add. Sort them out later.')}
+          subtitle={t('When no category is found, add it to “Uncategorized” straight away (once its account is known). Sort them out later in History.')}
           value={settings.smsUncategorizedFallback}
           onValueChange={async (on) => {
             if (on) await ensureUncategorized(db);

@@ -77,8 +77,8 @@ export function isCreditCard(account: Pick<Account, 'type' | 'subType'>): boolea
   return account.type === 'card' && account.subType === 'credit';
 }
 
-export function totalBalance(accounts: Account[], excludeCreditCards: boolean): number {
+export function totalBalance(accounts: Account[], excludeCreditCards: boolean, excludeSavings = false): number {
   return accounts
-    .filter((a) => !(excludeCreditCards && isCreditCard(a)))
+    .filter((a) => !(excludeCreditCards && isCreditCard(a)) && !(excludeSavings && a.type === 'bank' && a.subType === 'savings'))
     .reduce((sum, a) => sum + a.balance, 0);
 }

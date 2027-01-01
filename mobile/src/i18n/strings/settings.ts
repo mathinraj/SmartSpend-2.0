@@ -406,6 +406,24 @@ const settings: StringTable = {
     'Share SpendTrak': 'SpendTrak शेयर करें',
     'I track my spending with SpendTrak: no login, no ads, and my data stays on my phone.':
       'मैं अपने खर्च SpendTrak से ट्रैक करता/करती हूं: कोई लॉगिन नहीं, कोई विज्ञापन नहीं, और मेरा डेटा मेरे फ़ोन में ही रहता है।',
+    'Reminder settings': 'रिमाइंडर सेटिंग्स',
+    Privacy: 'प्राइवेसी',
+    '{month} · budgets reset on day {day}. Expenses count the way Analytics counts them.':
+      '{month} · बजट हर महीने की {day} तारीख को फिर से शुरू होते हैं। खर्च वैसे ही गिने जाते हैं जैसे एनालिटिक्स में।',
+    'Leave savings accounts out of the total': 'सेविंग्स खातों को कुल से बाहर रखें',
+    'Only spending accounts count toward the total balance on Home': 'होम पर कुल बैलेंस में सिर्फ़ खर्च वाले खाते गिने जाते हैं',
+    'Month starts on': 'महीना शुरू होता है',
+    'For “this month” on Home, budgets, Analytics and the monthly summary. Pick your payday to see spending per pay cycle.':
+      'होम पर “इस महीने”, बजट, एनालिटिक्स और मासिक सारांश के लिए। हर वेतन-चक्र का खर्च देखने के लिए अपनी सैलरी की तारीख चुनें।',
+    '1st (calendar month)': '1 (कैलेंडर महीना)',
+    'Explore with sample data first': 'पहले सैंपल डेटा के साथ देखें',
+    'Used for your greeting on the Home screen. Both are optional and can be changed later in Settings.':
+      'होम स्क्रीन पर आपके अभिवादन के लिए। दोनों वैकल्पिक हैं और बाद में सेटिंग्स में बदले जा सकते हैं।',
+    'Your accounts and transactions stay on this phone. They leave it only if you back them up to your own Google Drive.':
+      'आपके खाते और लेन-देन इसी फ़ोन पर रहते हैं। वे तभी बाहर जाते हैं जब आप उन्हें अपनी Google Drive में बैकअप करते हैं।',
+    'What SpendTrak stores, what it sends, and to whom': 'SpendTrak क्या सहेजता है, क्या भेजता है और किसे',
+    'Usage and crash reports: on': 'इस्तेमाल और क्रैश रिपोर्ट: चालू',
+    'Usage and crash reports: off': 'इस्तेमाल और क्रैश रिपोर्ट: बंद',
   },
   ta: {
     System: 'சிஸ்டம்',
@@ -805,6 +823,24 @@ const settings: StringTable = {
     'Share SpendTrak': 'SpendTrak-ஐப் பகிர்',
     'I track my spending with SpendTrak: no login, no ads, and my data stays on my phone.':
       'என் செலவுகளை SpendTrak-இல் கண்காணிக்கிறேன்: உள்நுழைவு இல்லை, விளம்பரங்கள் இல்லை, என் தரவு என் போனிலேயே இருக்கும்.',
+    'Reminder settings': 'நினைவூட்டல் அமைப்புகள்',
+    Privacy: 'தனியுரிமை',
+    '{month} · budgets reset on day {day}. Expenses count the way Analytics counts them.':
+      '{month} · பட்ஜெட்கள் ஒவ்வொரு மாதமும் {day}-ஆம் தேதி மீண்டும் தொடங்கும். செலவுகள் பகுப்பாய்வில் கணக்கிடுவது போலவே கணக்கிடப்படும்.',
+    'Leave savings accounts out of the total': 'சேமிப்புக் கணக்குகளை மொத்தத்தில் சேர்க்காதே',
+    'Only spending accounts count toward the total balance on Home': 'முகப்பில் மொத்த இருப்பில் செலவுக் கணக்குகள் மட்டுமே சேரும்',
+    'Month starts on': 'மாதம் தொடங்கும் நாள்',
+    'For “this month” on Home, budgets, Analytics and the monthly summary. Pick your payday to see spending per pay cycle.':
+      'முகப்பில் “இந்த மாதம்”, பட்ஜெட்கள், பகுப்பாய்வு, மாதச் சுருக்கம் ஆகியவற்றுக்கு. ஒவ்வொரு சம்பளச் சுழற்சியின் செலவைப் பார்க்க உங்கள் சம்பள நாளைத் தேர்ந்தெடுக்கவும்.',
+    '1st (calendar month)': '1 (நாட்காட்டி மாதம்)',
+    'Explore with sample data first': 'முதலில் மாதிரித் தரவுடன் பாருங்கள்',
+    'Used for your greeting on the Home screen. Both are optional and can be changed later in Settings.':
+      'முகப்புத் திரையில் உங்களை வாழ்த்த. இரண்டும் விருப்பத்தேர்வு, பின்னர் அமைப்புகளில் மாற்றலாம்.',
+    'Your accounts and transactions stay on this phone. They leave it only if you back them up to your own Google Drive.':
+      'உங்கள் கணக்குகளும் பரிவர்த்தனைகளும் இந்த ஃபோனிலேயே இருக்கும். உங்கள் சொந்த Google Drive-இல் காப்புப் பிரதி எடுத்தால் மட்டுமே வெளியே செல்லும்.',
+    'What SpendTrak stores, what it sends, and to whom': 'SpendTrak எதைச் சேமிக்கிறது, எதை யாருக்கு அனுப்புகிறது',
+    'Usage and crash reports: on': 'பயன்பாடு, கிராஷ் அறிக்கைகள்: இயக்கத்தில்',
+    'Usage and crash reports: off': 'பயன்பாடு, கிராஷ் அறிக்கைகள்: முடக்கத்தில்',
   },
 };
 

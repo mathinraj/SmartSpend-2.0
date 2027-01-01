@@ -10,15 +10,16 @@ import { SmsReviewCard } from '@/components/sms/sms-review-card';
 import { TrakySays, TrakyStep } from '@/components/sms/traky';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing, contentWidth } from '@/constants/theme';
 import { listAccounts } from '@/db/accounts';
-import { listCategories } from '@/db/categories';
+import { listCategories, UNCATEGORIZED_IDS } from '@/db/categories';
 import { updateSettings } from '@/db/settings';
-import { dismissSms, setSmsPicks, undoSmsAdd, type SmsPicks } from '@/db/sms';
+import { countUncategorizedCaptured, dismissSms, setSmsPicks, undoSmsAdd, type SmsPicks } from '@/db/sms';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -28,6 +29,7 @@ import { track } from '@/lib/analytics';
 import { bucket } from '@/lib/analytics-core';
 import { showDialog } from '@/lib/dialog';
 import { formatCurrency, formatShortDate } from '@/lib/format';
+import { EMPTY_HISTORY_FILTERS, setHistoryFilters } from '@/lib/history-filters';
 import { router } from '@/lib/router';
 import { autoAddReady } from '@/lib/sms/ingest';
 import { showSmsAddFailed } from '@/lib/sms/add-failed';
@@ -50,6 +52,7 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
   const accounts = useDbQuery(listAccounts, ['accounts']);
   const expenseCategories = useDbQuery(listCategories, ['categories', 'subcategories'], 'expense');
   const incomeCategories = useDbQuery(listCategories, ['categories', 'subcategories'], 'income');
+  const uncategorized = useDbQuery(countUncategorizedCaptured, ['transactions']);
   const [adding, setAdding] = useState(false);
   const [scanning, setScanning] = useState(false);
   // Selecting several messages to ignore, categorize or add together.
@@ -353,6 +356,19 @@ export function SmsReviewList({ variant }: { variant: 'tab' | 'stack' }) {
           </Text>
           <Button label={t('Turn on')} icon="sparkles" size="small" variant="secondary" onPress={() => void turnOnAutoAdd()} />
         </Card>
+      ) : null}
+
+      {uncategorized && !selecting && !focusing ? (
+        <View style={styles.row}>
+          <Chip
+            emoji="❔"
+            label={uncategorized === 1 ? t('1 added to Uncategorized · Review') : t('{count} added to Uncategorized · Review', { count: uncategorized })}
+            onPress={() => {
+              setHistoryFilters({ ...EMPTY_HISTORY_FILTERS, categoryIds: Object.values(UNCATEGORIZED_IDS) });
+              router.navigate('/history');
+            }}
+          />
+        </View>
       ) : null}
 
       {autoAdded.length > 0 && !selecting && !focusing ? (

@@ -70,6 +70,9 @@ export default function SmsSettingsScreen() {
   const [notificationAccess, setNotificationAccess] = useState(() => NotificationReader?.hasAccess() ?? false);
   const [installed, setInstalled] = useState(installedApps);
   const [busy, setBusy] = useState(false);
+  // The chat-style setup stays until the user taps Continue, even after turning something on.
+  const [inSetup, setInSetup] = useState<boolean | null>(null);
+  if (settings && inSetup === null) setInSetup(!autoCaptureOn(settings));
 
   async function finishEnable() {
     setGuide(false);
@@ -78,7 +81,7 @@ export default function SmsSettingsScreen() {
     await enableSmsImport(db, Number(days));
     if (settings?.smsNotify) await ensureNotificationPermission();
     await scanSmsInbox(db);
-    router.replace('/sms');
+    if (!inSetup) router.replace('/sms');
   }
 
   // Back from App info: carry on by itself if the user allowed SMS access there.
@@ -321,9 +324,39 @@ export default function SmsSettingsScreen() {
     </Card>
   );
 
+  // In the setup chat a feature that's on just shows a tick, so both can be turned on without leaving the page.
+  const smsSetup = settings.smsImportEnabled ? (
+    <Card style={styles.guide}>
+      <FeatureTitle icon="sms" title={t('Bank SMS')} done />
+      <Text variant="caption" tone="secondary">
+        {t('On. New bank messages will show up in Traky.')}
+      </Text>
+    </Card>
+  ) : (
+    smsFeature
+  );
+  const notificationSetup = !NotificationReader ? null : !settings.notifyCaptureEnabled ? (
+    notificationFeature
+  ) : notificationAccess ? (
+    <Card style={styles.guide}>
+      <FeatureTitle icon="bell" title={t('Payment app notifications')} done />
+      <Text variant="caption" tone="secondary">
+        {t('On. Notifications from your payment, bank and card apps will show up in Traky.')}
+      </Text>
+    </Card>
+  ) : (
+    <Card style={styles.guide}>
+      <FeatureTitle icon="bell" title={t('Payment app notifications')} />
+      <Text variant="body" tone="secondary">
+        {t('One more step: Android needs you to allow notification access for SpendTrak.')}
+      </Text>
+      <Button label={t('Allow notification access')} icon="bell" onPress={askNotificationAccess} />
+    </Card>
+  );
+
   return (
     <Screen variant="stack">
-      {on ? (
+      {!inSetup ? (
         <>
           <SectionHeader title={t('What Traky reads')} />
           {smsFeature}
@@ -335,8 +368,16 @@ export default function SmsSettingsScreen() {
           <TrakySays step={1} avatar={false}>
             {t('I add your payments to SpendTrak for you, so you don’t have to type them in. I can read two things on this phone. Turn on one or both.')}
           </TrakySays>
-          <TrakyStep step={2}>{smsFeature}</TrakyStep>
-          <TrakyStep step={3}>{notificationFeature}</TrakyStep>
+          <TrakyStep step={2}>{smsSetup}</TrakyStep>
+          <TrakyStep step={3}>{notificationSetup}</TrakyStep>
+          {on ? (
+            <>
+              <TrakySays>{settings.smsImportEnabled && settings.notifyCaptureEnabled ? t('All set! Tap Continue to see your settings.') : t('Turn on the other one too, or continue with just this.')}</TrakySays>
+              <TrakyStep step={0}>
+                <Button label={t('Continue')} icon="check" onPress={() => setInSetup(false)} />
+              </TrakyStep>
+            </>
+          ) : null}
           <TrakySays step={4}>{t('My promises to you:')}</TrakySays>
           <TrakyStep step={5}>
             <Card style={styles.promises}>
@@ -353,7 +394,7 @@ export default function SmsSettingsScreen() {
         </>
       )}
 
-      {on ? (
+      {on && !inSetup ? (
         <>
           <SectionHeader title={t('For both')} />
           <Card flush>
@@ -462,16 +503,22 @@ export default function SmsSettingsScreen() {
   );
 }
 
-function FeatureTitle({ icon, title }: { icon: IconName; title: string }) {
+function FeatureTitle({ icon, title, done = false }: { icon: IconName; title: string; done?: boolean }) {
   const colors = useTheme();
+  const tint = done ? colors.success : colors.primary;
   return (
     <View style={styles.row}>
-      <View style={[styles.featureIcon, { backgroundColor: `${colors.primary}1F` }]}>
-        <Icon name={icon} size={20} color={colors.primary} />
+      <View style={[styles.featureIcon, { backgroundColor: `${tint}1F` }]}>
+        <Icon name={icon} size={20} color={tint} />
       </View>
       <Text variant="bodyStrong" style={styles.flex}>
         {title}
       </Text>
+      {done ? (
+        <View style={[styles.featureIcon, { backgroundColor: colors.success }]}>
+          <Icon name="check" size={20} color={colors.onPrimary} />
+        </View>
+      ) : null}
     </View>
   );
 }

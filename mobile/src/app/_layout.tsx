@@ -24,6 +24,7 @@ import { useUpdateCheck } from '@/hooks/use-update-check';
 import { useWidgetSync } from '@/hooks/use-widget-sync';
 import { startCrashReports } from '@/lib/crash-reports';
 import { notifyLanguageChange, setLanguagePreference, useT } from '@/i18n';
+import { setMonthStartDay } from '@/lib/format';
 import { markAppReady, useIntroStarted } from '@/lib/launch';
 import { useBindRouter } from '@/lib/router';
 import type { Settings } from '@/types/models';
@@ -96,13 +97,15 @@ function AppStack({ settings }: { settings: Settings }) {
   // change because the React Compiler keeps translated text (names, dates) cached until its inputs change.
   setLanguagePreference(settings.language, { notify: false });
   useLayoutEffect(notifyLanguageChange, [settings.language]);
+  // Month ranges are cached the same way, so a new month start day remounts the screens too.
+  setMonthStartDay(settings.monthStartDay);
   const t = useT();
 
   useEffect(markAppReady, []);
 
   return (
     <LockGate settings={settings}>
-      <Stack key={settings.language} screenOptions={{ headerShadowVisible: false }}>
+      <Stack key={`${settings.language}-${settings.monthStartDay}`} screenOptions={{ headerShadowVisible: false }}>
         <Stack.Protected guard={settings.onboarded}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="transaction/new" options={{ title: t('Add transaction'), presentation: 'modal' }} />
@@ -141,6 +144,7 @@ function AppStack({ settings }: { settings: Settings }) {
           <Stack.Screen name="splits/entry" options={{ title: t('Entry'), presentation: 'modal' }} />
           <Stack.Screen name="splits/settle" options={{ title: t('Settle up'), presentation: 'modal' }} />
           <Stack.Screen name="security" options={{ title: t('App lock') }} />
+          <Stack.Screen name="privacy" options={{ title: t('Privacy') }} />
           <Stack.Screen name="pin-setup" options={{ title: t('App lock'), presentation: 'modal' }} />
           <Stack.Screen name="lock-verify" options={{ title: t('Turn off app lock'), presentation: 'modal' }} />
           <Stack.Screen name="reminders" options={{ title: t('Reminders') }} />

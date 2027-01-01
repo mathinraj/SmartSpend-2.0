@@ -14,7 +14,7 @@ import { getCategoryTotals, getMonthlyTotals } from '@/db/transactions';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
 import { localeTag, translateBuiltIn, useT } from '@/i18n';
-import { formatCurrency, formatMonth, monthRange, parseDateKey, shiftMonth, toMonthKey } from '@/lib/format';
+import { calendarMonthRange, formatCurrency, formatMonth, parseDateKey, shiftMonth, toMonthKey } from '@/lib/format';
 import type { SplitAmountMode } from '@/types/models';
 
 export interface TrendsSectionProps {
@@ -105,7 +105,7 @@ function CategoryTrend({ record, accountIds, currency }: { record: SplitAmountMo
     ['transactions', 'categories'],
     'expense',
     `${first}-01`,
-    monthRange(parseDateKey(`${last}-01`)).to,
+    calendarMonthRange(parseDateKey(`${last}-01`)).to,
     record,
     accountIds
   );

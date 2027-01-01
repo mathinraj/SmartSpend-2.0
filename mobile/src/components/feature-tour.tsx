@@ -13,6 +13,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withRepeat,
+  cancelAnimation,
   withSequence,
   withTiming,
   type SharedValue,
@@ -23,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
+import { useAppActive } from '@/hooks/use-app-active';
 import { useTheme } from '@/hooks/use-theme';
 import { tKey, useT } from '@/i18n';
 import { track } from '@/lib/analytics';
@@ -102,16 +104,18 @@ export interface FeatureTourProps {
   intro?: ReactNode;
   /** Where the tour was opened, for analytics. */
   from: 'onboarding' | 'settings';
+  /** Only these pages (by key), e.g. a short tour during onboarding. */
+  only?: string[];
 }
 
 /** Swipeable, animated pages that introduce SpendTrak's main features. */
-export function FeatureTour({ doneLabel, onDone, intro, from }: FeatureTourProps) {
+export function FeatureTour({ doneLabel, onDone, intro, from, only }: FeatureTourProps) {
   const t = useT();
   const { width } = useWindowDimensions();
   const scroll = useAnimatedRef<Animated.ScrollView>();
   const scrollX = useSharedValue(0);
   const [page, setPage] = useState(0);
-  const slides = SLIDES.filter((s) => s.key !== 'sms' || smsImportAvailable);
+  const slides = SLIDES.filter((s) => (s.key !== 'sms' || smsImportAvailable) && (!only || only.includes(s.key)));
   const keys = [...(intro ? ['welcome'] : []), ...slides.map((s) => s.key)];
   const backdrop = [...(intro ? [INTRO_COLOR] : []), ...slides.map((s) => s.color)];
   const last = page === keys.length - 1;
@@ -238,16 +242,18 @@ function TourSlide({ slide, index, width, scrollX }: PageProps & { slide: Slide 
   const colors = useTheme();
   const t = useT();
   const reduceMotion = useReducedMotion();
+  const active = useAppActive();
   const bob = useSharedValue(0);
   const layer = { index, width, scrollX };
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !active) return;
     bob.value = withRepeat(
       withSequence(withTiming(-6, { duration: 1400, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 1400, easing: Easing.inOut(Easing.sin) })),
       -1
     );
-  }, [bob, reduceMotion]);
+    return () => cancelAnimation(bob);
+  }, [bob, reduceMotion, active]);
 
   // The icon spins and grows into place as its page arrives, inside a ring that shrinks onto it.
   const iconStyle = useAnimatedStyle(() => {

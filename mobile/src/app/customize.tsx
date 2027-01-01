@@ -127,6 +127,33 @@ export default function CustomizeScreen() {
             value={settings.excludeCCFromBalance}
             onValueChange={(excludeCCFromBalance) => updateSettings(db, { excludeCCFromBalance })}
           />
+          <SwitchRow
+            divider
+            title={t('Leave savings accounts out of the total')}
+            subtitle={t('Only spending accounts count toward the total balance on Home')}
+            value={settings.excludeSavingsFromBalance}
+            onValueChange={(excludeSavingsFromBalance) => updateSettings(db, { excludeSavingsFromBalance })}
+          />
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <SectionHeader title={t('Month starts on')} />
+        <Card>
+          <Text variant="caption" tone="secondary">
+            {t('For “this month” on Home, budgets, Analytics and the monthly summary. Pick your payday to see spending per pay cycle.')}
+          </Text>
+          <ChipGroup>
+            {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
+              <Chip
+                key={day}
+                size="small"
+                label={day === 1 ? t('1st (calendar month)') : String(day)}
+                selected={settings.monthStartDay === day}
+                onPress={() => void updateSettings(db, { monthStartDay: day })}
+              />
+            ))}
+          </ChipGroup>
         </Card>
       </View>
 

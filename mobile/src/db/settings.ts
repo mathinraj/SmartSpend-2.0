@@ -10,7 +10,8 @@ export const DEFAULT_REMINDER: CustomReminder = {
   frequency: 'daily',
   day: 0,
   intervalMinutes: 60,
-  enabled: false,
+  // On for new installs; migration 21 keeps it off for people who set up the app before.
+  enabled: true,
 };
 
 const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +32,8 @@ const DEFAULT_SETTINGS: Settings = {
   homeOrder: ['accounts', 'shortcuts', 'due', 'budgets', 'recent'],
   homeHidden: [],
   excludeCCFromBalance: false,
+  excludeSavingsFromBalance: false,
+  monthStartDay: 1,
   hideBalances: false,
   defaultTxnType: 'expense',
   customAccountTypes: [],

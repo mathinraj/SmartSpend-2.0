@@ -40,6 +40,7 @@ import { describeSync, formatSyncTime } from '@/lib/sync-status';
 import { PLAY_BUILD, PLAY_STORE_URL } from '@/lib/distribution';
 import { checkForUpdatesWithDialog, downloadUpdate } from '@/lib/update-prompts';
 import { shareApp, WEB_APP_HOST, WEB_APP_URL } from '@/lib/share-app';
+import { analyticsAvailable, useAnalyticsChoice } from '@/lib/analytics';
 import { APP_VERSION, useUpdateState, type UpdateState } from '@/lib/updates';
 import { router } from '@/lib/router';
 
@@ -60,6 +61,7 @@ export default function SettingsScreen() {
   const colors = useTheme();
   const t = useT();
   const settings = useSettings();
+  const analytics = useAnalyticsChoice();
   const sampleLoaded = useDbQuery(hasSampleData, ['accounts']);
   const syncState = useDbQuery(getSyncState, ['sync_state']);
   const smsPending = useDbQuery(countPendingSms, ['sms_messages']);
@@ -285,7 +287,7 @@ export default function SettingsScreen() {
               <ListRow
                 divider
                 leading={<Icon name="bot" color={colors.primary} />}
-                title={t('Traky')}
+                title={t('Traky · Auto-capture')}
                 subtitle={
                   settings && autoCaptureOn(settings)
                     ? smsPending
@@ -306,6 +308,13 @@ export default function SettingsScreen() {
               title={t('App lock')}
               subtitle={settings?.lockEnabled ? `${t('On')} · ${settings.lockType === 'password' ? t('Password') : 'PIN'}` : t('Off')}
               onPress={() => router.push('/security')}
+            />
+            <ListRow
+              divider
+              leading={<Icon name="verified" color={colors.primary} />}
+              title={t('Privacy')}
+              subtitle={analyticsAvailable ? (analytics === 'granted' ? t('Usage and crash reports: on') : t('Usage and crash reports: off')) : t('Privacy policy')}
+              onPress={() => router.push('/privacy')}
             />
             <ListRow
               divider

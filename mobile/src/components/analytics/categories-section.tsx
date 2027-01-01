@@ -18,7 +18,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
 import { localeTag, tKey, translateBuiltIn, useT } from '@/i18n';
 import type { AnalyticsScope } from '@/lib/analytics-period';
-import { addDays, formatCurrency, formatMonth, monthRange, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
+import { addDays, formatCurrency, formatMonth, monthKeyOf, monthKeyRange, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
 import { EMPTY_HISTORY_FILTERS, setHistoryFilters } from '@/lib/history-filters';
 import { router } from '@/lib/router';
 
@@ -178,10 +178,10 @@ function MonthComparison({ scope }: { scope: AnalyticsScope }) {
   const colors = useTheme();
   const t = useT();
   const now = new Date();
-  const [monthA, setMonthA] = useState(toMonthKey(now));
-  const [monthB, setMonthB] = useState(toMonthKey(shiftMonth(now, -1)));
-  const rangeA = monthRange(parseDateKey(`${monthA}-01`));
-  const rangeB = monthRange(parseDateKey(`${monthB}-01`));
+  const [monthA, setMonthA] = useState(monthKeyOf(now));
+  const [monthB, setMonthB] = useState(toMonthKey(shiftMonth(parseDateKey(`${monthKeyOf(now)}-01`), -1)));
+  const rangeA = monthKeyRange(monthA);
+  const rangeB = monthKeyRange(monthB);
   const totalsA = useDbQuery(getCategoryTotals, ['transactions', 'categories'], 'expense', rangeA.from, rangeA.to, record, accountIds);
   const totalsB = useDbQuery(getCategoryTotals, ['transactions', 'categories'], 'expense', rangeB.from, rangeB.to, record, accountIds);
 

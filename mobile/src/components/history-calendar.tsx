@@ -9,7 +9,7 @@ import { getDayActivity } from '@/db/analytics';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
 import { localeTag, useT } from '@/i18n';
-import { formatMonth, monthRange, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
+import { calendarMonthRange, formatMonth, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -34,7 +34,7 @@ export function HistoryCalendar({ selected, onSelect }: HistoryCalendarProps) {
   const t = useT();
   const [month, setMonth] = useState(toMonthKey(selected ? parseDateKey(selected) : new Date()));
   const first = parseDateKey(`${month}-01`);
-  const { from, to } = monthRange(first);
+  const { from, to } = calendarMonthRange(first);
   const activity = useDbQuery(getDayActivity, ['transactions'], from, to);
   const byDate = new Map((activity ?? []).map((d) => [d.date, d]));
   const today = toDateKey(new Date());

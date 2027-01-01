@@ -103,12 +103,50 @@ export function shiftMonth(date: Date, months: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + months, 1);
 }
 
-/** Inclusive start and exclusive end date keys for the month containing `date`. */
+let monthStartDay = 1;
+
+/** The day of the month budgets and "this month" start on (1–28, e.g. payday). Set from settings by the root layout. */
+export function setMonthStartDay(day: number) {
+  monthStartDay = Math.min(28, Math.max(1, Math.round(day) || 1));
+}
+
+export function getMonthStartDay(): number {
+  return monthStartDay;
+}
+
+/**
+ * Inclusive start and exclusive end date keys for the month containing `date`, where months start on the
+ * month start day (with day 25: 25 Dec up to, not including, 25 Jan).
+ */
 export function monthRange(date: Date): { from: string; to: string } {
+  const start = new Date(date.getFullYear(), date.getMonth() - (date.getDate() < monthStartDay ? 1 : 0), monthStartDay);
+  return { from: toDateKey(start), to: toDateKey(new Date(start.getFullYear(), start.getMonth() + 1, monthStartDay)) };
+}
+
+/** The month (as `monthRange` counts it) that starts in calendar month `key` (`YYYY-MM`). */
+export function monthKeyRange(key: string): { from: string; to: string } {
+  const [y, m] = key.split('-').map(Number);
+  return monthRange(new Date(y, m - 1, monthStartDay));
+}
+
+/** `YYYY-MM` of the calendar month the month containing `date` starts in; pairs with `monthKeyRange`. */
+export function monthKeyOf(date: Date): string {
+  return monthRange(date).from.slice(0, 7);
+}
+
+/** The calendar month containing `date`, whatever the month start day (calendars, per-calendar-month totals). */
+export function calendarMonthRange(date: Date): { from: string; to: string } {
   return {
     from: toDateKey(new Date(date.getFullYear(), date.getMonth(), 1)),
     to: toDateKey(new Date(date.getFullYear(), date.getMonth() + 1, 1)),
   };
+}
+
+/** The name of the month starting in `key`: "January 2027", or "25 Jan – 24 Feb" when months start later than the 1st. */
+export function monthKeyLabel(key: string): string {
+  if (monthStartDay === 1) return formatMonth(parseDateKey(`${key}-01`));
+  const { from, to } = monthKeyRange(key);
+  return `${formatShortDate(from)} – ${formatShortDate(toDateKey(addDays(parseDateKey(to), -1)))}`;
 }
 
 export function formatMonth(date: Date): string {

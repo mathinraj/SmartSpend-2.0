@@ -170,8 +170,8 @@ const planning: StringTable = {
 
     // Usage analytics notice
     'Help improve SpendTrak': 'SpendTrak को बेहतर बनाने में मदद करें',
-    'SpendTrak shares anonymous usage and crash reports. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.':
-      'SpendTrak गुमनाम इस्तेमाल और क्रैश रिपोर्ट भेजता है। राशि, नाम, नोट या मैसेज कभी नहीं। आप इसे कभी भी सेटिंग्स → प्रायोगिक सुविधाएँ में बंद कर सकते हैं।',
+    'SpendTrak shares anonymous usage and crash reports. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Privacy.':
+      'SpendTrak गुमनाम इस्तेमाल और क्रैश रिपोर्ट भेजता है। राशि, नाम, नोट या मैसेज कभी नहीं। आप इसे कभी भी सेटिंग्स → प्राइवेसी में बंद कर सकते हैं।',
 
     // Home-screen widgets
     'Add an expense in SpendTrak': 'SpendTrak में खर्च जोड़ें',
@@ -353,8 +353,8 @@ const planning: StringTable = {
 
     // Usage analytics notice
     'Help improve SpendTrak': 'SpendTrak-ஐ மேம்படுத்த உதவுங்கள்',
-    'SpendTrak shares anonymous usage and crash reports. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Experimental features.':
-      'அநாமதேயப் பயன்பாட்டுத் தகவலையும் கிராஷ் அறிக்கைகளையும் SpendTrak பகிர்கிறது. தொகைகள், பெயர்கள், குறிப்புகள், செய்திகள் ஒருபோதும் பகிரப்படாது. இதை எப்போது வேண்டுமானாலும் அமைப்புகள் → சோதனை அம்சங்கள் பகுதியில் அணைக்கலாம்.',
+    'SpendTrak shares anonymous usage and crash reports. Never amounts, names, notes or messages. You can turn this off anytime in Settings → Privacy.':
+      'அநாமதேயப் பயன்பாட்டுத் தகவலையும் கிராஷ் அறிக்கைகளையும் SpendTrak பகிர்கிறது. தொகைகள், பெயர்கள், குறிப்புகள், செய்திகள் ஒருபோதும் பகிரப்படாது. இதை எப்போது வேண்டுமானாலும் அமைப்புகள் → தனியுரிமை பகுதியில் அணைக்கலாம்.',
 
     // Home-screen widgets
     'Add an expense in SpendTrak': 'SpendTrak-இல் செலவைச் சேர்',

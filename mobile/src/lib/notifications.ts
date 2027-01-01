@@ -124,6 +124,8 @@ export async function syncReminders(settings: Settings, planned: PlannedPaymentL
     const content = {
       title: translateBuiltIn(r.label) || 'SpendTrak',
       body: translateBuiltIn(r.message) || t("Don't forget to log your expenses."),
+      // Opens Home (the default); marks the launch so Home offers a shortcut to reminder settings.
+      data: { reminder: true },
     };
     const [hour, minute] = r.time.split(':').map(Number);
     if (r.frequency === 'interval') {

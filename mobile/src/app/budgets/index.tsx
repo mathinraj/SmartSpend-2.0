@@ -15,7 +15,7 @@ import { updateSettings } from '@/db/settings';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useT } from '@/i18n';
-import { formatMonth } from '@/lib/format';
+import { formatMonth, getMonthStartDay, monthKeyLabel, monthKeyOf } from '@/lib/format';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { router } from '@/lib/router';
 
@@ -36,7 +36,9 @@ export default function BudgetsScreen() {
   return (
     <Screen variant="stack">
       <Text tone="secondary">
-        {t('{month} · budgets reset on the 1st. Expenses count the way Analytics counts them.', { month: formatMonth(new Date()) })}
+        {getMonthStartDay() === 1
+          ? t('{month} · budgets reset on the 1st. Expenses count the way Analytics counts them.', { month: formatMonth(new Date()) })
+          : t('{month} · budgets reset on day {day}. Expenses count the way Analytics counts them.', { month: monthKeyLabel(monthKeyOf(new Date())), day: getMonthStartDay() })}
       </Text>
 
       {budgets.length === 0 ? (

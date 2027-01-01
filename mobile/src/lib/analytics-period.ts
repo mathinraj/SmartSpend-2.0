@@ -1,6 +1,9 @@
 import { t, tKey } from '@/i18n';
-import { addDays, formatMonth, formatShortDate, monthRange, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
+import { addDays, formatShortDate, monthKeyLabel, monthKeyOf, monthKeyRange, parseDateKey, shiftMonth, toDateKey, toMonthKey } from '@/lib/format';
 import type { SplitAmountMode } from '@/types/models';
+
+/** The month before the one containing `today` (months starting on the month start day). */
+const lastMonthKey = (today: Date) => toMonthKey(shiftMonth(parseDateKey(`${monthKeyOf(today)}-01`), -1));
 
 /** What every Analytics section is showing. */
 export interface AnalyticsScope {
@@ -41,7 +44,7 @@ export function periodRange(period: AnalyticsPeriod, today = new Date()): { from
   const tomorrow = toDateKey(addDays(today, 1));
   switch (period.kind) {
     case 'month':
-      return monthRange(parseDateKey(`${period.month}-01`));
+      return monthKeyRange(period.month);
     case 'this_year':
       return { from: `${today.getFullYear()}-01-01`, to: `${today.getFullYear() + 1}-01-01` };
     case 'last_30':
@@ -58,7 +61,7 @@ export function periodRange(period: AnalyticsPeriod, today = new Date()): { from
  * otherwise the same number of days just before.
  */
 export function previousRange(period: AnalyticsPeriod, today = new Date()): { from: string; to: string } {
-  if (period.kind === 'month') return monthRange(shiftMonth(parseDateKey(`${period.month}-01`), -1));
+  if (period.kind === 'month') return monthKeyRange(toMonthKey(shiftMonth(parseDateKey(`${period.month}-01`), -1)));
   if (period.kind === 'this_year') return { from: `${today.getFullYear() - 1}-01-01`, to: `${today.getFullYear()}-01-01` };
   const { from, to } = periodRange(period, today);
   const days = Math.round((parseDateKey(to).getTime() - parseDateKey(from).getTime()) / 86_400_000);
@@ -68,7 +71,7 @@ export function previousRange(period: AnalyticsPeriod, today = new Date()): { fr
 export function periodLabel(period: AnalyticsPeriod, today = new Date()): string {
   switch (period.kind) {
     case 'month':
-      return formatMonth(parseDateKey(`${period.month}-01`));
+      return monthKeyLabel(period.month);
     case 'this_year':
       return String(today.getFullYear());
     case 'last_30':
@@ -84,8 +87,8 @@ export function periodLabel(period: AnalyticsPeriod, today = new Date()): string
 
 export function presetOf(period: AnalyticsPeriod, today = new Date()): PeriodPreset | null {
   if (period.kind !== 'month') return period.kind;
-  if (period.month === toMonthKey(today)) return 'this_month';
-  if (period.month === toMonthKey(shiftMonth(today, -1))) return 'last_month';
+  if (period.month === monthKeyOf(today)) return 'this_month';
+  if (period.month === lastMonthKey(today)) return 'last_month';
   return null;
 }
 
@@ -93,9 +96,9 @@ export function presetOf(period: AnalyticsPeriod, today = new Date()): PeriodPre
 export function periodForPreset(preset: PeriodPreset, current: AnalyticsPeriod, today = new Date()): AnalyticsPeriod {
   switch (preset) {
     case 'this_month':
-      return { kind: 'month', month: toMonthKey(today) };
+      return { kind: 'month', month: monthKeyOf(today) };
     case 'last_month':
-      return { kind: 'month', month: toMonthKey(shiftMonth(today, -1)) };
+      return { kind: 'month', month: lastMonthKey(today) };
     case 'custom': {
       if (current.kind === 'custom') return current;
       const { from, to } = periodRange(current, today);

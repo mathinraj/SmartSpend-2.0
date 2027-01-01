@@ -1,6 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, type CategorySeed } from '@/constants/categories';
+import { queueTransactions } from '@/db/serialize';
+import { DEFAULT_REMINDER } from '@/db/settings';
 import { EPOCH } from '@/lib/sync-format';
 
 /**
@@ -267,6 +269,17 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
   async (db) => {
     await db.execAsync("ALTER TABLE sms_messages ADD COLUMN source TEXT NOT NULL DEFAULT 'sms';");
   },
+
+  // The daily reminder is now on by default. Anyone already set up who never touched reminders keeps it off.
+  async (db) => {
+    await db.runAsync(
+      `INSERT INTO settings (key, value)
+       SELECT 'reminders', ?
+        WHERE EXISTS (SELECT 1 FROM settings WHERE key = 'onboarded' AND value = 'true')
+          AND NOT EXISTS (SELECT 1 FROM settings WHERE key IN ('reminders', 'dailyReminder', 'dailyReminderTime'))`,
+      JSON.stringify([{ ...DEFAULT_REMINDER, enabled: false }])
+    );
+  },
 ];
 
 async function seedCategories(db: SQLiteDatabase, kind: 'expense' | 'income', seeds: CategorySeed[]) {
@@ -304,6 +317,7 @@ export async function seedDefaultCategories(db: SQLiteDatabase) {
 }
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
+  queueTransactions(db);
   // Sync applies merges on a second connection; writes from either side wait for the other instead of failing.
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');

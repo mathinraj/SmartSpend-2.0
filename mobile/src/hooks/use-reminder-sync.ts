@@ -8,6 +8,7 @@ import { updateSettings } from '@/db/settings';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { toDateKey } from '@/lib/format';
 import { syncReminders } from '@/lib/notifications';
+import { showReminderShortcut } from '@/lib/reminder-shortcut';
 import type { Settings } from '@/types/models';
 import { router } from '@/lib/router';
 
@@ -39,4 +40,10 @@ export function useReminderSync(settings: Settings) {
     });
     return () => subscription.remove();
   }, []);
+
+  // Also the tap that launched the app, which happens before the listener above exists.
+  const last = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (last?.notification.request.content.data?.reminder) showReminderShortcut();
+  }, [last]);
 }

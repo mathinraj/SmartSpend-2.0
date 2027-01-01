@@ -8,7 +8,6 @@ import { Icon } from '@/components/ui/icon';
 import { ListRow } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
-import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { hasSampleData } from '@/db/sample-data';
@@ -16,7 +15,7 @@ import { useDbQuery } from '@/hooks/use-db-query';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
-import { analyticsAvailable, analyticsIdentity, loadSample, setAnalyticsConsent, useAnalyticsChoice } from '@/lib/analytics';
+import { loadSample } from '@/lib/analytics';
 import { confirmRemoveSample } from '@/lib/sample-data-actions';
 import { autoCaptureOn, smsImportAvailable } from '@/lib/sms/scan';
 import { router } from '@/lib/router';
@@ -28,7 +27,6 @@ export default function ExperimentalScreen() {
   const t = useT();
   const settings = useSettings();
   const sampleLoaded = useDbQuery(hasSampleData, ['accounts']);
-  const analytics = useAnalyticsChoice();
 
   return (
     <Screen variant="stack">
@@ -58,7 +56,7 @@ export default function ExperimentalScreen() {
           <Card flush>
             <ListRow
               leading={<Icon name="bot" color={colors.primary} />}
-              title={t('Traky')}
+              title={t('Traky · Auto-capture')}
               subtitle={settings && autoCaptureOn(settings) ? t('On') : t('Add transactions from bank SMS and app notifications')}
               trailing={<BetaBadge />}
               onPress={() => router.push('/sms/settings')}
@@ -67,22 +65,6 @@ export default function ExperimentalScreen() {
         </>
       ) : null}
 
-      {analyticsAvailable ? (
-        <>
-          <SectionHeader title={t('Help improve SpendTrak')} />
-          <Card flush>
-            <SwitchRow
-              leading={<Icon name="chart" color={colors.primary} />}
-              title={t('Share usage and crash reports')}
-              subtitle={`${t('Which features are used, rough counts, and what went wrong if the app crashes. Never amounts, names, notes or messages.')}${
-                analytics === 'granted' ? `\n${t('Anonymous ID: {id}', { id: analyticsIdentity().id })}` : ''
-              }`}
-              value={analytics === 'granted'}
-              onValueChange={(on) => setAnalyticsConsent(on, 'settings')}
-            />
-          </Card>
-        </>
-      ) : null}
     </Screen>
   );
 }

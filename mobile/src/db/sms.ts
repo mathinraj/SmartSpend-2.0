@@ -516,6 +516,14 @@ export async function findManualMatch(
   return row?.id ?? null;
 }
 
+/** Transactions Traky added to "Uncategorized", waiting for the user to sort them out in History. */
+export async function countUncategorizedCaptured(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM transactions WHERE source = 'sms' AND category_id IN ('uncategorized', 'income_uncategorized')"
+  );
+  return row?.n ?? 0;
+}
+
 export async function getSmsState(db: SQLiteDatabase, key: string): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM sms_state WHERE key = ?', key);
   return row?.value ?? null;

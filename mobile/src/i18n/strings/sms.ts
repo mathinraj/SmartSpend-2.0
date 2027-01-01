@@ -253,8 +253,16 @@ const sms: StringTable = {
     'The full message makes it much easier to fix how your bank’s messages are read. It goes only to the developer, is used only to improve SpendTrak, and is deleted as soon as the fix is made. It is never shared or used for anything else. Only this text, the sender code ({sender}) and your note are sent.':
       'पूरे मैसेज से आपके बैंक के मैसेज पढ़ने का सुधार बहुत आसान हो जाता है। यह सिर्फ़ डेवलपर के पास जाता है, सिर्फ़ SpendTrak को बेहतर बनाने में इस्तेमाल होता है, और सुधार होते ही हटा दिया जाता है। इसे कभी साझा नहीं किया जाता या किसी और काम में नहीं लिया जाता। सिर्फ़ यह टेक्स्ट, सेंडर कोड ({sender}) और आपका नोट भेजा जाता है।',
     'Put the rest in Uncategorized': 'बाकी को “बिना श्रेणी” में डालें',
-    'When no category is found, use “Uncategorized”, so every message is ready to add. Sort them out later.':
-      'जब कोई श्रेणी न मिले, तो “बिना श्रेणी” इस्तेमाल करें, ताकि हर मैसेज जोड़ने के लिए तैयार रहे। बाद में छाँट लें।',
+    'When no category is found, add it to “Uncategorized” straight away (once its account is known). Sort them out later in History.':
+      'जब कोई श्रेणी न मिले, तो उसे तुरंत “बिना श्रेणी” में जोड़ दें (खाता पता चलते ही)। बाद में इतिहास में छाँट लें।',
+    '1 added to Uncategorized · Review': '1 “बिना श्रेणी” में जोड़ा गया · देखें',
+    '{count} added to Uncategorized · Review': '{count} “बिना श्रेणी” में जोड़े गए · देखें',
+    'On. New bank messages will show up in Traky.': 'चालू। नए बैंक मैसेज Traky में दिखेंगे।',
+    'On. Notifications from your payment, bank and card apps will show up in Traky.': 'चालू। आपके पेमेंट, बैंक और कार्ड ऐप्स की सूचनाएँ Traky में दिखेंगी।',
+    'One more step: Android needs you to allow notification access for SpendTrak.': 'एक कदम और: Android में SpendTrak को सूचना एक्सेस की अनुमति देनी होगी।',
+    'All set! Tap Continue to see your settings.': 'सब तैयार! अपनी सेटिंग्स देखने के लिए जारी रखें दबाएँ।',
+    'Turn on the other one too, or continue with just this.': 'दूसरा भी चालू करें, या सिर्फ़ इसी के साथ आगे बढ़ें।',
+    'Traky · Auto-capture': 'Traky · ऑटो-कैप्चर',
     'Adding this message failed.': 'यह मैसेज जोड़ा नहीं जा सका।',
     'Edit subcategories': 'उप-श्रेणियाँ बदलें',
     'Couldn’t add this transaction': 'यह लेन-देन जोड़ा नहीं जा सका',
@@ -581,8 +589,16 @@ const sms: StringTable = {
     'The full message makes it much easier to fix how your bank’s messages are read. It goes only to the developer, is used only to improve SpendTrak, and is deleted as soon as the fix is made. It is never shared or used for anything else. Only this text, the sender code ({sender}) and your note are sent.':
       'முழுச் செய்தி இருந்தால் உங்கள் வங்கிச் செய்திகளைப் படிப்பதைச் சரிசெய்வது மிக எளிது. அது டெவலப்பருக்கு மட்டுமே செல்லும், SpendTrak-ஐ மேம்படுத்த மட்டுமே பயன்படும், சரிசெய்ததும் நீக்கப்படும். வேறு யாருடனும் பகிரப்படாது, வேறு எதற்கும் பயன்படாது. இந்த உரை, அனுப்புநர் குறியீடு ({sender}) மற்றும் உங்கள் குறிப்பு மட்டுமே அனுப்பப்படும்.',
     'Put the rest in Uncategorized': 'மீதியை “வகையில்லை” என்பதில் வை',
-    'When no category is found, use “Uncategorized”, so every message is ready to add. Sort them out later.':
-      'வகை கிடைக்காதபோது “வகையில்லை” பயன்படும், அதனால் ஒவ்வொரு செய்தியும் சேர்க்கத் தயாராக இருக்கும். பின்னர் வரிசைப்படுத்தலாம்.',
+    'When no category is found, add it to “Uncategorized” straight away (once its account is known). Sort them out later in History.':
+      'வகை கிடைக்காதபோது, (கணக்கு தெரிந்ததும்) உடனே “வகையில்லை”யில் சேர்க்கப்படும். பின்னர் வரலாற்றில் வரிசைப்படுத்தலாம்.',
+    '1 added to Uncategorized · Review': '1 “வகையில்லை”யில் சேர்க்கப்பட்டது · பார்',
+    '{count} added to Uncategorized · Review': '{count} “வகையில்லை”யில் சேர்க்கப்பட்டன · பார்',
+    'On. New bank messages will show up in Traky.': 'இயக்கத்தில். புதிய வங்கிச் செய்திகள் Traky-இல் தெரியும்.',
+    'On. Notifications from your payment, bank and card apps will show up in Traky.': 'இயக்கத்தில். உங்கள் பேமெண்ட், வங்கி, கார்டு ஆப்களின் அறிவிப்புகள் Traky-இல் தெரியும்.',
+    'One more step: Android needs you to allow notification access for SpendTrak.': 'இன்னும் ஒரு படி: Android-இல் SpendTrak-க்கு அறிவிப்பு அணுகலை அனுமதிக்க வேண்டும்.',
+    'All set! Tap Continue to see your settings.': 'எல்லாம் தயார்! உங்கள் அமைப்புகளைப் பார்க்க தொடர் என்பதைத் தட்டவும்.',
+    'Turn on the other one too, or continue with just this.': 'மற்றதையும் இயக்கவும், அல்லது இதை மட்டும் வைத்துத் தொடரவும்.',
+    'Traky · Auto-capture': 'Traky · தானியங்கிப் பதிவு',
     'Adding this message failed.': 'இந்தச் செய்தியைச் சேர்க்க முடியவில்லை.',
     'Edit subcategories': 'துணை வகைகளைத் திருத்து',
     'Couldn’t add this transaction': 'இந்தப் பரிவர்த்தனையைச் சேர்க்க முடியவில்லை',

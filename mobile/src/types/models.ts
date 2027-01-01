@@ -223,6 +223,10 @@ export interface Settings {
   homeHidden: HomeSection[];
   /** Leave credit card dues out of the total balance. */
   excludeCCFromBalance: boolean;
+  /** Leave savings accounts out of the total balance. Device-only (the web app doesn't have it yet). */
+  excludeSavingsFromBalance: boolean;
+  /** Day months start on for "this month", budgets and the monthly summary (1–28, e.g. payday). Device-only. */
+  monthStartDay: number;
   /** Mask account balances until the user peeks. */
   hideBalances: boolean;
   defaultTxnType: TransactionType;

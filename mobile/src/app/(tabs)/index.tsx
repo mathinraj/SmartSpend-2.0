@@ -37,10 +37,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { isCreditCard, totalBalance } from '@/lib/accounts';
 import { useBalancePrivacy } from '@/lib/balance-privacy';
-import { formatCurrency, formatMonth, greeting, monthRange } from '@/lib/format';
+import { formatCurrency, greeting, monthKeyLabel, monthKeyOf, monthRange } from '@/lib/format';
 import { closeHomeCustomizer, homeOrder, homeSectionVisible, openHomeCustomizer, useHomeCustomizerOpen } from '@/lib/home-customizer';
 import { showCurrencyChip } from '@/lib/onboarding';
 import { daysUntil } from '@/lib/planned';
+import { useReminderShortcut } from '@/lib/reminder-shortcut';
 import { autoCaptureOn, smsImportAvailable } from '@/lib/sms/scan';
 import { useUpdateState } from '@/lib/updates';
 import type { Account, HomeSection } from '@/types/models';
@@ -83,13 +84,14 @@ export default function HomeScreen() {
 
   const currency = settings?.currency ?? 'INR';
   const excludeCards = (settings?.excludeCCFromBalance ?? false) && (accounts?.some(isCreditCard) ?? false);
-  const total = accounts ? totalBalance(accounts, excludeCards) : 0;
+  const total = accounts ? totalBalance(accounts, excludeCards, settings?.excludeSavingsFromBalance ?? false) : 0;
   const leadWithBalance = (settings?.homeView ?? 'balance') === 'balance';
   const showStats = settings?.showBalanceStats ?? true;
   const balanceVisible = leadWithBalance || showStats;
   const hasAccounts = (accounts?.length ?? 0) > 0;
   const showSplit = settings?.showSplitOnHome ?? true;
   const customizing = useHomeCustomizerOpen();
+  const reminderShortcut = useReminderShortcut();
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   // Customizing starts from the top card, so its options are the first thing in view.
@@ -201,6 +203,7 @@ export default function HomeScreen() {
             {showCurrencyChip(settings) && settings ? (
               <CurrencyChip code={settings.currency} onPress={() => router.push('/currency')} />
             ) : null}
+            {reminderShortcut ? <IconButton icon="bell" accessibilityLabel={t('Reminder settings')} onPress={() => router.push('/reminders')} /> : null}
             {smsTab ? <IconButton icon="wallet" accessibilityLabel={t('Accounts')} onPress={() => router.push('/account')} /> : null}
             <View>
             <IconButton
@@ -228,7 +231,7 @@ export default function HomeScreen() {
             {leadWithBalance ? privacy.formatBalance(total, currency) : formatCurrency(month?.expense ?? 0, currency)}
           </Text>
           <Text variant="caption" tone="onPrimary" style={styles.dim}>
-            {formatMonth(new Date())}
+            {monthKeyLabel(monthKeyOf(new Date()))}
             {excludeCards && balanceVisible ? ` · ${t('Balance excludes credit cards')}` : ''}
           </Text>
           {showStats ? (

@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, Image, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarPicker } from '@/components/avatar-picker';
@@ -18,17 +18,19 @@ import { updateSettings } from '@/db/settings';
 import { useTheme } from '@/hooks/use-theme';
 import { LANGUAGES, currentLanguage, useT } from '@/i18n';
 import { AnalyticsChoice } from '@/components/analytics-choice';
-import { analyticsAvailable, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
+import { analyticsAvailable, loadSample, setAnalyticsConsent, track, useAnalyticsChoice } from '@/lib/analytics';
 import { showDialog } from '@/lib/dialog';
+import { ensureNotificationPermission } from '@/lib/notifications';
 import { deleteProfilePhoto, pickProfilePhoto } from '@/lib/profile-photo';
 
-type Step = 'tour' | 'restore' | 'name' | 'avatar';
-type AvatarChoice = 'avatar' | 'photo' | null;
+type Step = 'tour' | 'restore' | 'profile';
 
 /** The Ribbon S on its own (transparent), the same image the launch animation ends on. */
 const MARK = require('@/assets/images/splash-icon.png');
 
-const PREVIOUS: Record<Step, Step | null> = { tour: null, restore: 'tour', name: 'restore', avatar: 'name' };
+const PREVIOUS: Record<Step, Step | null> = { tour: null, restore: 'tour', profile: 'restore' };
+/** Onboarding shows only these tour pages after the welcome; the full tour is in Settings → App tour. */
+const ONBOARDING_SLIDES = ['sms', 'private'];
 
 export default function OnboardingScreen() {
   const db = useSQLiteContext();
@@ -43,6 +45,17 @@ export default function OnboardingScreen() {
   // Picked from the phone's time zone and region; the chip on the name and avatar steps changes it.
   const [currency, setCurrency] = useState(() => defaultCurrency());
   const [pickingCurrency, setPickingCurrency] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function run(explore: boolean) {
+    setBusy(true);
+    try {
+      await finish(explore);
+    } catch (error) {
+      setBusy(false);
+      showDialog(t('Something went wrong'), error instanceof Error ? error.message : String(error));
+    }
+  }
 
   useEffect(() => {
     const previous = PREVIOUS[step];
@@ -62,12 +75,21 @@ export default function OnboardingScreen() {
   }
 
   // Finishing flips the `onboarded` guard in the root layout, which swaps this screen for the tabs.
-  function finish(avatarChoice: AvatarChoice) {
+  async function finish(explore: boolean) {
+    const avatarChoice = photoSelected ? 'photo' : avatarId ? 'avatar' : null;
+    track('onboarding_step', { step: name.trim() ? 'name' : 'name_skipped' });
     track('onboarding_step', { step: avatarChoice ? (avatarChoice === 'photo' ? 'own_photo' : 'avatar') : 'avatar_skipped' });
     const keepPhoto = avatarChoice === 'photo' && photoUri ? photoUri : null;
     if (photoUri && !keepPhoto) deleteProfilePhoto(photoUri);
     track('onboarding_done', { currency, currency_changed: currency !== defaultCurrency() });
-    updateSettings(db, {
+    // The daily 9 pm reminder is on by default; Android asks once for permission to show it.
+    await ensureNotificationPermission();
+    // Sample data is in the chosen currency, so it's loaded before the guard swaps to Home.
+    if (explore) {
+      await updateSettings(db, { currency });
+      await loadSample(db, 'onboarding');
+    }
+    await updateSettings(db, {
       profileName: name.trim() || null,
       avatarId: avatarChoice === 'avatar' ? avatarId : null,
       profilePhotoUri: keepPhoto,
@@ -93,11 +115,6 @@ export default function OnboardingScreen() {
     }
   }
 
-  function toAvatar() {
-    track('onboarding_step', { step: name.trim() ? 'name' : 'name_skipped' });
-    setStep('avatar');
-  }
-
   const analytics = useAnalyticsChoice();
   const t = useT();
   const language = currentLanguage();
@@ -111,6 +128,7 @@ export default function OnboardingScreen() {
       <View style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: colors.background }]}>
         <FeatureTour
           from="onboarding"
+          only={ONBOARDING_SLIDES}
           doneLabel={t('Get started')}
           onDone={toRestore}
           intro={
@@ -155,47 +173,9 @@ export default function OnboardingScreen() {
       <RestoreStep
         onSkip={() => {
           track('onboarding_step', { step: 'restore_skipped' });
-          setStep('name');
+          setStep('profile');
         }}
       />
-    );
-  }
-
-  if (step === 'name') {
-    return (
-      <View style={[styles.flex, { paddingTop: insets.top }]}>
-        <FormScreen
-          footer={
-            <>
-              <Button label={t('Continue')} disabled={!name.trim()} onPress={toAvatar} />
-              <Pressable accessibilityRole="button" onPress={toAvatar} hitSlop={8} style={styles.skip}>
-                <Text variant="bodyStrong" tone="secondary">
-                  {t('Skip for now')}
-                </Text>
-              </Pressable>
-            </>
-          }>
-          <StepHeader
-            step={1}
-            right={currencyChip}
-            emoji="👋"
-            title={t('What should we call you?')}
-            subtitle={t('Used for your greeting on the Home screen.')}
-          />
-          <TextField
-            label={t('Your name')}
-            hint={t('You can change it later in Settings.')}
-            value={name}
-            onChangeText={setName}
-            placeholder={t('Enter your name')}
-            autoFocus
-            maxLength={40}
-            returnKeyType="next"
-            onSubmitEditing={() => name.trim() && toAvatar()}
-          />
-        </FormScreen>
-        {currencyPicker}
-      </View>
     );
   }
 
@@ -204,25 +184,18 @@ export default function OnboardingScreen() {
       <FormScreen
         footer={
           <>
-            <Button
-              label={t('Start tracking')}
-              disabled={!avatarId && !photoSelected}
-              onPress={() => finish(photoSelected ? 'photo' : 'avatar')}
-            />
-            <Pressable accessibilityRole="button" onPress={() => finish(null)} hitSlop={8} style={styles.skip}>
-              <Text variant="bodyStrong" tone="secondary">
-                {t('Skip for now')}
-              </Text>
-            </Pressable>
+            <Button label={busy ? t('Setting up…') : t('Start tracking')} icon="check" disabled={busy} onPress={() => run(false)} />
+            <Button label={t('Explore with sample data first')} icon="sparkles" variant="secondary" disabled={busy} onPress={() => run(true)} />
           </>
         }>
         <StepHeader
-          step={2}
           right={currencyChip}
-          emoji="🙂"
-          title={t('Pick an avatar')}
-          subtitle={t('It’s your profile picture. You can change it, or use a photo, later in Settings.')}
+          emoji="👋"
+          title={t('What should we call you?')}
+          subtitle={t('Used for your greeting on the Home screen. Both are optional and can be changed later in Settings.')}
         />
+        <TextField label={t('Your name')} value={name} onChangeText={setName} placeholder={t('Enter your name')} maxLength={40} returnKeyType="done" />
+        <Text variant="bodyStrong">{t('Pick an avatar')}</Text>
         <AvatarPicker
           selected={avatarId}
           onSelect={(id) => {
@@ -240,28 +213,11 @@ export default function OnboardingScreen() {
   );
 }
 
-const STEPS = 2;
-
-function Progress({ step }: { step: number }) {
-  const colors = useTheme();
-  const t = useT();
-  return (
-    <View style={styles.progress} accessible accessibilityLabel={t('Step {step} of {total}', { step, total: STEPS })}>
-      {Array.from({ length: STEPS }, (_, i) => (
-        <View key={i} style={[styles.progressStep, { backgroundColor: i < step ? colors.primary : colors.border }]} />
-      ))}
-    </View>
-  );
-}
-
-function StepHeader({ step, right, emoji, title, subtitle }: { step: number; right: ReactNode; emoji: string; title: string; subtitle: string }) {
+function StepHeader({ right, emoji, title, subtitle }: { right: ReactNode; emoji: string; title: string; subtitle: string }) {
   const colors = useTheme();
   return (
     <View style={styles.stepHeader}>
-      <View style={styles.stepTop}>
-        <Progress step={step} />
-        {right}
-      </View>
+      <View style={styles.stepTop}>{right}</View>
       <View style={[styles.stepEmoji, { backgroundColor: `${colors.primary}1A` }]}>
         <Text style={styles.stepEmojiText}>{emoji}</Text>
       </View>
@@ -305,22 +261,11 @@ const styles = StyleSheet.create({
   },
   stepTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
+    justifyContent: 'flex-end',
     marginBottom: Spacing.xl,
   },
   stepHeader: {
     gap: Spacing.xs,
-  },
-  progress: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: Spacing.xs,
-  },
-  progressStep: {
-    flex: 1,
-    height: 4,
-    borderRadius: Radius.pill,
   },
   stepEmoji: {
     width: 56,
@@ -333,9 +278,5 @@ const styles = StyleSheet.create({
   stepEmojiText: {
     fontSize: 28,
     lineHeight: 34,
-  },
-  skip: {
-    alignSelf: 'center',
-    paddingVertical: Spacing.xs,
   },
 });

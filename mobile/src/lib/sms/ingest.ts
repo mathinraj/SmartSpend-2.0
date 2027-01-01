@@ -116,8 +116,8 @@ async function ingestItems(db: SQLiteDatabase, items: Incoming[], options: Inges
     if (!id) continue;
     const stored = await getSmsMessage(db, id);
     if (stored?.status !== 'pending') continue;
-    ctx ??= options.autoAdd ? await loadSuggestContext(db) : null;
-    if (ctx && (await tryAutoAdd(db, stored, ctx))) {
+    ctx ??= await loadSuggestContext(db);
+    if (await tryAutoAdd(db, stored, ctx, options.autoAdd)) {
       result.autoAdded += 1;
       ctx = null;
     } else result.pending += 1;
@@ -388,14 +388,15 @@ export function autoAddReady(db: SQLiteDatabase): Promise<number> {
 }
 
 async function autoAddPass(db: SQLiteDatabase): Promise<number> {
-  if (!(await getSettings(db)).smsAutoAdd) return 0;
+  const settings = await getSettings(db);
+  if (!settings.smsAutoAdd && !settings.smsUncategorizedFallback) return 0;
   let added = 0;
   // Each addition can teach an account or merchant that makes others ready, so go round until nothing changes.
   for (let changed = true; changed; ) {
     changed = false;
     const ctx = await loadSuggestContext(db);
     for (const m of await listSmsReview(db)) {
-      if (m.status === 'pending' && (await tryAutoAdd(db, m, ctx))) {
+      if (m.status === 'pending' && (await tryAutoAdd(db, m, ctx, settings.smsAutoAdd))) {
         added += 1;
         changed = true;
       }
@@ -404,10 +405,14 @@ async function autoAddPass(db: SQLiteDatabase): Promise<number> {
   return added;
 }
 
-async function tryAutoAdd(db: SQLiteDatabase, m: SmsMessage, ctx: SuggestContext): Promise<boolean> {
+/**
+ * Adds `m` if it's ready. Without automatic adding (`all` false), only items going to "Uncategorized":
+ * with that fallback on, the user sorts them out in History instead of reviewing each one here.
+ */
+async function tryAutoAdd(db: SQLiteDatabase, m: SmsMessage, ctx: SuggestContext, all: boolean): Promise<boolean> {
   if (m.noAutoAdd) return false;
   const suggestion = suggestWith(m, ctx);
-  if (!suggestion.ready) return false;
+  if (!suggestion.ready || (!all && !isUncategorized(suggestion.categoryId))) return false;
   const choice = buildChoice(m, suggestion);
   if (!choice) return false;
   await addSmsTransaction(db, m.id, choice, true);
